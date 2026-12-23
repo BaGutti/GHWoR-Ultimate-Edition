@@ -630,6 +630,8 @@ Man's singer plays his acoustic (with "Banda en sus canciones" on).
 - **Eddie's drill.** In Intruder / (Oh) Pretty Woman whoever plays guitar holds GH Van Halen's drill while the clips
   put it in his hand (imported with the instruments; [song-props.md](song-props.md)). Instruments imported again.
 
+The body loops, drummers' captures and cameras of every game's songs: [imported-song-animations.md](imported-song-animations.md).
+
 In a song with Alex's capture he plays one of his own five kits (imported with the characters): in GH Van Halen's
 imported venues the kit that venue gave him there; elsewhere the one chosen in Mods > Characters ("Alex's drum kit",
 `imported_kit_ghvh = "1"` .. `"5"`). Off: `ghwor_imported_song_drummer_mocap = false` (the drummer plays from the notes
