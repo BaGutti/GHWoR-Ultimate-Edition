@@ -23,6 +23,15 @@ opacity of 0.001, and that pass showed it; the older games draw the light on qua
 color of such paint black (`HiddenPaint`, `venue_wt_models.cpp`), which adds nothing. Of the four games' materials only
 that one is painted so.
 
+**The Forum's floor went white in its strobe** (2.2.0). In the strobe's dark half the venue leaves three spotlights with a
+color but a range of 0. GH Metallica draws each one's light where its cone meets the floor, and such a cone meets it
+nowhere; WoR drew the three over the whole stage. The importer leaves a spot without a range or a radius off
+(`HousingRecord`). The same data were in venues of World Tour and GH Van Halen. **Import the venues again** (version 3).
+
+**The Forum's encore: three turning green lights had no beam.** Their beam has a pattern, and nothing in the venue says at
+what scale: GH Metallica starts it at 1, WoR at 0, which reads one dark corner of the pattern. The importer writes the 1
+in the lights that name a pattern (`PatternScale`).
+
 **Few shadows in Meadowlands, as in GH Metallica.** Its three main stage lights have `projectorshadow = false` in the game's own
 files: 37 of its 53 light snapshots light the stage without a shadow and 11 with one. It is the only venue of GH Metallica like that.
 
