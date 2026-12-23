@@ -84,6 +84,8 @@
 //                        its nearest own shot either way, never WoR's default_cameras_* (local_docs/107)
 //   imported_venue_member_camera_zones  {<zone> = 1, ...}: GH5's and Band Hero's venues, where the members' mocap
 //                        cameras play as the song asks, as in their own games (local_docs/183)
+//   default_imported_moments  WoR's default_cameras_moments (the same array): the clips' cameras (Moment01-10) of a
+//                        venue without the one a song asks (GH World Tour's have four; local_docs/203)
 //   imported_crowd_peds  {crowd1 = 1 .. crowd16 = 1}: our create_crowd_models makes g_crowd_members the config's
 //                        2D peds (crowd1..crowdN) and the 3D crowd's members (crowd_control animates that list; WoR's
 //                        lists 4 2D peds, and GH5's config's peds 5-8 stood in their bind pose)
@@ -470,7 +472,10 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
   common_encore.Add(QbKey("ScriptTable"), kTypeArray, MakeStructArray(base, arena, encore_steps, empty_word));
   common_encore.Add(0, kTypeName, QbKey("EndWithDefaultCamera"));
   common_encore.Add(0, kTypeName, QbKey("SyncWithNoteCameras"));
-  if (arena.failed() || !SetGlobal(base, arena, QbKey("imported_venue_menu"), kTypeStruct, menu.address()) ||
+  const uint32_t moments = GlobalArray(base, "default_cameras_moments");
+  if (arena.failed() || !moments ||
+      !SetGlobal(base, arena, QbKey("default_imported_moments"), kTypeArray, moments) ||
+      !SetGlobal(base, arena, QbKey("imported_venue_menu"), kTypeStruct, menu.address()) ||
       !SetGlobal(base, arena, QbKey("imported_common_encore_transition"), kTypeStruct, common_encore.address()) ||
       !SetGlobal(base, arena, QbKey("imported_venue_ids"), kTypeStruct, ids.address()) ||
       !SetGlobal(base, arena, QbKey("imported_venue_crowd_configs"), kTypeStruct, crowd_configs.address()) ||

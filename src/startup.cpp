@@ -593,39 +593,55 @@ std::string PathUtf8(const std::filesystem::path& path) {
 }  // namespace
 
 void ConfigureModPacks(rex::SettingsRegistry& registry, const std::filesystem::path& user_root) {
-  // Given on the command line, the setting is the player's own: the list is not read.
-  rex::Result<rex::SettingBase*> overlays_setting = registry.Find("title.game_overlays");
-  if (overlays_setting && *overlays_setting &&
-      (*overlays_setting)->GetLayer() == rex::SettingLayer::kCommandLine) {
-    return;
-  }
   // Nothing here may stop the game: a failure leaves the setting as it is.
   try {
-    const std::filesystem::path mods = user_root / "Mods";
-    std::ifstream list(mods / "enabled.txt", std::ios::binary);
-    if (!list) {
-      return;
-    }
-    // A folder a line, the launcher's comment lines (#) and blank ones skipped.
-    std::string overlays;
-    std::string line;
-    for (int number = 1; std::getline(list, line); ++number) {
-      if (number == 1 && line.rfind("\xEF\xBB\xBF", 0) == 0) line.erase(0, 3);
-      const size_t begin = line.find_first_not_of(" \t\r");
-      if (begin == std::string::npos || line[begin] == '#') continue;
-      const std::string folder = line.substr(begin, line.find_last_not_of(" \t\r") + 1 - begin);
-      if (!ModPackFolderName(folder)) {
-        REXLOG_WARN("[mods] line {} of Mods\\enabled.txt is not a folder's name: left out", number);
-        continue;
-      }
-      const std::filesystem::path files = mods / rex::string::to_path(folder) / "files";
+    // The imported songs' own files over the game's: the loops of the band's bodies (src/imported_characters.cpp,
+    // kLoopArchives), under names the game does not have. Before the mods: a pack's file wins.
+    std::vector<std::filesystem::path> folders;
+    const std::filesystem::path content = user_root / "0000000000000000" / "41560883" / "00000002";
+    std::error_code content_ec;
+    for (const auto& entry : std::filesystem::directory_iterator(content, content_ec)) {
       std::error_code ec;
-      if (!std::filesystem::is_directory(files, ec)) {
-        REXLOG_WARN("[mods] pack {} is on (Mods\\enabled.txt) but has no files folder: left out", folder);
-        continue;
+      const std::filesystem::path loops = entry.path() / "loops";
+      if (PathUtf8(entry.path().filename()).rfind("imported-songs-", 0) == 0 && std::filesystem::is_directory(loops, ec))
+        folders.push_back(loops);
+    }
+    std::sort(folders.begin(), folders.end());
+    std::string overlays;
+    const auto add = [&](const std::string& path) { overlays += (overlays.empty() ? "" : "|") + path; };
+    for (const std::filesystem::path& folder : folders) add(PathUtf8(folder));
+
+    // Given on the command line, the setting is the player's own: the list is not read. Without a list, it stays too.
+    const std::filesystem::path mods = user_root / "Mods";
+    rex::Result<rex::SettingBase*> setting = registry.Find("title.game_overlays");
+    const bool command_line =
+        setting && *setting && (*setting)->GetLayer() == rex::SettingLayer::kCommandLine;
+    std::ifstream list;
+    if (!command_line) list.open(mods / "enabled.txt", std::ios::binary);
+    if (command_line || !list) {
+      if (folders.empty()) return;
+      if (const std::string theirs = SettingValue<std::string>("title.game_overlays", {}); !theirs.empty()) add(theirs);
+    } else {
+      // A folder a line, the launcher's comment lines (#) and blank ones skipped.
+      std::string line;
+      for (int number = 1; std::getline(list, line); ++number) {
+        if (number == 1 && line.rfind("\xEF\xBB\xBF", 0) == 0) line.erase(0, 3);
+        const size_t begin = line.find_first_not_of(" \t\r");
+        if (begin == std::string::npos || line[begin] == '#') continue;
+        const std::string folder = line.substr(begin, line.find_last_not_of(" \t\r") + 1 - begin);
+        if (!ModPackFolderName(folder)) {
+          REXLOG_WARN("[mods] line {} of Mods\\enabled.txt is not a folder's name: left out", number);
+          continue;
+        }
+        const std::filesystem::path files = mods / rex::string::to_path(folder) / "files";
+        std::error_code ec;
+        if (!std::filesystem::is_directory(files, ec)) {
+          REXLOG_WARN("[mods] pack {} is on (Mods\\enabled.txt) but has no files folder: left out", folder);
+          continue;
+        }
+        add(PathUtf8(files));
+        REXLOG_INFO("[mods] pack {} on: its files over the game's ({})", folder, PathUtf8(files));
       }
-      overlays += (overlays.empty() ? "" : "|") + PathUtf8(files);
-      REXLOG_INFO("[mods] pack {} on: its files over the game's ({})", folder, PathUtf8(files));
     }
     // Locked by the game's code, even empty: the list wins over a game_overlays of a REX_ environment variable and of
     // ghwor.toml (the command line's is kept, above).

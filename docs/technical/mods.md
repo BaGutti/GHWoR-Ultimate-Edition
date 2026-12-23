@@ -630,6 +630,8 @@ Man's singer plays his acoustic (with "Banda en sus canciones" on).
 - **Eddie's drill.** In Intruder / (Oh) Pretty Woman whoever plays guitar holds GH Van Halen's drill while the clips
   put it in his hand (imported with the instruments; [song-props.md](song-props.md)). Instruments imported again.
 
+The body loops, drummers' captures and cameras of every game's songs: [imported-song-animations.md](imported-song-animations.md).
+
 In a song with Alex's capture he plays one of his own five kits (imported with the characters): in GH Van Halen's
 imported venues the kit that venue gave him there; elsewhere the one chosen in Mods > Characters ("Alex's drum kit",
 `imported_kit_ghvh = "1"` .. `"5"`). Off: `ghwor_imported_song_drummer_mocap = false` (the drummer plays from the notes
@@ -664,8 +666,8 @@ guitar); No Doubt whole, Taylor Swift and Adam Levine. The rest of the band is t
 The guests also play their songs of other games and their downloads (local_docs/164 section 5), found by WoR's name
 of the song (a `[song]` block's `song=`, which the game matches before the title and artist keys): Kurt Cobain
 (right-handed, his left-handed strums are only in his two GH5 songs) in About A Girl, Heart-Shaped Box and World
-Tour's six Nirvana downloads; Matt Bellamy in Assassin, without a guitar; Lemmy with his bass in Overkill, Jailbait,
-Iron Fist and Love Me Like A Reptile (`vocalist_bass=1`); No Doubt whole in Spiderwebs, Ex-Girlfriend and New; Adam
+Tour's six Nirvana downloads; Matt Bellamy in Assassin, without a guitar; Lemmy in Overkill, without his bass (its
+clips hold the microphone), and with it in Jailbait, Iron Fist and Love Me Like A Reptile (`vocalist_bass=1`); No Doubt whole in Spiderwebs, Ex-Girlfriend and New; Adam
 Levine in Harder To Breathe and This Love; Taylor Swift in Our Song. GH Metallica's band row also takes Trapped Under
 Ice (James without a guitar: its clips hold the microphone) and The End Of The Line. GH III's guests too, with a row
 of their own (`imported_guests_gh3`, on by default since 2.0.0): Tom Morello the guitarist of Killing In The Name, Bret Michaels
