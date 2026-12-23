@@ -928,11 +928,19 @@ else)qb";
 // skipped and the band played its loops. imported_clip_from_old turns one into WoR's format when its animations are
 // loaded (the importer puts them in the song pak, as the community's GH Van Halen export does: the game finds a
 // downloaded song's files only by what its manifest names, so a pak of their own was never found); without them the
-// clip is skipped as before. Told by its startnodes: some clips are a camera alone, without anims (Battery's
-// S_Slowplay_SwirlyCam; local_docs/203).
+// clip is skipped as before. Told by its anims or its startnodes: some clips are a camera alone, without anims
+// (Battery's S_Slowplay_SwirlyCam), and some have no startnodes (Beat It's G_Solo10_BeatIt), which leaves each member at
+// his own (local_docs/203).
 constexpr std::string_view kOldClip = R"qb(// Imported songs (local_docs/108): an old-format clip (GH Metallica's, GH Van Halen's) in WoR's format.
 if NOT StructureContains struct{structure=element,characters}
+    imported_old_clip = 0
+    if StructureContains struct{structure=element,anims}
+        imported_old_clip = 1
+    endif
     if StructureContains struct{structure=element,startnodes}
+        imported_old_clip = 1
+    endif
+    if ( <imported_old_clip> = 1 )
         imported_clip_from_old element = <element>
         if GotParam struct{imported_converted}
             element = <imported_converted>
@@ -970,6 +978,20 @@ if StructureContains struct{structure=element,cameras}
     imported_clip_lost_cameras cameras = ( <element> . cameras )
 endif)qb";
 
+// The members an old-format clip does not name (`none` is a name: that one goes on as he was). In the games of that format
+// (GH World Tour's, GH Metallica's, GH Van Halen's and GH Smash Hits' Band_PlayClip_CFunc and Band_PlayClip_Finish_CFunc) a
+// clip sends them back to their idle and their start node; WoR's touches the members it moves only, so one stayed in the
+// clip before for as long as its anim lasted: Beat It's guitarist, put under the stage while the singer dances, was still
+// there at his solo (local_docs/203).
+constexpr std::string_view kOthersIdle = R"qb(// Imported songs (local_docs/203): the members the clip does not name go back to their idle ...
+if StructureContains struct{structure=element,imported_others}
+    imported_clip_others_idle members = ( <element> . imported_others )
+endif)qb";
+constexpr std::string_view kOthersMove = R"qb(// ... and to their place.
+if StructureContains struct{structure=element,imported_others}
+    imported_clip_others_move members = ( <element> . imported_others )
+endif)qb";
+
 bool g_song_mocap = true;
 
 void PatchBandPlayClip(Text& t) {
@@ -982,6 +1004,12 @@ void PatchBandPlayClip(Text& t) {
   const size_t event_time = Need(t.Find(kEventTime, get + 1), kEventTime);
   const size_t dropped = Need(t.Find(kDropped, event_time + 1), kDropped);
   const size_t dropped_end = Need(t.Find("endif", dropped + 1), "endif");
+  if (g_song_mocap) {
+    constexpr std::string_view kPlay = "Band_PlayClip_New_CFunc", kFinish = "Band_PlayClip_Finish_New_CFunc";
+    const size_t play = Need(t.Find(kPlay, dropped_end + 1), kPlay);
+    t.Insert(Need(t.Find(kFinish, play + 1), kFinish) + 1, kOthersMove);
+    t.Insert(play + 1, kOthersIdle);
+  }
   t.Insert(dropped_end + 1, kMarkCapture);
   if (g_song_mocap) t.Insert(dropped_end + 1, kDrummerCameras);
   t.Insert(dropped, kLostCameras);
@@ -5796,6 +5824,7 @@ endscript
 script imported_clip_from_old
 RequireParams struct{[n:element],all}
 characters = [ ]
+imported_others = [ ]
 members = [ guitarist bassist vocalist ]
 // The drummer's capture too ($imported_drummer_mocap, ghwor_imported_song_drummer_mocap; its anims made for WoR's
 // drummer skeleton by the converter, local_docs/108 section 15). WoR's own songs never give the drummer a clip.
@@ -5822,6 +5851,12 @@ begin
     anim = none
     if StructureContains structure = <imported_anims> <member>
         anim = ( <imported_anims> . <member> )
+    elseif NOT ( <member> = drummer )
+        // Not the drummer: he never leaves his kit, and his captures go on under the band's clips.
+        if StructureContains struct{structure=element,anims}
+            AddArrayElement array = <imported_others> element = <member>
+            imported_others = <array>
+        endif
     endif
     if NOT ( <anim> = none )
         imported_moves = 1
@@ -5932,7 +5967,43 @@ endif
 if ( <imported_moves> = 0 )
     return imported_converted = { cameras = <cameras> Commands = [ ] imported_drummer_cameras = <drummer_cameras> }
 endif
-return imported_converted = { characters = <characters> cameras = <cameras> Commands = [ ] imported_drummer_cameras = <drummer_cameras> }
+return imported_converted = { characters = <characters> cameras = <cameras> Commands = [ ] imported_drummer_cameras = <drummer_cameras> imported_others = <imported_others> }
+endscript
+
+// The members a converted clip does not name (kOthersIdle): what the end of their own clip does
+// (return_characters_to_idle_at_song_time), now, in its two steps. One already idle is left as he is.
+script imported_clip_others_idle
+RequireParams struct{[n:members],all}
+GetArraySize <members>
+if ( <array_size> = 0 )
+    return
+endif
+imported_i = 0
+begin
+    imported_member = ( <members> [ <imported_i> ] )
+    if CompositeObjectExists name = <imported_member>
+        get_musician_id name = <imported_member>
+        <name> : obj_killspawnedscript name = return_characters_to_idle_at_song_time
+        Band_ForceToIdle name = <imported_member>
+    endif
+    imported_i = ( <imported_i> + 1 )
+repeat <array_size>
+endscript
+
+script imported_clip_others_move
+RequireParams struct{[n:members],all}
+GetArraySize <members>
+if ( <array_size> = 0 )
+    return
+endif
+imported_i = 0
+begin
+    imported_member = ( <members> [ <imported_i> ] )
+    if CompositeObjectExists name = <imported_member>
+        Band_MoveToStartNode name = <imported_member>
+    endif
+    imported_i = ( <imported_i> + 1 )
+repeat <array_size>
 endscript
 
 // The slots of a clip's cameras without an animation (Band_PlayClip's kLostCameras) not valid.

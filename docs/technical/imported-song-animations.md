@@ -5,8 +5,9 @@ Bent for Leather, Mother of Mercy); drummers played from the notes where their g
 Thing That Should Not Be); some shots stood still on the floor, under a foot (Battery) or, in World Tour's venues, were
 another shot; the shot of a singer's own bass or guitar (Ace of Spades, at the start) showed something else; the left thumb
 of GH Metallica's singers who play (Lemmy, James) came out through the neck of the bass or guitar; the drummer sat still
-while his kit played (Overkill and nearly every capture of World Tour's); and the band moved with Warriors of Rock's
-animations between one capture and the next, not with those of the song's game.
+while his kit played (Overkill and nearly every capture of World Tour's); a member stayed out of sight long after the shot
+that hid him (Beat It's guitarist, missing at his solo); and the band moved with Warriors of Rock's animations between one
+capture and the next, not with those of the song's game.
 
 **Cause.** The importer left out:
 - the clips of GH Metallica's guest songs, which are among that game's globals and not in the songs;
@@ -22,6 +23,10 @@ did that at the times the hands' track already had: two in World Tour's captures
 And the game:
 - skipped a clip that is only a camera and moves nobody (12 in GH Metallica's songs: Battery, Creeping Death, The
   Unforgiven), but still cut to that camera, which nothing had placed;
+- left the members a clip does not name in the clip they were in. In GH World Tour, GH Metallica, GH Van Halen and GH Smash
+  Hits a clip sends them back to their idle (World Tour's, to their place too). Beat It puts its guitarist under the stage
+  for a shot of the singer dancing; there the next clip, the singer's, brings him back, and here he stayed for the 30
+  seconds his animation lasts;
 - took any other clip camera when the venue lacked the one the song asked for. GH World Tour's venues have the first four
   (`Moment01` to `Moment04`); the songs of the others, Warriors of Rock's too, ask for up to ten;
 - did not have GH Metallica's shot of the instrument the singer plays (camera note 34, `solo_vocal`; 14 cuts in seven of its
@@ -43,6 +48,10 @@ And the game:
 - A moment camera whose animation is on no file of the disc is not cut to.
 - A clip that is only a camera plays (`imported_clip_from_old`, `src/imported_scripts.cpp`). It is given to the game without
   `characters`, which its scripts and functions check for.
+- A clip is told from Warriors of Rock's by its `anims` or its `startnodes`: some have only one of the two.
+- The guitarist, the bassist and the singer go back to their idle and their start node when a clip that does not name them
+  starts (`imported_others`, `imported_clip_others_idle` and `_move`). One named with `none` goes on as he was, as in those
+  games, and the drummer is left at his capture. No new import either.
 - A clip camera the venue lacks is Warriors of Rock's default one (`imported_camera_request`, `default_imported_moments`).
   This one needs no new import.
 - The singer's instrument is the venue's own shot of the guitarist's (`Solo_Guitar_Body`, `Solo_Guitar_Neck`: GH Metallica's
