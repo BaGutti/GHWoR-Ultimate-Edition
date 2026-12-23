@@ -445,6 +445,9 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
 - **The note highway's texture is `38E266C86DB5FC0C`:** 512x1024, the console's a dark pattern. An image of any size
   works; the same 1:2 shape keeps its proportions. It repeats along the highway (`ghighwaytiling`, 1.5 times its
   height) and scrolls with the notes, so its top and bottom should join.
+- **Each player's highway is a copy** of that texture with a hash of its own (`ghwor.player_slots`). `src/highway_images.cpp` tells
+  NativeXRenderer so (`SetTextureCopy`), and the image goes on all of them; a picture of the highway gallery wins over
+  it. In 2.2.0 the image was not drawn in songs.
 - **The alpha:** the console's highway has an edge mask in its alpha (0 inside, bright at the sides), not its opacity.
   An image without alpha draws as expected. What Star Power's look does with it is still to be seen. Opacity is
   `ghwor_highway_opacity`'s.
