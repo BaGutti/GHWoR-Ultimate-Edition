@@ -4,8 +4,9 @@
 Bent for Leather, Mother of Mercy); drummers played from the notes where their game has a motion capture (Overkill, The
 Thing That Should Not Be); some shots stood still on the floor, under a foot (Battery) or, in World Tour's venues, were
 another shot; the shot of a singer's own bass or guitar (Ace of Spades, at the start) showed something else; the left thumb
-of GH Metallica's singers who play (Lemmy, James) came out through the neck of the bass or guitar; and the
-band moved with Warriors of Rock's animations between one capture and the next, not with those of the song's game.
+of GH Metallica's singers who play (Lemmy, James) came out through the neck of the bass or guitar; the drummer sat still
+while his kit played (Overkill and nearly every capture of World Tour's); and the band moved with Warriors of Rock's
+animations between one capture and the next, not with those of the song's game.
 
 **Cause.** The importer left out:
 - the clips of GH Metallica's guest songs, which are among that game's globals and not in the songs;
@@ -13,6 +14,10 @@ band moved with Warriors of Rock's animations between one capture and the next, 
 - the body loops with a name Warriors of Rock has too. The games changed many of them and kept the name;
 - the events that send a member back to the idle animation, which end a clip before its file does;
 - GH Metallica's camera numbers for its stage in the round (six songs).
+
+It also wrote the drummers' hands with too few keys. In World Tour's era the hands hang from the sticks, and the capture moves
+the sticks; in Warriors of Rock the sticks hang from the hands, so the importer works out the hands' track from both. It
+did that at the times the hands' track already had: two in World Tour's captures, where the hands never move on their stick.
 
 And the game:
 - skipped a clip that is only a camera and moves nobody (12 in GH Metallica's songs: Battery, Creeping Death, The
@@ -49,6 +54,9 @@ And the game:
   have `chord` off for the singer, which leaves the fingers to the capture. The guitarists' and bassists' clips keep Warriors of
   Rock's chords, which follow the notes too. A stretch of a capture that a song plays twice, at two places of the notes, has
   the first one's: 31 seconds in the 28 songs, 23 of them in Battery.
+- A drummer's hands have a key at every time his hands or his sticks have one (`DrumToWor` in the launcher's `song_import.cpp`,
+  `WithTracks` in `venue_wt_anims.cpp`). Hands and sticks are within 0.6 cm of the disc's in World Tour's 71 captures (they were
+  up to 89 cm off) and, but for four of GH Metallica's 248, within 3 cm there.
 - The cut to a clip's camera is at the clip's own time, as on the disc. The importer rounded it to a frame, up to 33 ms
   early, and the cut began with a flash of where the camera was before.
 
