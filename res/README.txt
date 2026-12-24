@@ -104,7 +104,8 @@ https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/main/docs/guide
     to ghwor.toml (each one in the log) or native_x_renderer_texture_dump = true (each texture as a DDS file in
     texture_dump).
 - Controls: your guitars, drum kits, controllers, the keyboard and the microphone. Each device has its page:
-  what it plays (guitar, drums on 5 or 4 lanes, or vocals) and what each button does.
+  what it plays (guitar, drums on 5 or 4 lanes, or vocals) and what each button does. An electronic (MIDI) drum
+  kit shows there too, to play with the keyboard for the menus (being tested).
   - A controller plays as in Guitar Hero III by default: the frets on LT, LB, RB, RT and A, the open note on B, no
     strum, Star Power on the D-pad or Back, the whammy bar on either stick. Play style changes it to an Xbox 360
     guitar's layout (for a guitar Windows sees as a controller, through an adapter).
