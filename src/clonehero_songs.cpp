@@ -61,6 +61,7 @@
 #include "clonehero_online.h"
 #include "loudness.h"  // RecompLauncher's
 #include "clonehero_scores.h"
+#include "game_memory.h"
 
 #include "guest_qb.h"
 #include "settings.h"
@@ -861,6 +862,7 @@ void GHWoRScriptPoolSizeHook(PPCRegister& r4, PPCRegister& r5, PPCRegister& r6, 
     REXLOG_INFO("[clone hero] pool {}: {} instead of {} ({} songs of the player's own), {:.1f} MB of virtual memory at "
                 "{:08X}", r6.u32 == kComponentPoolName ? "Script::CComponent" : "Script::CStruct", count, r5.u32, songs,
                 rounded / 1e6, address);
+    ghwor::AddEngineMemory(address, rounded);
     r5.u64 = count;
     r8.u64 = address;
     return;
@@ -939,6 +941,7 @@ bool GHWoRSmallPoolRegionHook(PPCRegister& r3, PPCRegister& r4) {
     return false;
   }
   REXLOG_INFO("[clone hero] the small pools: {:.1f} MB of virtual memory at {:08X}", rounded / 1e6, address);
+  ghwor::AddEngineMemory(address, rounded);
   r3.u64 = address;
   return true;
 }
