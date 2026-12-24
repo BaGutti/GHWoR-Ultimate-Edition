@@ -4,6 +4,7 @@
 
 #include "settings.h"
 
+#include <native_x_renderer/native_x_renderer.h>
 #include <rex/logging/log_category.h>
 #include <rex/platform/file.h>
 #include <rex/settings_registry.h>
@@ -389,7 +390,7 @@ constexpr Default kDefaults[] = {
     // A song of the player's own with four drum lanes on the four-lane highway with any kit (src/drums.cpp).
     {"ghwor.song_drum_lanes", "true"},
     // Images that replace the game's textures (NativeXRenderer's D176, docs/technical/mods.md): a folder next to the executable, each
-    // image named by the texture's hash (16 hexadecimal digits, then anything; .png, .jpg or .jpeg; subfolders too); the
+    // image named by the texture's hash (16 hexadecimal digits, then anything; .dds, .png, .jpg...; subfolders too); the
     // note highway's is 38E266C86DB5FC0C. native_x_renderer_texture_log = true logs every texture's hash as it loads.
     {"native_x_renderer.texture_replacements", "textures"},
     // The note highway's picture from a folder (src/highway_images.cpp; the launcher's Mods > Highway gallery writes them):
@@ -622,7 +623,9 @@ void ConfigureModPacks(rex::SettingsRegistry& registry, const std::filesystem::p
       if (folders.empty()) return;
       if (const std::string theirs = SettingValue<std::string>("title.game_overlays", {}); !theirs.empty()) add(theirs);
     } else {
-      // A folder a line, the launcher's comment lines (#) and blank ones skipped.
+      // A folder a line, the launcher's comment lines (#) and blank ones skipped. A pack's `files` go over the game's
+      // files, and NativeXRenderer draws its `textures` over the game's (images named by a texture's hash).
+      std::vector<native_x_renderer::TexturePack> texture_packs;
       std::string line;
       for (int number = 1; std::getline(list, line); ++number) {
         if (number == 1 && line.rfind("\xEF\xBB\xBF", 0) == 0) line.erase(0, 3);
@@ -633,15 +636,25 @@ void ConfigureModPacks(rex::SettingsRegistry& registry, const std::filesystem::p
           REXLOG_WARN("[mods] line {} of Mods\\enabled.txt is not a folder's name: left out", number);
           continue;
         }
-        const std::filesystem::path files = mods / rex::string::to_path(folder) / "files";
+        const std::filesystem::path pack = mods / rex::string::to_path(folder);
+        const std::filesystem::path files = pack / "files", textures = pack / "textures";
         std::error_code ec;
-        if (!std::filesystem::is_directory(files, ec)) {
-          REXLOG_WARN("[mods] pack {} is on (Mods\\enabled.txt) but has no files folder: left out", folder);
+        const bool has_files = std::filesystem::is_directory(files, ec);
+        const bool has_textures = std::filesystem::is_directory(textures, ec);
+        if (!has_files && !has_textures) {
+          REXLOG_WARN("[mods] pack {} is on (Mods\\enabled.txt) but has no files nor textures folder: left out", folder);
           continue;
         }
-        add(PathUtf8(files));
-        REXLOG_INFO("[mods] pack {} on: its files over the game's ({})", folder, PathUtf8(files));
+        if (has_files) {
+          add(PathUtf8(files));
+          REXLOG_INFO("[mods] pack {} on: its files over the game's ({})", folder, PathUtf8(files));
+        }
+        if (has_textures) {
+          texture_packs.push_back({folder, textures});
+          REXLOG_INFO("[mods] pack {} on: its images over the game's textures ({})", folder, PathUtf8(textures));
+        }
       }
+      native_x_renderer::SetTexturePacks(std::move(texture_packs));
     }
     // Locked by the game's code, even empty: the list wins over a game_overlays of a REX_ environment variable and of
     // ghwor.toml (the command line's is kept, above).
