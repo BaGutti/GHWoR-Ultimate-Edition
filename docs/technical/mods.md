@@ -165,6 +165,9 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
   (its window has `viewportrenderpre`, the one script that names it), so nothing of the venue was drawn under the
   highway. A hook where a window element reads that property (`0x82581C7C`, the flag at +604) clears it for these
   windows, and the venue is drawn whole. Checked at 60 %: the floor and the band show through it.
+- **Changed during a song** ([the in-game menu](ingame-menu.md)): the sprite's draw object has a copy of the window's flag,
+  taken when the sprite is made (`sub_824BB3E8`: `[[sprite + 584] + 40] + 28`), and each draw goes by the copy
+  (`sub_824D82F0`). `UpdateHighwayCutout` writes both; before it, the highway stayed black until the song was restarted.
 
 ## The highway's pictures
 

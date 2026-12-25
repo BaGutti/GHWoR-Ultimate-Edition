@@ -10,20 +10,20 @@
 //
 // It is kStrips flat white sprites, made by our script ghwor_hit_window_make (src/imported_scripts.cpp, called by the
 // game's setup_highway) in the gems' container, between the highway's picture and the beat lines, and placed here with
-// the game's own setters right after it placed the gems (0x8219F2E0). Each strip is as wide as the highway at its
+// the game's own setters right after it placed the gems (0x8219F2E0), and after a reshape of the in-game menu, in whose
+// pause no game frame passes (Place, from src/ingame_menu.cpp). Each strip is as wide as the highway at its
 // middle; its ends lie under the rails. The edges between strips stay on even lines of the game's 720, whole pixels at
 // every internal resolution, so two strips never share or leave out a line.
 
 #include "hit_window_band.h"
 
+#include "guest_call.h"
 #include "guest_qb.h"
 #include "hit_engine.h"
 #include "settings.h"
 
-#include <rex/kernel/thread_state.h>
 #include <rex/kernel/title_runtime.h>
 #include <rex/logging/log_category.h>
-#include <rex/ppc/call.h>
 #include <rex/ppc/context.h>
 #include <rex/ppc/hook.h>
 
@@ -121,45 +121,30 @@ float RowY(const uint8_t* base, uint32_t table, double row) {
   return a + float(at - i) * (b - a);
 }
 
-}  // namespace
-
-// [[midasm_hook]] 0x8219F2E0 (hooks/hit_window_band.toml; sub_8219F240, a player's highway in a frame, its gems and beat
-// lines just placed): r31 = the highway object, +4 its player.
-void GHWoRHitWindowBandHook(PPCRegister& r1, PPCRegister& r31) {
-  if (!r31.u32 || !ghwor::hit_window_band::Enabled()) return;
+// `reshaped`: the highway's shape has just changed, so its widths are read again now.
+void PlaceBand(PPCRegister& r1, uint32_t highway, bool reshaped) {
+  if (!highway || !ghwor::hit_window_band::Enabled()) return;
   uint8_t* base = guest_qb::GuestBase();
   if (!base) return;
-  const uint32_t player = guest_qb::L32(base, r31.u32 + 4);
+  const uint32_t player = guest_qb::L32(base, highway + 4);
   if (player < 1 || player > g_bands.size()) return;
   const ghwor::hit_engine::ShownWindow* window = ghwor::hit_engine::WindowOf(player);
   const uint32_t manager = guest_qb::L32(base, kElementManager);
-  rex::kernel::ThreadState* thread = rex::kernel::ThreadState::Get();
-  PPCContext* live = thread ? thread->GetContext() : nullptr;
-  if (!window || !manager || !live || live->r1.u32 + rex::ppc::kRedZone != r1.u32 || r1.u32 <= 0x80) return;
+  if (!window || !manager) return;
+  ghwor::GuestCall call(r1);
+  if (!call) return;
 
   Band& band = g_bands[player - 1];
   if (!band.ids[0]) {
     for (int i = 0; i < kStrips; ++i) band.ids[i] = guest_qb::QbKey(std::format("ghwor_hit_windowp{}_{}", player, i));
   }
-  // The game's code on the thread's own context below its frames, the context handed back as it was (as
-  // src/ingame_menu.cpp's PlaceGems).
-  const PPCContext saved = *live;
-  const auto call = [&](const auto& function, auto... args) {
-    live->r1.u64 = saved.r1.u32 - 0x80;
-    return function(*live, base, args...);
-  };
-  const auto restore = [&] {
-    *live = saved;
-    live->fpscr.RestoreGuestBits(saved.fpscr.csr);
-  };
   const uint32_t first = call(FindElement, manager, band.ids[0]);
   if (!first) {  // a drummer's highway, or none of ours on it
     band.element = 0;
-    restore();
     return;
   }
   const bool fresh = first != band.element;
-  if (fresh || band.frames++ % 32 == 0) ReadWidths(base, player, band);
+  if (fresh || reshaped || band.frames++ % 32 == 0) ReadWidths(base, player, band);
 
   const double now = NowMs();
   const double passed = std::clamp(now - band.last_ms, 0.0, 100.0);
@@ -174,20 +159,14 @@ void GHWoRHitWindowBandHook(PPCRegister& r1, PPCRegister& r31) {
   const uint32_t info = guest_qb::L32(base, guest_qb::L32(base, kPlayerTable) + 4 * (player - 1));
   const uint32_t rows = guest_qb::L32(base, kRowsY + 4 * (player - 1));
   const double crossing = info ? (LoadF(base, info + kScrollTime) - LoadF(base, kDestroyTime)) * 1000.0 : 0.0;
-  const float scale_x = LoadF(base, r31.u32 + kHighwayScaleX);
-  if (!rows || crossing <= 1.0 || band.bottom_width <= 0 || scale_x <= 0) {
-    restore();
-    return;
-  }
+  const float scale_x = LoadF(base, highway + kHighwayScaleX);
+  if (!rows || crossing <= 1.0 || band.bottom_width <= 0 || scale_x <= 0) return;
   // The notes are drawn at the clock + the gems' offset and judged at the clock + the input's: the two differ by the
   // game's own 16 ms (0 with ghwor.hit_window_centered; the video calibration more), so the band sits where the notes are when they can be hit.
   static const uint32_t kGemOffset = guest_qb::QbKey("time_gem_offset_with_lag");
   const double apart = FloatGlobal(base, kGemOffset) - window->input_offset;
   const float far_y = LoadF(base, rows), strike_y = LoadF(base, rows + 4 * kStrikeRow);
-  if (strike_y <= far_y) {
-    restore();
-    return;
-  }
+  if (strike_y <= far_y) return;
   // The highway's width at a height of the screen (its sides are straight).
   const auto width_at = [&](float at) {
     return (band.top_width + (band.bottom_width - band.top_width) * (at - far_y) / (strike_y - far_y)) * scale_x;
@@ -200,10 +179,7 @@ void GHWoRHitWindowBandHook(PPCRegister& r1, PPCRegister& r31) {
   const bool same = !fresh && std::abs(y0 - band.y0) < 0.05f && std::abs(y1 - band.y1) < 0.05f &&
                     scale_x == band.scale_x && band.top_width == band.placed_top &&
                     band.bottom_width == band.placed_bottom;
-  if (same) {
-    restore();
-    return;
-  }
+  if (same) return;
   band.element = first;
   band.y0 = y0, band.y1 = y1, band.scale_x = scale_x;
   band.placed_top = band.top_width, band.placed_bottom = band.bottom_width;
@@ -225,7 +201,6 @@ void GHWoRHitWindowBandHook(PPCRegister& r1, PPCRegister& r31) {
     }
     call(SetElementAlpha, element, used ? kAlpha : 0.0f, 0u);
   }
-  restore();
   if (!band.logged) {
     band.logged = true;
     REXLOG_INFO("[hit window band] player {}: {:.0f} ms before to {:.0f} after the note, drawn from y {:.1f} to {:.1f} "
@@ -234,8 +209,16 @@ void GHWoRHitWindowBandHook(PPCRegister& r1, PPCRegister& r31) {
   }
 }
 
+}  // namespace
+
+// [[midasm_hook]] 0x8219F2E0 (hooks/hit_window_band.toml; sub_8219F240, a player's highway in a frame, its gems and beat
+// lines just placed): r31 = the highway object, +4 its player.
+void GHWoRHitWindowBandHook(PPCRegister& r1, PPCRegister& r31) { PlaceBand(r1, r31.u32, false); }
+
 namespace ghwor::hit_window_band {
 
 bool Enabled() { return ghwor::GetSettings().hit_window_band.Get(); }
+
+void Place(PPCRegister& r1, uint32_t highway) { PlaceBand(r1, highway, true); }
 
 }  // namespace ghwor::hit_window_band
