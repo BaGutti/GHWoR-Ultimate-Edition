@@ -32,15 +32,21 @@
 #include <rex/input_keys.h>
 #include <rex/logging/log_category.h>
 #include <rex/settings_registry.h>
+#include <rex/ui/dialog.h>
 #include <rex/ui/game_menu.h>
+#include <rex/ui/style.h>
 #include <rex/ui/ui_event.h>
 #include <rex/ui/ui_system.h>
 
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cfloat>
+#include <chrono>
 #include <cstdlib>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -196,6 +202,7 @@ std::map<std::string, std::string> g_file;     // the options file as the menu o
 std::map<std::string, std::string> g_changed;  // what to write, as TOML
 
 constexpr const char* kRaysKey = "native_x_renderer_ao_rays";
+constexpr const char* kReflectionsKey = "native_x_renderer_reflections";
 
 enum class When { kNow, kNextSong, kRestart };
 
@@ -231,6 +238,11 @@ bool SameValue(const std::string& a, const std::string& b) {
   char *end_a = nullptr, *end_b = nullptr;
   const double x = std::strtod(a.c_str(), &end_a), y = std::strtod(b.c_str(), &end_b);
   return !*end_a && !*end_b && x == y;
+}
+
+// Which of the ray tracing's settings can change now: the game started with them.
+bool RaysReady(std::string_view key) {
+  return key == kRaysKey ? native_x_renderer::AmbientOcclusionRaysReady() : native_x_renderer::ReflectionsReady();
 }
 
 // The launcher's help of a choice: a text, or "all|the first value|the second...", what each one does.
@@ -516,9 +528,12 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
   // Its rays at once in a game that started with them, to compare.
   Row rays = b.Choice(kRaysKey, {"0", "8"}, {l.off, l.on}, "0", false, l.ambient_occlusion_rays,
                       l.ambient_occlusion_rays_hint, l.ambient_occlusion_rays_help,
-                      native_x_renderer::AmbientOcclusionRaysReady() ? When::kNow : When::kRestart);
+                      RaysReady(kRaysKey) ? When::kNow : When::kRestart);
   rays.shown = [] { return Value("native_x_renderer_ao", "off") != "off"; };
   section.rows.push_back(std::move(rays));
+  section.rows.push_back(b.Choice(kReflectionsKey, {"0", "1"}, {l.off, l.on}, "0", false, l.reflections,
+                                  l.reflections_hint, l.reflections_help,
+                                  RaysReady(kReflectionsKey) ? When::kNow : When::kRestart));
   section.rows.push_back(b.Choice("native_x_renderer_texture_lod_bias", {"0.0", "-0.5", "-1.0"},
                                   {l.texture_detail_normal, l.texture_detail_sharper, l.texture_detail_sharpest}, "0.0",
                                   false, l.texture_detail, l.texture_detail_hint, l.texture_detail_help,
@@ -531,8 +546,9 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
 rex::ui::GameMenuPage Build(uint32_t language) {
   const Texts& t = TextsFor(language);
   g_file = ingame_menu::ReadOptions();
-  if (native_x_renderer::AmbientOcclusionRaysReady()) {  // as F2 left it
-    if (const auto setting = REX_SETTINGS().Find(SettingName(kRaysKey))) g_file[kRaysKey] = (*setting)->GetText();
+  for (const char* key : {kRaysKey, kReflectionsKey}) {  // as F2 left them
+    if (!RaysReady(key)) continue;
+    if (const auto setting = REX_SETTINGS().Find(SettingName(key))) g_file[key] = (*setting)->GetText();
   }
   const Builder builder(language, t);
   rex::ui::GameMenuPage page;
@@ -551,14 +567,65 @@ void Closed() {
   ingame_menu::SaveOptions(std::exchange(g_changed, {}));
 }
 
-// F2: the ambient occlusion's rays off and on in the game's view, to compare (the pause hides it). Not written into the
-// options file: the menu's row is what lasts.
+// F2's answer over the game, for a moment: the difference can be too small to tell whether the key did anything.
+class Notice final : public rex::ui::DialogBase {
+ public:
+  explicit Notice(rex::ui::IUISystem& ui) : ui_(ui) {}
+  void Show(std::string text) {
+    const std::lock_guard lock(mutex_);
+    text_ = std::move(text);
+    until_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(1800);
+  }
+  bool NeedsContinuousPaint() const override { return false; }
+  bool Draw(ImGuiIO& io) override {
+    const std::lock_guard lock(mutex_);
+    if (text_.empty()) return true;
+    const float left = std::chrono::duration<float>(until_ - std::chrono::steady_clock::now()).count();
+    if (left <= 0.0f) {
+      text_.clear();
+      return true;
+    }
+    const float alpha = std::min(left / 0.3f, 1.0f), scale = io.DisplaySize.y / 1080.0f, size = 26.0f * scale;
+    ImFont* const font = ui_.GetDialogFont(rex::ui::DialogFont::kSemiBold);
+    const ImVec2 text = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text_.c_str());
+    const ImVec2 at((io.DisplaySize.x - text.x) * 0.5f, 48.0f * scale);
+    const ImVec2 pad(24.0f * scale, 14.0f * scale);
+    ImDrawList* const draw = ImGui::GetForegroundDrawList();
+    draw->AddRectFilled(ImVec2(at.x - pad.x, at.y - pad.y), ImVec2(at.x + text.x + pad.x, at.y + text.y + pad.y),
+                        IM_COL32(16, 12, 12, int(220 * alpha)), 10.0f * scale);
+    draw->AddText(font, size, at, IM_COL32(255, 255, 255, int(255 * alpha)), text_.c_str());
+    return true;
+  }
+
+ private:
+  rex::ui::IUISystem& ui_;
+  std::mutex mutex_;
+  std::string text_;
+  std::chrono::steady_clock::time_point until_{};
+};
+
+Notice* g_notice = nullptr;  // the UI system's
+
+// F2: the ray tracing off and on in the game's view, to compare (the pause hides it). Not written into the options
+// file: the menu's rows are what lasts.
 void SwitchRays() {
-  const std::string name = SettingName(kRaysKey);
-  const rex::Result<rex::SettingBase*> setting = REX_SETTINGS().Find(name);
-  if (!setting) return;
-  const bool on = (*setting)->GetText() == "0";
-  if (REX_SETTINGS().SetText(name, on ? "8" : "0")) REXLOG_INFO("[settings menu] F2: ray tracing {}", on ? "on" : "off");
+  static std::map<std::string, std::string> before;  // what F2 turned off
+  std::map<std::string, std::string> now;
+  for (const char* key : {kRaysKey, kReflectionsKey}) {
+    if (!RaysReady(key)) continue;
+    if (const auto setting = REX_SETTINGS().Find(SettingName(key))) now[key] = (*setting)->GetText();
+  }
+  const bool on =
+      std::none_of(now.begin(), now.end(), [](const auto& setting) { return !SameValue(setting.second, "0"); });
+  if (!on) before = now;
+  for (const auto& [key, value] : now) {
+    const auto found = before.find(key);
+    const std::string next = !on ? "0" : found != before.end() ? found->second : key == kRaysKey ? "8" : "1";
+    if (!REX_SETTINGS().SetText(SettingName(key), next)) REXLOG_WARN("[settings menu] F2: {} not changed", key);
+  }
+  REXLOG_INFO("[settings menu] F2: ray tracing {}", on ? "on" : "off");
+  const launcher::Texts& l = launcher::TextsFor(SettingValue<uint32_t>("kernel.user_language", 1));
+  if (g_notice) g_notice->Show(std::string(l.ambient_occlusion_rays) + ": " + (on ? l.on : l.off));
 }
 
 // F1, where the menu may open at once; F2, in a game that started with ray tracing.
@@ -567,7 +634,7 @@ class Keys final : public rex::ui::IUIEventListener {
   void OnUIEvent(const rex::ui::UIEvent&) override {}
   void OnInputEvent(rex::InputEvent& event) override {
     if (event.type != rex::InputEvent::Type::kKeyDown || event.repeat) return;
-    if (event.key == rex::VirtualKey::kF2 && native_x_renderer::AmbientOcclusionRaysReady()) {
+    if (event.key == rex::VirtualKey::kF2 && (RaysReady(kRaysKey) || RaysReady(kReflectionsKey))) {
       SwitchRays();
       event.handled = true;
       return;
@@ -596,6 +663,9 @@ void Register(rex::ui::IUISystem& ui) {
   config.hold_seconds = 1.0f;
   config.card_label = TextsFor(SettingValue<uint32_t>("kernel.user_language", 1)).title;
   ui.SetSettingsMenu(std::move(config));
+  auto notice = std::make_unique<Notice>(ui);
+  g_notice = notice.get();
+  ui.AddDialog(std::move(notice));
   static Keys key;
   // Never let go: at the program's end the UI system is gone before this file's statics.
   static auto* const keys = new rex::ScopeGuard(ui.AddEventListener(key));
