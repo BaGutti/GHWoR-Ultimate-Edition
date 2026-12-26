@@ -327,7 +327,11 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
   makes: the opening act's amplifiers (`ls_perf_openingact`, eight venues) for a song that is not Metallica's, and
   Meadowlands' and The Forum's stage monitors (`ls_perf_standard`). Our `Load_Venue` makes the flags and our
   `Progression_SetProgressionNodeFlags` sets them; a Metallica song is one whose artist is "Metallica". The stage in
-  the round (cables and eight mic stands for six songs) stays off until a song brings GH Metallica's own capture of it.
+  the round (cables, eight mic stands and James's acoustic guitar on its stand) is for six songs (Battery, Creeping
+  Death, For Whom the Bell Tolls, Master of Puppets, Seek & Destroy, The Unforgiven) and only in those two venues, as in
+  GH Metallica. It never appeared up to 2.2.0: the importer did not write the venues' `in_the_round=1`
+  ([#48](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/issues/48)). The game now also knows the two by name, so
+  nothing has to be imported again.
 
 ## Imported venues in Party Play
 
