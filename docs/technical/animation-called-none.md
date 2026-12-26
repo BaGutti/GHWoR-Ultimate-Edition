@@ -1,6 +1,6 @@
 # The game ending in Wilted Orchid and Rock Brigade
 
-**Status: fixed, built, to be played.**
+**Status: fixed, played in both venues.**
 
 **Symptom.** In Guitar Hero World Tour's venues Wilted Orchid and Rock Brigade the game ended a few seconds into a song
 of Guitar Hero 5 or Band Hero (Just A Girl, 4.5 s after the music started). The log's crash report says
