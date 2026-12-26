@@ -5,7 +5,10 @@
 // may pick the same one again. A damaged file may also stop the game before any of that.
 //
 // The scripts tell this file of each song (ghwor_song_note, src/imported_scripts.cpp): it is loading, its files or its
-// audio failed, it was given up. The host does the rest:
+// audio failed, it was given up. A downloadable (or imported) song's file that cannot be opened never gets that far: the
+// engine runs file_media_lost_event itself, whose downloadcontentlost ends the scripts that were loading the song. So
+// downloadcontentlost, which every failure goes through, tells it too, and the song still loading is the one that failed.
+// The host does the rest:
 //  - Its name goes in the log before it loads, and in <user data>\loading_song.txt until its music starts. That file
 //    still there at the next start: the game ended while loading it.
 //  - One that fails goes in <user data>\broken_songs.txt, a line each: the date, the song, the artist, where it is
@@ -47,7 +50,7 @@ namespace {
 using namespace guest_qb;
 
 // What ghwor_song_note says ($ghwor_song_note_what).
-enum Note : uint32_t { kLoading = 1, kGivenUp = 2, kFilesFailed = 3, kAudioFailed = 4 };
+enum Note : uint32_t { kLoading = 1, kGivenUp = 2, kFilesFailed = 3, kAudioFailed = 4, kContentLost = 5 };
 
 // A song still loading after this long, when the game is closed, is taken as one that never would.
 constexpr std::chrono::seconds kTooLong{90};
@@ -183,7 +186,7 @@ uint32_t GlobalWord(const uint8_t* base, const char* name) {
   return node ? L32(base, node + 12) : 0;
 }
 
-void TakeNote(const uint8_t* base, uint32_t key, uint32_t what) {
+void TakeNote(uint8_t* base, uint32_t key, uint32_t what) {
   static const uint32_t none = QbKey("none"), jam = QbKey("jamsession");
   std::lock_guard lock(g_mutex);
   if (what == kGivenUp) {
@@ -191,6 +194,18 @@ void TakeNote(const uint8_t* base, uint32_t key, uint32_t what) {
       g_loading.reset();
       WriteFiles();
     }
+    return;
+  }
+  if (what == kContentLost) {
+    // After a note of its files or its audio, or with no song on its way (a venue, the song list): nothing to add.
+    if (!g_loading) return;
+    const Loading lost = *g_loading;
+    g_loading.reset();
+    Add(lost.key, lost.song,
+        GlobalWord(base, "current_song_qpak") == lost.key ? "a file was lost while loading it" : "its files did not load");
+    WriteFiles();
+    // For the game's message (create_downloadcontentlost_menu).
+    if (const uint32_t node = GlobalNode(base, QbKey("ghwor_song_failed"))) S32(base, node + 12, lost.key);
     return;
   }
   if (!key || key == none || key == jam) return;
