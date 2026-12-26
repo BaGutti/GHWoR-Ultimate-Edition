@@ -69,8 +69,12 @@ class MenuBarsDialog : public rex::ui::DialogBase {
     if (bar <= 0.0f) {
       return true;
     }
+    // Direct3D 9's pixel centers put the 2D layer half a guest pixel to the right of where the bar ends, and the scene
+    // behind a menu showed there as a line: the left bar goes one guest pixel further, half for that and half for the
+    // filter of an image that is scaled to the window. The right one already meets the layer.
+    const float guest_pixel = float(image_height * kGuestAspect * factor / 1280.0);
     ImDrawList* draw = ImGui::GetBackgroundDrawList();
-    draw->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2(bar, height), IM_COL32(0, 0, 0, 255));
+    draw->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2(std::ceil(bar + guest_pixel), height), IM_COL32(0, 0, 0, 255));
     draw->AddRectFilled(ImVec2(width - bar, 0.0f), ImVec2(width, height), IM_COL32(0, 0, 0, 255));
     return true;
   }
