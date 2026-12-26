@@ -713,6 +713,31 @@ void GHWoRZoneSkeletonHook(PPCRegister& r4, PPCRegister& r5) {
   }
 }
 
+// Anim_AnimExists and Anim_GetAnimLength (sub_824EE940, sub_824EE8E0) find a resource by its name through sub_824EE830
+// and take what comes as an animation: its data's [+4] as a pointer, the length at +8 of it. band_playloop asks them for
+// the animation "none" (an event of the song that names no loop: the member goes back to its set's), looking in every
+// asset context. The game has nothing with that name; World Tour's z_goth and z_military have a texture called none,
+// whose data's [+4] is its own name's key: the length was read at 0x806FFF38 and the game ended (ghwor_2024: Band
+// Hero's Just A Girl in Wilted Orchid, at the song's first such event). What is not an animation is not found now, as
+// in the game's own venues. An animation's class is told by its vtable, as all of them have it (1,130 of 1,130 loaded).
+namespace {
+constexpr uint32_t kAnimationAssetVtable = 0x82001998;
+std::atomic<uint32_t> g_not_animation_logged{0};
+}  // namespace
+
+// [[midasm_hook]] 0x824EE880 (sub_824EE830, after lwz r3,0(r3)): r3 = the resource with the name asked for, or 0.
+void GHWoRAnimationByNameHook(PPCRegister& r3) {
+  uint8_t* base = guest_qb::GuestBase();
+  if (!r3.u32 || !base || guest_qb::L32(base, r3.u32) == kAnimationAssetVtable) {
+    return;
+  }
+  if (g_not_animation_logged.fetch_add(1, std::memory_order_relaxed) < 8) {
+    REXLOG_INFO("[imported venues] an animation {:08X} asked for: the resource with that name in {:08X} is another kind "
+                "(none: the member's own animations)", guest_qb::L32(base, r3.u32 + 8), guest_qb::L32(base, r3.u32 + 12));
+  }
+  r3.u64 = 0;
+}
+
 // --- the venue props' light group (local_docs/184) -------------------------------------------------------------------
 // A venue's own props (Ozzfest's tentacle, Strutter's Farm's Ferris wheel, AT&T Park's balls, ...) are gameobjects lit
 // by the light group of their profile, and most profiles say lightgroup = none. The World Tour-era games' lights of that
