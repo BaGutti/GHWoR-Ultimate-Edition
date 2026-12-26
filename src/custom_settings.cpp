@@ -198,6 +198,8 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
                             GuestWideString(base, arena, CalibrationStepText())) &&
                   SetGlobal(base, arena, QbKey("ghwor_quit_pill"), kTypeInteger,
                             ghwor::SettingValue<bool>("ui.quit_prompt", true) ? 1 : 0) &&
+                  SetGlobal(base, arena, QbKey("ghwor_demo_mode"), kTypeInteger,
+                            ghwor::GetSettings().demo_mode.Get() ? 1 : 0) &&
                   SetGlobal(base, arena, QbKey("ghwor_quit_text"), kTypeWideString,
                             GuestWideString(base, arena, QuitText()));
   if (!ok) {

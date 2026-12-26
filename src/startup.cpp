@@ -305,6 +305,9 @@ constexpr Default kDefaults[] = {
     // loaded, and the intro movie after them is not played: the autosave notice and the main menu right after the loading.
     // false = as on the console.
     {"ghwor.skip_intro", "false"},
+    // The band alone, for watching (src/imported_scripts.cpp's PatchFreeplayTimer): the main menu starts Party Play by
+    // itself after a second, with nothing over the picture until someone joins. false = as on the console.
+    {"ghwor.demo_mode", "false"},
     // The launcher's settings inside the game (src/settings_menu.cpp, docs/technical/settings-menu.md).
     {"ghwor.settings_menu", "true"},
     // The other players join at the bottom of the main menu (src/player_slots.cpp, docs/technical/player-slots.md).

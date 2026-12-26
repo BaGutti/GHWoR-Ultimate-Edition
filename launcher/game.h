@@ -209,7 +209,8 @@ inline constexpr std::array<Language, 5> kLanguages{{
 //   upscaling modes only, not DLAA), which evens out the two kinds of frame the split render alternates. The two are
 //   independent of each other: src/options.cpp logs what the second does with and without the first.
 // - Game > Starting the game: GH Metallica's boot videos shortened (the logos ended once the game has loaded, the intro
-//   movie not played; src/intro.cpp, docs/technical/fixes-from-gh-metallica.md).
+//   movie not played; src/intro.cpp, docs/technical/fixes-from-gh-metallica.md), and the demo mode, Party Play by itself
+//   with nothing over the band (src/imported_scripts.cpp's PatchFreeplayTimer, docs/technical/mods.md).
 // - Settings > General: the players join at the bottom of the main menu, on by default; off as on the console
 //   (src/player_slots.cpp, docs/technical/player-slots.md).
 // - Mods > Sound: Guitar Hero World Tour's Star Power sound, the player's instrument through World Tour's echo, reverb
@@ -231,7 +232,7 @@ inline constexpr std::array<Language, 5> kLanguages{{
 //   game's career (src/imported_venues.cpp, local_docs/95); off, their stage as after the encore from the start.
 // - Effects: the depth of field and the motion blur have no switch since GXNova (Gustavo, 2026-12-11): their
 //   strength rows below, at 0 % off (src/screen_fx.cpp, local_docs/105).
-inline constexpr std::array<Toggle, 22> kToggles{{
+inline constexpr std::array<Toggle, 23> kToggles{{
     {"ghwor_fx_bloom", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_color", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_grain", true, ToggleGroup::kScreenEffects, "ghwor_fx_color"},
@@ -240,6 +241,7 @@ inline constexpr std::array<Toggle, 22> kToggles{{
     {"ghwor_upscale_after_effects", false, ToggleGroup::kUpscaling, nullptr, ToggleShown::kSceneUpscaled},
     {"native_x_renderer_upscale_late", false, ToggleGroup::kUpscaling, nullptr, ToggleShown::kDlssUpscales},
     {"ghwor_skip_intro", false, ToggleGroup::kStart},
+    {"ghwor_demo_mode", false, ToggleGroup::kStart},
     {"ghwor_player_slots", true, ToggleGroup::kGame},
     {"ghwor_debug_menu", false, ToggleGroup::kModsTools},
     {"ghwor_whammy_sound", true, ToggleGroup::kModsSound},

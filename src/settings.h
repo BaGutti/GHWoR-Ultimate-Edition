@@ -335,6 +335,11 @@ class Settings final : public rex::SettingOwner {
               "Shorten the videos at the game's start: the logos (played while the game loads) end as soon as the "
               "game has loaded, and the intro movie after them is not played: the autosave notice and the main "
               "menu right after the loading; false = as on the console");
+  // src/imported_scripts.cpp (PatchFreeplayTimer)
+  REX_SETTING(bool, demo_mode, false,
+              "The main menu starts Party Play by itself after a second instead of when nobody has moved in it for a "
+              "while, and nothing is drawn over the band until someone joins: songs and venues at random, with no "
+              "highway; false = as on the console");
   // src/settings_menu.cpp
   REX_SETTING(bool, settings_menu, true,
               "The launcher's settings inside the game: START + BACK held for a second (F1 on the keyboard, an item in "

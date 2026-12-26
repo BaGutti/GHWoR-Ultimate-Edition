@@ -1990,9 +1990,24 @@ void PatchFreeplayJoin(Text& t) {
 // game stops it by its name as an item is chosen.
 void PatchFreeplayTimer(Text& t) {
   constexpr std::string_view kWait = "wait ( $g_mainmenu_freeplay_timer ) seconds";
-  t.Insert(Need(t.Find(kWait), kWait) + 1,
+  const size_t at = Need(t.Find(kWait), kWait);
+  // ghwor_demo_mode: a second of the menu, then the band.
+  t[at] = "if ( $ghwor_demo_mode = 1 )\nwait 1 seconds\nelse\n" + std::string(kWait) + "\nendif";
+  t.Insert(at + 1,
            "begin\nif ( $ghwor_slots_busy = 0 )\nbreak\nendif\nChange ghwor_slots_busy = 0\n" + std::string(kWait) +
                "\nrepeat");
+}
+
+// ghwor_demo_mode: neither Party Play's title nor its buttons over the band while nobody has joined.
+void PatchFreeplayTitle(Text& t) {
+  constexpr std::string_view kShown = "attract_screen : SE_SetProps struct{unhide,alpha=1}";
+  const size_t at = Need(t.Find(kShown), kShown);
+  t[at] = "if ( $ghwor_demo_mode = 0 )\n" + std::string(kShown) + "\nendif";
+}
+void PatchFreeplayPills(Text& t) {
+  constexpr std::string_view kCount = "freeplay_get_num_active_players";
+  t.Insert(Need(t.Find(kCount), kCount) + 1,
+           "if ( ( $ghwor_demo_mode = 1 ) AND ( <num_active_players> = 0 ) )\nreturn\nendif");
 }
 
 // The launcher's settings (src/settings_menu.cpp) first in the game's Options.
@@ -2132,6 +2147,8 @@ constexpr Patcher kPatchers[] = {
     {"ui_deinit_band_lobby", PatchLobbyDeinit, true},
     {"create_freeplay_jump_in_event_handler", PatchFreeplayJoin, true},
     {"mainmenu_freeplay_timer", PatchFreeplayTimer, true},
+    {"freeplay_refresh_UI_setup", PatchFreeplayTitle, true},
+    {"freeplay_setup_root_helper_pills", PatchFreeplayPills, true},
     {"ui_create_options", PatchOptions, true},
 };
 
