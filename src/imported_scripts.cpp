@@ -1381,6 +1381,18 @@ void PatchCameraPrefix(Text& t) {
            "imported_camera_request prefix = <prefix> type = <type> name = <name>");
 }
 
+// GH Metallica's songs in the round (local_docs/226): the importer writes the cuts to the round stage's own cameras as
+// notes the game has nothing for (128 to 147). Ours (imported_round_camera, kSongScripts) plays that camera, or gives the
+// note of a fixed shot for a venue without a round stage.
+void PatchCameraIterator(Text& t) {
+  constexpr std::string_view kMapping = "if GetNoteMapping section = cameras note_value = <note_value>";
+  t.Insert(Need(t.Find(kMapping), kMapping),
+           "// Imported songs (src/imported_scripts.cpp): GH Metallica's round stage's own cameras.\n"
+           "if ( <note_value> >= 128 )\n"
+           "    imported_round_camera note_value = <note_value> Length = <Length>\n"
+           "endif");
+}
+
 // --- a song's prop in a band member's hand (local_docs/182; our scripts imported_song_prop_* in kBandScripts) ---------
 // GH Van Halen's drill in Intruder / (Oh) Pretty Woman ([song_prop], src/imported_characters.cpp SetSongProps): whoever
 // plays guitar there is built with it in the microphone slot (set_parts_with_mic gives every player a microphone, so
@@ -2270,6 +2282,8 @@ constexpr Patcher kPatchers[] = {
     {"lightshow_remove_mood_override_reason", PatchMoodOverride},
     {"CameraCuts_SetArrayPrefix", PatchCameraPrefix},
     {"CameraCuts_StartCallback", PatchCameraStart},
+    // With or without imported venues: the songs' notes are the same.
+    {"cameracuts_iterator", PatchCameraIterator, true},
     // The song list's lists (local_docs/150): with or without anything imported.
     {"songlist_update_sticky_header", PatchStickyHeader, true},
     {"songlist_options_create_menu_options", PatchOptionsMenu, true},
@@ -5854,6 +5868,55 @@ if NOT ( $imported_round_now = 1 )
     return
 endif
 ChangeNodeFlag <flag> <value>
+endscript
+
+// A cut to a camera of GH Metallica's round stage (cameracuts_iterator, PatchCameraIterator; local_docs/226): its songs
+// in the round have cuts to five fixed cameras of each of the stage's four sides, which the importer numbers 128 + 5 x
+// side + shot. While the round stage is up, that camera of the venue's own (<zone>_cameras_Side_A to _D). Anywhere else a
+// fixed shot, the middle one or the audience's: the members' close-ups of every venue are placed from where a member
+// starts, and in these songs all four start at the drums and the capture takes them to their places, so the camera ended
+// on the member (Kirk's neck over the whole screen). note_value: the note for the game's own map, 255 for none.
+script imported_round_camera
+if ( <note_value> > 147 )
+    return
+endif
+imported_shot = ( <note_value> - 128 )
+imported_prefix = "cameras_Side_A"
+if ( <imported_shot> >= 15 )
+    imported_prefix = "cameras_Side_D"
+    imported_shot = ( <imported_shot> - 15 )
+elseif ( <imported_shot> >= 10 )
+    imported_prefix = "cameras_Side_C"
+    imported_shot = ( <imported_shot> - 10 )
+elseif ( <imported_shot> >= 5 )
+    imported_prefix = "cameras_Side_B"
+    imported_shot = ( <imported_shot> - 5 )
+endif
+if ( $imported_round_now = 1 )
+    if GetPakManCurrentName struct{map=zones}
+        FormatText checksumname = imported_array "%s_%p" s = <pakname> p = <imported_prefix>
+        if GlobalExists name = <imported_array> type = array
+            imported_name = Singer_CU
+            imported_crowd = 0
+            if ( <imported_shot> = 1 )
+                imported_name = Guitarist_CU
+            elseif ( <imported_shot> = 2 )
+                imported_name = Bassist_CU
+            elseif ( <imported_shot> = 3 )
+                imported_name = mid
+            elseif ( <imported_shot> = 4 )
+                imported_name = audience
+                imported_crowd = 1
+            endif
+            SpawnScriptNow CameraCuts_SetArrayPrefix params = { prefix = <imported_prefix> name = <imported_name> in_crowd = <imported_crowd> changenow sync Length = <Length> }
+            return note_value = 255
+        endif
+    endif
+endif
+if ( <imported_shot> = 4 )
+    return note_value = 43
+endif
+return note_value = 29
 endscript
 
 // A kit note of GH Metallica's (a scriptevent of an imported GH Metallica song: what Lars hits in the capture, its

@@ -14,7 +14,7 @@ capture and the next, not with those of the song's game.
 - the drummers' captures that a song starts with an event of their own, and animations kept in another pak of the disc;
 - the body loops with a name Warriors of Rock has too. The games changed many of them and kept the name;
 - the events that send a member back to the idle animation, which end a clip before its file does;
-- GH Metallica's camera numbers for its stage in the round (six songs).
+- GH Metallica's cameras for its stage in the round (six songs: five shots from each of its four sides).
 
 It also wrote the drummers' hands with too few keys. In World Tour's era the hands hang from the sticks, and the capture moves
 the sticks; in Warriors of Rock the sticks hang from the hands, so the importer works out the hands' track from both. It
@@ -68,6 +68,10 @@ And the game:
   up to 89 cm off) and, but for four of GH Metallica's 248, within 3 cm there.
 - The cut to a clip's camera is at the clip's own time, as on the disc. The importer rounded it to a frame, up to 33 ms
   early, and the cut began with a flash of where the camera was before.
+- GH Metallica's songs in the round cut to that stage's own cameras: the importer gives them the notes 128 to 147, which no
+  game has, and `imported_round_camera` plays the venue's camera (The Forum, Meadowlands). In a venue without a round stage it
+  is a shot of the whole stage. A member's close-up would not do: every venue places it from where the member starts, and in
+  these songs the capture moves the band from the drums, so the camera ends on the member.
 
 The imports take 40 to 126 MB more on disk each.
 
