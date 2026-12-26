@@ -777,17 +777,25 @@ namespace {
 std::atomic<bool> g_selective_bloom_logged{false};
 }
 
-// [[midasm_hook]] 0x826385E4 (sub_82638158, the bloom2 effect's passes: cmplwi cr6,r25,0 after lbz r25,25(r22), its
-// fullscreen field): r25 = 0 in a song while the venue is one of World Tour's (imported_bloom_selective, set by our
-// Venue_ScreenFX).
-void GHWoRSelectiveBloomHook(PPCRegister& r25) {
-  if (!r25.u32 || !ghwor::PlayingSong()) return;
-  const uint8_t* base = guest_qb::GuestBase();
-  if (!base) return;
+// [[midasm_hook]] 0x82638190 (sub_82638158, the bloom2 effect's passes: lwz r30,36(r22)): r22 = the effect, a copy made
+// for this frame (sub_82638B58). +25 = its fullscreen field, +36 = its material part, which the next instructions make
+// "is any bloom-flagged object in view?". fullscreen = 0 in a song while the venue is one of World Tour's
+// (imported_bloom_selective, set by our Venue_ScreenFX).
+//
+// It has to be here, before the game asks the effect whether it is active (0x826381EC: material part or fullscreen).
+// Until 2.2.0 only the later test of the fullscreen pass (0x826385E4) was changed: with no bloom-flagged object in view
+// neither pass wrote the bloom's texture, and the blur that follows added it to itself, twice as bright each frame,
+// until the whole picture was white (the encore's intro in Heilm's Keep and Wilted Orchid). Now the game sees an effect with nothing to do and takes the bloom out of the frame's flags too
+// (sub_8252F6C8), as with its own camera profiles without the fullscreen part. An effect without a material part (the
+// visualizers' bloom, materialfilter 0) is not the venue's and stays as it is.
+void GHWoRSelectiveBloomHook(PPCRegister& r22) {
+  uint8_t* base = guest_qb::GuestBase();
+  if (!base || !r22.u32 || !base[r22.u32 + 25] || !guest_qb::L32(base, r22.u32 + 36)) return;
+  if (!ghwor::PlayingSong()) return;
   static const uint32_t key = guest_qb::QbKey("imported_bloom_selective");
   const uint32_t node = guest_qb::GlobalNode(base, key);
   if (!node || guest_qb::L32(base, node + 12) != 1) return;
-  r25.u32 = 0;
+  base[r22.u32 + 25] = 0;
   if (!g_selective_bloom_logged.exchange(true)) {
     REXLOG_INFO("[imported venues] the bloom of World Tour's venue: only the bloom-flagged objects (fullscreen 0)");
   }

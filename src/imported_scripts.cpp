@@ -1047,6 +1047,31 @@ void PatchDownloadsEnum(Text& t) {
   }
 }
 
+// will_scan_dlc: whether the song list (and a save's load) searches the downloadable content again first, "Checking for
+// downloadable content...". The game keeps who is signed in on each controller and searches again when that changes: on
+// the console a profile brings its own content. Here the others are guests of the one profile (the SDK's
+// kernel.signin_guests), signed in while their controller is connected: one that joined, went off or came back after
+// the start cost the whole search, 4 s with 145 packages and 15 with 622 (local_docs/222). A guest counts as nobody now
+// in what is kept and in what is compared, as in the game's own should_scan_dlc; the songs' tags are set for the four places
+// at the first search (scan_globaltag_downloads).
+void PatchWillScanDlc(Text& t) {
+  constexpr std::string_view kSignedIn = "if CheckForSignIn local controller_index = <player>";
+  size_t at = 0;
+  for (int loop = 0; loop < 2; ++loop) {  // the comparison's, then the one that keeps them
+    at = Need(t.Find(kSignedIn, at), kSignedIn);
+    t[at] = "if ( <ghwor_has_profile> = 1 )";
+    constexpr std::string_view kHasProfile =
+        "ghwor_has_profile = 0\n"
+        "if CheckForSignIn local controller_index = <player>\n"
+        "if NOT NetSessionFunc func = xenonisguest params = { controller_index = <player> }\n"
+        "<ghwor_has_profile> = 1\n"
+        "endif\n"
+        "endif";
+    t.Insert(at, kHasProfile);
+    at += 7;  // past the block and the line it stands before
+  }
+}
+
 // --- is_song_downloaded (the imported songs switched off) -------------------------------------------------------------
 // The launcher switches an imported song off (DLC > Import, a game's songs; imported_songs_off): the song list, the
 // setlists and online play take it as not downloaded, as a package that is not there.
@@ -1855,14 +1880,15 @@ void PatchMusicStart(Text& t) {
 }
 
 // setup_highway: the player's own notes' colours (src/player_gem_colors.cpp) before anything is made with them, and the
-// hit window's band (src/hit_window_band.cpp), made with the highway's picture, when it is on.
+// hit window's band (src/hit_window_band.cpp), made with the highway's picture, when it is on: in the beat lines'
+// container, which the game narrows with the highway when several play (update_highway_scale).
 void PatchSetupHighway(Text& t) {
   if (ghwor::player_gem_colors::Ready()) t.Insert(1, "ghwor_gem_copies player = <player>");
   if (!ghwor::hit_window_band::Enabled()) return;
   constexpr std::string_view kSpeed = "Set2DHighwaySpeed speed = <highway_speed> id = <highway_name> player = <player>";
   t.Insert(Need(t.Find(kSpeed), kSpeed) + 1,
            "if ( <jam_room_highway> = 0 )\n"
-           "ghwor_hit_window_make player = <player> parent = <container_id>\n"
+           "ghwor_hit_window_make player = <player> parent = <fretbar_id>\n"
            "endif");
 }
 
@@ -2142,6 +2168,7 @@ constexpr Patcher kPatchers[] = {
     {"hold_drumkit_piece", PatchHoldDrumkitPiece, true},
     {"Default_Kit_anims", PatchDefaultKitAnims, true},
     {"Downloads_EnumContent", PatchDownloadsEnum, true},
+    {"will_scan_dlc", PatchWillScanDlc, true},
     {"is_song_downloaded", PatchSongDownloaded, true},
     {"guitar_support_init_players", PatchInitPlayers, true},
     {"create_main_menu_elements", PatchMainMenu, true},
@@ -4182,12 +4209,14 @@ endscript
 // Party Play's highways change when a player comes in; then what setup_highway sets only when it makes an element (the
 // sprite's width, the fade, the sidebars' sprites, the buttons, their strings and glows, the prepass), and the times
 // (morph_scroll_speed: scroll_time, the texture's speed, the gems' places). local_docs/155.
+// jam_room_highway = 0, as setup_highway gives it: without it get_highway_struct takes the jam room's highway for that many
+// players (highway_guitar2 to 4, which our settings do not touch); with one player that is highway_guitar1 all the same.
 script ghwor_menu_reshape_highways
 <player> = 1
 begin
     FormatText checksumname = container "highway_containerp%p" p = <player>
     if ScreenElementExists id = <container>
-        generate_pos_table player = <player>
+        generate_pos_table player = <player> jam_room_highway = 0
     endif
     <player> = ( <player> + 1 )
 repeat 4

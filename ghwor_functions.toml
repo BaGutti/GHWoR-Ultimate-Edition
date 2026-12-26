@@ -251,6 +251,7 @@ name = "GHWoRStarPowerPollEndHook"
 [[midasm_hook]]
 address = 0x8242C57C   # addi r1,r1,128 (sub_8242C450: the main thread's frame, at its end; GH5's 0x82413BCC)
 name = "GHWoRMainFrameHook"
+registers = ["r1"]
 # The 3D scene drawn every frame (src/split_render.cpp, ghwor_scene_every_frame, off by default): the engine's split
 # render mode written to 0 in both copies of the render state before the main thread counts the frame's kind.
 [[midasm_hook]]

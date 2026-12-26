@@ -41,11 +41,12 @@ registers = ["r4", "r5"]
 
 # World Tour's bloom (src/imported_venues.cpp, GHWoRSelectiveBloomHook; local_docs/168 section 14): in one of its venues
 # the bloom2 effect's fullscreen part is left out, as World Tour's own profile has it, so only the bloom-flagged
-# objects feed the bloom.
+# objects feed the bloom. Before the game asks whether the effect has anything to do (0x826381EC): with no such object
+# in view it then leaves the bloom out, as with its own profiles of that kind (local_docs/224: the white encores).
 [[midasm_hook]]
-address = 0x826385E4   # cmplwi cr6,r25,0 (sub_82638158), after lbz r25,25(r22): r25 = the bloom's fullscreen field
+address = 0x82638190   # lwz r30,36(r22) (sub_82638158, the bloom2 passes): r22 = this frame's copy of the effect
 name = "GHWoRSelectiveBloomHook"
-registers = ["r25"]
+registers = ["r22"]
 
 # A venue's own props (Ozzfest's tentacle, Strutter's Farm's Ferris wheel) say lightgroup = none in their profile, and
 # the converter made the zone's lights of that group imported_none: they were drawn black. In the Model component, after
