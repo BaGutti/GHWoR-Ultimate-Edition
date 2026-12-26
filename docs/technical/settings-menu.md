@@ -2,7 +2,8 @@
 
 **What it is.** A menu over the whole window with many of the launcher's settings, in the launcher's look and words. It opens:
 - with **START + BACK held together for a second**, on any screen and with any controller, a guitar too;
-- with **F1** on the keyboard;
+- with **F1** on the keyboard (**F2** turns the ray tracing off and on over the song, to compare, in a game that started
+  with it; it is not saved);
 - from the game's own **Options**, its first item ("Ultimate Edition").
 
 A small card in the window's top right corner says so ("Settings · START + BACK") on every screen the menu opens on, the pause
@@ -13,7 +14,7 @@ included, but not over a song being played. Its button fills while the two are h
 | Highway | picture and its darkening, scale, width, length, perspective, style, opacity, note effects. **Not in a song:** its pause has [the highway's own menu](ingame-menu.md) (BACK) | from the next song |
 | Gameplay | the hit window's preset and Custom's values, the hit window drawn, sustain leniency, lyrics | at once; the band drawn and the lyrics' switch at the next start |
 | Songs' bands | Custom Settings' Special Characters | from the next song |
-| Graphics | bloom, color, grain, vignette, depth of field, motion blur; the venue's frame rate, antialiasing, shadows, ambient occlusion, texture detail, anisotropic filtering | the effects at once, the rest at the next start |
+| Graphics | bloom, color, grain, vignette, depth of field, motion blur; the venue's frame rate, antialiasing, shadows, ambient occlusion, its ray tracing, texture detail, anisotropic filtering | the effects at once, and the ray tracing in a game that started with it; the rest at the next start |
 
 Up and down choose a section, green goes into its rows and red back; LB and RB change the section. In a row, left and right
 change it (green holds it for a guitar's strum bar), and blue puts the default back. The card at the right says what the row does

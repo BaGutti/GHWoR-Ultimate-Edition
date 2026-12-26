@@ -195,6 +195,8 @@ const Texts& TextsFor(uint32_t language) {
 std::map<std::string, std::string> g_file;     // the options file as the menu opened, each value as text
 std::map<std::string, std::string> g_changed;  // what to write, as TOML
 
+constexpr const char* kRaysKey = "native_x_renderer_ao_rays";
+
 enum class When { kNow, kNextSong, kRestart };
 
 // The SDK's name of a launcher option.
@@ -511,6 +513,12 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
                                   {"Original", l.sharpness_low, l.sharpness_medium, l.sharpness_high, "Ultra"}, "off",
                                   true, l.ambient_occlusion, l.ambient_occlusion_hint, l.ambient_occlusion_help,
                                   When::kRestart));
+  // Its rays at once in a game that started with them, to compare.
+  Row rays = b.Choice(kRaysKey, {"0", "8"}, {l.off, l.on}, "0", false, l.ambient_occlusion_rays,
+                      l.ambient_occlusion_rays_hint, l.ambient_occlusion_rays_help,
+                      native_x_renderer::AmbientOcclusionRaysReady() ? When::kNow : When::kRestart);
+  rays.shown = [] { return Value("native_x_renderer_ao", "off") != "off"; };
+  section.rows.push_back(std::move(rays));
   section.rows.push_back(b.Choice("native_x_renderer_texture_lod_bias", {"0.0", "-0.5", "-1.0"},
                                   {l.texture_detail_normal, l.texture_detail_sharper, l.texture_detail_sharpest}, "0.0",
                                   false, l.texture_detail, l.texture_detail_hint, l.texture_detail_help,
@@ -523,6 +531,9 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
 rex::ui::GameMenuPage Build(uint32_t language) {
   const Texts& t = TextsFor(language);
   g_file = ingame_menu::ReadOptions();
+  if (native_x_renderer::AmbientOcclusionRaysReady()) {  // as F2 left it
+    if (const auto setting = REX_SETTINGS().Find(SettingName(kRaysKey))) g_file[kRaysKey] = (*setting)->GetText();
+  }
   const Builder builder(language, t);
   rex::ui::GameMenuPage page;
   page.eyebrow = "GHWoR: ULTIMATE EDITION";
@@ -540,12 +551,28 @@ void Closed() {
   ingame_menu::SaveOptions(std::exchange(g_changed, {}));
 }
 
-// F1, where the menu may open at once.
-class OpeningKey final : public rex::ui::IUIEventListener {
+// F2: the ambient occlusion's rays off and on in the game's view, to compare (the pause hides it). Not written into the
+// options file: the menu's row is what lasts.
+void SwitchRays() {
+  const std::string name = SettingName(kRaysKey);
+  const rex::Result<rex::SettingBase*> setting = REX_SETTINGS().Find(name);
+  if (!setting) return;
+  const bool on = (*setting)->GetText() == "0";
+  if (REX_SETTINGS().SetText(name, on ? "8" : "0")) REXLOG_INFO("[settings menu] F2: ray tracing {}", on ? "on" : "off");
+}
+
+// F1, where the menu may open at once; F2, in a game that started with ray tracing.
+class Keys final : public rex::ui::IUIEventListener {
  public:
   void OnUIEvent(const rex::ui::UIEvent&) override {}
   void OnInputEvent(rex::InputEvent& event) override {
-    if (event.type != rex::InputEvent::Type::kKeyDown || event.repeat || event.key != rex::VirtualKey::kF1) return;
+    if (event.type != rex::InputEvent::Type::kKeyDown || event.repeat) return;
+    if (event.key == rex::VirtualKey::kF2 && native_x_renderer::AmbientOcclusionRaysReady()) {
+      SwitchRays();
+      event.handled = true;
+      return;
+    }
+    if (event.key != rex::VirtualKey::kF1) return;
     rex::ui::IUISystem* ui = g_ui.load(std::memory_order_acquire);
     if (!ui || ui->IsExclusiveInputActive() || !MayOpen() || !Ready()) return;
     ui->OpenSettingsMenu(0);
@@ -569,7 +596,7 @@ void Register(rex::ui::IUISystem& ui) {
   config.hold_seconds = 1.0f;
   config.card_label = TextsFor(SettingValue<uint32_t>("kernel.user_language", 1)).title;
   ui.SetSettingsMenu(std::move(config));
-  static OpeningKey key;
+  static Keys key;
   // Never let go: at the program's end the UI system is gone before this file's statics.
   static auto* const keys = new rex::ScopeGuard(ui.AddEventListener(key));
   (void)keys;
