@@ -214,6 +214,11 @@ constexpr Default kDefaults[] = {
     // first test, a condenser microphone at 0 dB: the pitch line jumped). The launcher's Gain row changes it.
     {"apu.usb_microphone_1_gain", "-12"},
     {"apu.usb_microphone_2_gain", "-12"},
+    // A microphone's read ends only once the game has taken the one before it (SDK change next-20). The game keeps two
+    // and always looks at the first one first: with a PC microphone two ended together every 40 ms, it took them the
+    // wrong way round, and the singer's voice crackled in the speakers (docs/technical/microphone.md). false = the SDK
+    // default, as up to 2.2.0.
+    {"apu.usb_microphone_in_turn", "true"},
     // Start pressed on a second controller: the game asks that controller to sign in, and only the first
     // has a profile. The sign-in UI closes as when the player cancels it, and the game shows its "not
     // signed in" message (sign in / continue without saving); the SDK default reported a sign-in change
