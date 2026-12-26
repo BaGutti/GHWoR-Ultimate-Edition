@@ -9,11 +9,16 @@
 // highway's scale, width, length and perspective, the game's Hyperspeed and more than one player are followed.
 //
 // It is kStrips flat white sprites, made by our script ghwor_hit_window_make (src/imported_scripts.cpp, called by the
-// game's setup_highway) in the gems' container, between the highway's picture and the beat lines, and placed here with
-// the game's own setters right after it placed the gems (0x8219F2E0), and after a reshape of the in-game menu, in whose
-// pause no game frame passes (Place, from src/ingame_menu.cpp). Each strip is as wide as the highway at its
-// middle; its ends lie under the rails. The edges between strips stay on even lines of the game's 720, whole pixels at
-// every internal resolution, so two strips never share or leave out a line.
+// game's setup_highway) in the beat lines' container, between the highway's picture and them, and placed here with the
+// game's own setters right after it placed the gems (0x8219F2E0), and after a reshape of the in-game menu, in whose pause no
+// game frame passes (Place, from src/ingame_menu.cpp). Each strip is as wide as the highway at its middle; its
+// ends lie under the rails. The edges between strips stay on even lines of the game's 720, whole pixels at every internal
+// resolution, so two strips never share or leave out a line.
+//
+// With two to four players the game makes each highway smaller in three ways (update_highway_scale): all of it narrower by
+// hw_x_scale, which it sets on that container; its near end narrower still (extra_offset_factor), read here; and lower
+// (hw_y_scale), which cuts the near end off: the sides keep their slope, and the strike line is only that share of the
+// way (0.77 with two) from the far end's width to the near end's. A beat line's width goes by the table of those shares.
 
 #include "hit_window_band.h"
 
@@ -50,7 +55,8 @@ constexpr uint32_t kPlayerTable = 0x828BC514;
 constexpr uint32_t kScrollTime = 1216;            // a player's, s
 constexpr uint32_t kDestroyTime = 0x828B1EE4;     // the global's copy for the highways, s
 constexpr uint32_t kRowsY = 0x828B11E0;           // the position tables' heights, a pointer per player
-constexpr uint32_t kHighwayScaleX = 0x18C5C;      // a highway object's: its lanes' scale across (more than one player)
+constexpr uint32_t kRowsShare = 0x828B12B0;       // the same rows' share of the way from the far end to the near one (1 at the strike line with one player)
+constexpr uint32_t kBottomScale = 0x18C5C;        // a highway object's: its near end's narrowing (extra_bottom_x_scale; 1 with one player)
 constexpr int kStrikeRow = 1024, kLastRow = 1152;
 constexpr float kStripWidth = 100, kStripHeight = 10;  // ghwor_hit_window_make's dims
 constexpr float kAlpha = 0.18f;                        // a light gray over the board, by eye
@@ -92,7 +98,7 @@ struct Band {
   double early = 0, late = 0;             // the window drawn, ms
   double last_ms = 0;
   uint32_t element = 0;                   // the first strip when last placed, and what was placed
-  float y0 = 0, y1 = 0, scale_x = 0, placed_top = 0, placed_bottom = 0;
+  float y0 = 0, y1 = 0, bottom_scale = 0, whole = 0, placed_top = 0, placed_bottom = 0;
   bool logged = false;
 };
 std::array<Band, 4> g_bands;
@@ -158,18 +164,22 @@ void PlaceBand(PPCRegister& r1, uint32_t highway, bool reshaped) {
 
   const uint32_t info = guest_qb::L32(base, guest_qb::L32(base, kPlayerTable) + 4 * (player - 1));
   const uint32_t rows = guest_qb::L32(base, kRowsY + 4 * (player - 1));
+  const uint32_t shares = guest_qb::L32(base, kRowsShare + 4 * (player - 1));
   const double crossing = info ? (LoadF(base, info + kScrollTime) - LoadF(base, kDestroyTime)) * 1000.0 : 0.0;
-  const float scale_x = LoadF(base, highway + kHighwayScaleX);
-  if (!rows || crossing <= 1.0 || band.bottom_width <= 0 || scale_x <= 0) return;
+  const float bottom_scale = LoadF(base, highway + kBottomScale);
+  if (!rows || !shares || crossing <= 1.0 || band.bottom_width <= 0 || bottom_scale <= 0) return;
   // The notes are drawn at the clock + the gems' offset and judged at the clock + the input's: the two differ by the
   // game's own 16 ms (0 with ghwor.hit_window_centered; the video calibration more), so the band sits where the notes are when they can be hit.
   static const uint32_t kGemOffset = guest_qb::QbKey("time_gem_offset_with_lag");
   const double apart = FloatGlobal(base, kGemOffset) - window->input_offset;
   const float far_y = LoadF(base, rows), strike_y = LoadF(base, rows + 4 * kStrikeRow);
-  if (strike_y <= far_y) return;
-  // The highway's width at a height of the screen (its sides are straight).
+  const float strike_share = LoadF(base, shares + 4 * kStrikeRow);
+  if (strike_y <= far_y || !(strike_share > 0.01f)) return;
+  // The highway's width at a height of the screen (its sides are straight), as the game's of a beat line.
+  const float bottom_width = band.bottom_width * bottom_scale;
+  const float whole = (strike_y - far_y) / strike_share;  // the highway's height with one player
   const auto width_at = [&](float at) {
-    return (band.top_width + (band.bottom_width - band.top_width) * (at - far_y) / (strike_y - far_y)) * scale_x;
+    return band.top_width + (bottom_width - band.top_width) * (at - far_y) / whole;
   };
   const auto y = [&](double ms) {
     const float place = RowY(base, rows, kStrikeRow * (1.0 + (ms + apart) / crossing));
@@ -177,11 +187,11 @@ void PlaceBand(PPCRegister& r1, uint32_t highway, bool reshaped) {
   };
   const float y0 = y(-band.early), y1 = y(band.late);
   const bool same = !fresh && std::abs(y0 - band.y0) < 0.05f && std::abs(y1 - band.y1) < 0.05f &&
-                    scale_x == band.scale_x && band.top_width == band.placed_top &&
+                    bottom_scale == band.bottom_scale && whole == band.whole && band.top_width == band.placed_top &&
                     band.bottom_width == band.placed_bottom;
   if (same) return;
   band.element = first;
-  band.y0 = y0, band.y1 = y1, band.scale_x = scale_x;
+  band.y0 = y0, band.y1 = y1, band.bottom_scale = bottom_scale, band.whole = whole;
   band.placed_top = band.top_width, band.placed_bottom = band.bottom_width;
 
   // The edges between strips on multiples of an even step, so that kStrips are enough.
@@ -204,8 +214,9 @@ void PlaceBand(PPCRegister& r1, uint32_t highway, bool reshaped) {
   if (!band.logged) {
     band.logged = true;
     REXLOG_INFO("[hit window band] player {}: {:.0f} ms before to {:.0f} after the note, drawn from y {:.1f} to {:.1f} "
-                "(the buttons at {:.1f}; a note crosses in {:.0f} ms and is drawn {:+.0f} ms from where it is judged)",
-                player, window->early, window->late, y0, y1, strike_y - kLift * width_at(strike_y), crossing, apart);
+                "(the buttons at {:.1f}, the highway {:.1f} wide there; a note crosses in {:.0f} ms and is drawn {:+.0f} ms from where it is judged)",
+                player, window->early, window->late, y0, y1, strike_y - kLift * width_at(strike_y), width_at(strike_y), crossing,
+                apart);
   }
 }
 

@@ -1880,14 +1880,15 @@ void PatchMusicStart(Text& t) {
 }
 
 // setup_highway: the player's own notes' colours (src/player_gem_colors.cpp) before anything is made with them, and the
-// hit window's band (src/hit_window_band.cpp), made with the highway's picture, when it is on.
+// hit window's band (src/hit_window_band.cpp), made with the highway's picture, when it is on: in the beat lines'
+// container, which the game narrows with the highway when several play (update_highway_scale).
 void PatchSetupHighway(Text& t) {
   if (ghwor::player_gem_colors::Ready()) t.Insert(1, "ghwor_gem_copies player = <player>");
   if (!ghwor::hit_window_band::Enabled()) return;
   constexpr std::string_view kSpeed = "Set2DHighwaySpeed speed = <highway_speed> id = <highway_name> player = <player>";
   t.Insert(Need(t.Find(kSpeed), kSpeed) + 1,
            "if ( <jam_room_highway> = 0 )\n"
-           "ghwor_hit_window_make player = <player> parent = <container_id>\n"
+           "ghwor_hit_window_make player = <player> parent = <fretbar_id>\n"
            "endif");
 }
 
@@ -4208,12 +4209,14 @@ endscript
 // Party Play's highways change when a player comes in; then what setup_highway sets only when it makes an element (the
 // sprite's width, the fade, the sidebars' sprites, the buttons, their strings and glows, the prepass), and the times
 // (morph_scroll_speed: scroll_time, the texture's speed, the gems' places). local_docs/155.
+// jam_room_highway = 0, as setup_highway gives it: without it get_highway_struct takes the jam room's highway for that many
+// players (highway_guitar2 to 4, which our settings do not touch); with one player that is highway_guitar1 all the same.
 script ghwor_menu_reshape_highways
 <player> = 1
 begin
     FormatText checksumname = container "highway_containerp%p" p = <player>
     if ScreenElementExists id = <container>
-        generate_pos_table player = <player>
+        generate_pos_table player = <player> jam_room_highway = 0
     endif
     <player> = ( <player> + 1 )
 repeat 4

@@ -55,6 +55,10 @@ highways' scaling, the highway's geometry, and a cheat.
   a hit's burst (`NoteFX`), a sustain's flash, and the sparks' particle definitions. The beams up the middle (Star
   Power, band moments, revival) are moved with the strike line too: the scripts place them from the screen's top, so on
   a small highway Star Power's stood in the air above it (seen at 65 %, fixed 2026-12-22).
+- **The sparks at the screen's bottom with two to four players:** with a scale or a width other than 100 % a hit's sparks
+  were below the frets (some 60 px at a width of 70 %). The game shrinks the buttons' container then and gives the
+  sparks a place already multiplied by it; the correction measured it from the strike line's full height
+  (`ScaleHitBurst`; played with two players).
 - **The kick's wave floating up (issue #29):** at any scale but 100 % the drums' kick wave rose higher and higher
   through a song, at 60 FPS as at 144. A script can hand an effect the same params at every call (the wave's friction is
   a vector at one address of the game's image), and the scale was applied where the values were: 1.1 times again at

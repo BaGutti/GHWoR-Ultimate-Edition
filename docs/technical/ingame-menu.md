@@ -27,6 +27,9 @@ highway is seen while it changes. A card in the bottom right corner of the pause
   stepper does not make it again, so no notes were seen for as long as the two times differ: `GHWoRMenuGemWaitsHook`
   (`0x821854A4`) keeps those hidden until their start.
   Nothing is destroyed: the gems on the highway, the HUD and its meters stay.
+- **With two to four players the reshape broke every highway** (fixed, played with two): the rails and the notes went wide and the highway
+  short, also after the pause. `generate_pos_table` was called without `jam_room_highway = 0`, and the game then takes the jam
+  room's highway for that many players (`highway_guitar2` to `4`). With one player both are the same one.
 - Style and opacity: the values, and each highway's color set again (action 3). The game's C keeps the highway's
   colors once a session (`sub_821E8880`, its byte `0x828B9A90`); the byte is cleared so its next call reads them again.
   Below 100 % the venue's cut-out under the highway is left out, at 100 % it is back (`mods::UpdateHighwayCutout`,
