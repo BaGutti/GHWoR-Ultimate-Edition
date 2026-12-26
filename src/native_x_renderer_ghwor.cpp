@@ -158,6 +158,11 @@ const native_x_renderer::Profile& NativeXRendererProfile() {
     static const native_x_renderer::Profile::TexelOffsetConstants kTexelOffsetConstants[] = {{true, 10, 4, 5}};
     p.texel_offset_constants = kTexelOffsetConstants;
     p.texel_offset_constant_count = 1;
+    // The specular maps of the characters, their clothes and their instruments (library D-next-15): each of their pixel
+    // shaders (4D0EA0222EF4C631, 6046C12940D23660, 690DF6981BE0E196, 9BAEC6971D492337, B6BE691A0E1E79FB,
+    // CEABB9A08DC2165E, DE24B7C77FA7C271...) samples it at tf2 with r1.xy and multiplies it by c5; tf15, the light's
+    // ramp, is only theirs, not the venues'.
+    p.specular_map = {2, 15, 1, 5};
     // The pipeline list (D129): every shader the game has is in data/compressed/FXFILES/MaterialLibrary.bin.xen, as in GH Metallica (NativeXRenderer's D129, D133).
     static const char* const kShaderFiles[] = {"data/compressed/FXFILES/MaterialLibrary.bin.xen"};
     p.title_id = 0x41560883;
