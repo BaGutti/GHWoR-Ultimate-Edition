@@ -10,6 +10,7 @@
 // while that mark is recent.
 
 #include "keyboard.h"
+#include "widescreen.h"
 
 #include <rex/hid/input_system.h>
 #include <rex/ppc/context.h>
@@ -52,6 +53,6 @@ void InitializeKeyboard(rex::hid::IInputSystem& input) {
 
 rex::hid::IInputSystem* InputSystem() { return g_input.load(std::memory_order_acquire); }
 
-bool PlayingSong() { return InSong(); }
+bool PlayingSong() { return InSong() || SongRuns(); }
 
 }  // namespace ghwor
