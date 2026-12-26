@@ -137,6 +137,7 @@ inline constexpr bool kShadowQuality = kHasNativeXRenderer && true;
 inline constexpr bool kAmbientOcclusion = kHasNativeXRenderer && true;
 inline constexpr bool kAmbientOcclusionRays = kHasNativeXRenderer && true;  // native_x_renderer_ao_rays (D-next-13)
 inline constexpr bool kReflections = kHasNativeXRenderer && true;           // native_x_renderer_reflections (D-next-14)
+inline constexpr bool kBouncedLight = kHasNativeXRenderer && true;          // native_x_renderer_bounced_light (D-next-16)
 inline constexpr bool kTextureDetail = kHasNativeXRenderer && true;
 // Settings > Audio's Channels row with 5.1 (RecompLauncher 3.31; src/startup.cpp's audio_speaker_config_from_output):
 // the game told its speakers, Dolby Digital only with 5.1 (Automatic on a surround device); its timing kept the same

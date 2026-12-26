@@ -203,6 +203,7 @@ std::map<std::string, std::string> g_changed;  // what to write, as TOML
 
 constexpr const char* kRaysKey = "native_x_renderer_ao_rays";
 constexpr const char* kReflectionsKey = "native_x_renderer_reflections";
+constexpr const char* kBouncedLightKey = "native_x_renderer_bounced_light";
 
 enum class When { kNow, kNextSong, kRestart };
 
@@ -242,7 +243,9 @@ bool SameValue(const std::string& a, const std::string& b) {
 
 // Which of the ray tracing's settings can change now: the game started with them.
 bool RaysReady(std::string_view key) {
-  return key == kRaysKey ? native_x_renderer::AmbientOcclusionRaysReady() : native_x_renderer::ReflectionsReady();
+  return key == kRaysKey          ? native_x_renderer::AmbientOcclusionRaysReady()
+         : key == kReflectionsKey ? native_x_renderer::ReflectionsReady()
+                                  : native_x_renderer::BouncedLightReady();
 }
 
 // The launcher's help of a choice: a text, or "all|the first value|the second...", what each one does.
@@ -534,6 +537,9 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
   section.rows.push_back(b.Choice(kReflectionsKey, {"0", "1"}, {l.off, l.on}, "0", false, l.reflections,
                                   l.reflections_hint, l.reflections_help,
                                   RaysReady(kReflectionsKey) ? When::kNow : When::kRestart));
+  section.rows.push_back(b.Choice(kBouncedLightKey, {"0", "1"}, {l.off, l.on}, "0", false, l.bounced_light,
+                                  l.bounced_light_hint, l.bounced_light_help,
+                                  RaysReady(kBouncedLightKey) ? When::kNow : When::kRestart));
   section.rows.push_back(b.Choice("native_x_renderer_texture_lod_bias", {"0.0", "-0.5", "-1.0"},
                                   {l.texture_detail_normal, l.texture_detail_sharper, l.texture_detail_sharpest}, "0.0",
                                   false, l.texture_detail, l.texture_detail_hint, l.texture_detail_help,
@@ -546,7 +552,7 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
 rex::ui::GameMenuPage Build(uint32_t language) {
   const Texts& t = TextsFor(language);
   g_file = ingame_menu::ReadOptions();
-  for (const char* key : {kRaysKey, kReflectionsKey}) {  // as F2 left them
+  for (const char* key : {kRaysKey, kReflectionsKey, kBouncedLightKey}) {  // as F2 left them
     if (!RaysReady(key)) continue;
     if (const auto setting = REX_SETTINGS().Find(SettingName(key))) g_file[key] = (*setting)->GetText();
   }
@@ -611,7 +617,7 @@ Notice* g_notice = nullptr;  // the UI system's
 void SwitchRays() {
   static std::map<std::string, std::string> before;  // what F2 turned off
   std::map<std::string, std::string> now;
-  for (const char* key : {kRaysKey, kReflectionsKey}) {
+  for (const char* key : {kRaysKey, kReflectionsKey, kBouncedLightKey}) {
     if (!RaysReady(key)) continue;
     if (const auto setting = REX_SETTINGS().Find(SettingName(key))) now[key] = (*setting)->GetText();
   }
@@ -634,7 +640,8 @@ class Keys final : public rex::ui::IUIEventListener {
   void OnUIEvent(const rex::ui::UIEvent&) override {}
   void OnInputEvent(rex::InputEvent& event) override {
     if (event.type != rex::InputEvent::Type::kKeyDown || event.repeat) return;
-    if (event.key == rex::VirtualKey::kF2 && (RaysReady(kRaysKey) || RaysReady(kReflectionsKey))) {
+    if (event.key == rex::VirtualKey::kF2 &&
+        (RaysReady(kRaysKey) || RaysReady(kReflectionsKey) || RaysReady(kBouncedLightKey))) {
       SwitchRays();
       event.handled = true;
       return;
