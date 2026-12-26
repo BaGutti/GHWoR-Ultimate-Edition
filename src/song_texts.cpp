@@ -109,21 +109,20 @@ uint32_t LastComponent(const uint8_t* base, uint32_t s, uint32_t key) {
   return found;
 }
 
-// A song's props struct in gh_songlist_props: its own component, or one of the structs it refers to (the disc's
-// gh6_songlist_props, download_songlist_props, the player's own songs').
-uint32_t SongProps(const uint8_t* base, uint32_t song) {
-  const uint32_t all = GlobalStruct(base, "gh_songlist_props");
-  if (!all) return 0;
+// A song's props struct in `all` (gh_songlist_props), the last one, as the game's lookup keeps it: its own component, or
+// one in the structs it refers to (the disc's gh6_songlist_props, download_songlist_props, the player's own songs'),
+// which refer to others in turn: download_songlist_props holds no song itself, only a struct for each source of
+// downloaded content, the imported songs' among them.
+uint32_t SongProps(const uint8_t* base, uint32_t all, uint32_t song, int depth = 0) {
   uint32_t found = 0;
-  for (uint32_t c = L32(base, all + 4), guard = 0; c && guard < 1000; c = L32(base, c + 12), ++guard) {
+  for (uint32_t c = all ? L32(base, all + 4) : 0, guard = 0; c && guard < 100000; c = L32(base, c + 12), ++guard) {
     const uint32_t key = L32(base, c + 4);
     if (key == song && base[c + 2] == kTypeStruct) {
       found = L32(base, c + 8);
-    } else if (!key && (base[c + 2] == kTypeGlobalReference || base[c + 2] == kTypeName)) {
+    } else if (!key && depth < 4 && (base[c + 2] == kTypeGlobalReference || base[c + 2] == kTypeName)) {
       const uint32_t node = GlobalNode(base, L32(base, c + 8));
       if (!node || base[node + 2] != kTypeStruct) continue;
-      const uint32_t props = LastComponent(base, L32(base, node + 12), song);
-      if (props && base[props + 2] == kTypeStruct) found = L32(base, props + 8);
+      if (const uint32_t props = SongProps(base, L32(base, node + 12), song, depth + 1)) found = props;
     }
   }
   return found;
@@ -162,7 +161,7 @@ std::optional<SongTexts> TextsOfSong(const uint8_t* base, uint32_t song) {
     t.own = true;
     return t;
   }
-  const uint32_t props = SongProps(base, song);
+  const uint32_t props = SongProps(base, GlobalStruct(base, "gh_songlist_props"), song);
   if (!props) return std::nullopt;
   t.title = ComponentText(base, LastComponent(base, props, QbKey("title")));
   t.artist = ComponentText(base, LastComponent(base, props, QbKey("artist")));
@@ -170,8 +169,7 @@ std::optional<SongTexts> TextsOfSong(const uint8_t* base, uint32_t song) {
   t.year = ComponentText(base, LastComponent(base, props, QbKey("year")));
   t.genre = ComponentText(base, LastComponent(base, props, QbKey("genre")));
   t.name = ComponentText(base, LastComponent(base, props, QbKey("name")));
-  const uint32_t downloads = GlobalStruct(base, "download_songlist_props");
-  t.downloaded = downloads && LastComponent(base, downloads, song);
+  t.downloaded = SongProps(base, GlobalStruct(base, "download_songlist_props"), song) != 0;
   return t;
 }
 
