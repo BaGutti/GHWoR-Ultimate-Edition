@@ -26,6 +26,7 @@
 #include <native_x_renderer/native_x_renderer.h>
 #include "settings.h"
 #include "settings_menu.h"
+#include "widescreen.h"
 #include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
 #include <rex/kernel/title_runtime.h>
@@ -136,6 +137,7 @@ void GHWoRMainFrameHook(PPCRegister& r1) {
     g_average_frame.store(average > 0.0 ? average + 0.1 * (seconds - average) : seconds, std::memory_order_relaxed);
   }
   last = now;
+  ghwor::UpdateSong();
   // NativeXRenderer's summary line counts a song's frames apart (its D181): a player's log then measures the play.
   native_x_renderer::SetMainActivity(ghwor::PlayingSong());
   ghwor::ingame_menu::OnMainFrame(r1);

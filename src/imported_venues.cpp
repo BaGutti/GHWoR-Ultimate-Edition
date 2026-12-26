@@ -97,9 +97,8 @@
 // ghwor_imported_venues = false: nothing of theirs is added (the game as it ships).
 
 #include "imported_venues.h"
-#include "keyboard.h"
-
 #include "settings.h"
+#include "widescreen.h"
 #include <rex/filesystem/file_system.h>
 #include <rex/ppc/hook.h>
 #include <rex/logging/log_category.h>
@@ -826,7 +825,7 @@ std::atomic<bool> g_selective_bloom_logged{false};
 void GHWoRSelectiveBloomHook(PPCRegister& r22) {
   uint8_t* base = guest_qb::GuestBase();
   if (!base || !r22.u32 || !base[r22.u32 + 25] || !guest_qb::L32(base, r22.u32 + 36)) return;
-  if (!ghwor::PlayingSong()) return;
+  if (!ghwor::SongShown()) return;
   static const uint32_t key = guest_qb::QbKey("imported_bloom_selective");
   const uint32_t node = guest_qb::GlobalNode(base, key);
   if (!node || guest_qb::L32(base, node + 12) != 1) return;

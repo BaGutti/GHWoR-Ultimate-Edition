@@ -181,6 +181,15 @@ registers = ["r4"]
 address = 0x822C6704   # bl DrawVerticesUP in sub_822C5D20 (a sustained note's tail: r5 = vertices, r6 = data, r7 = stride)
 name = "GHWoRTailHook"
 registers = ["r5", "r6", "r7"]
+# The vocal highway's wave: its points and the now line's x, where it ends.
+[[midasm_hook]]
+address = 0x822C7AA0   # lwz r11,-224(r18) in sub_822C73D0 (after the 2D layer's zoom: f1 = the now line's x)
+name = "GHWoRVocalWaveEndHook"
+registers = ["f1"]
+[[midasm_hook]]
+address = 0x822C7B20   # addi r11,r1,96 in sub_822C73D0 (before the batches: r25 = the copied points, 0x82914270)
+name = "GHWoRVocalWaveHook"
+registers = ["r25"]
 [[midasm_hook]]
 address = 0x822C4540   # bl EndVertices in sub_822C3F78 (a sprite drawn as a grid of quads, the highway's board: r3 = device)
 name = "GHWoRMeshSpriteHook"

@@ -13,5 +13,5 @@
   in `src/startup.cpp`). The next read ends at once, on the game's own thread, as it asks for another, and the
   microphone's thread has the priority of the other sound threads (`apu.thread_priority`), so that a slow or busy PC
   loses nothing. Tried with a pretend microphone and the SDK's own code: from 61 to 93 cuts a second to none, with the
-  processor idle or full. Not in the game yet.
+  processor idle or full. In the game: a song sung with a PC microphone, clean (2026-12-26).
 - **Turn it off:** `apu.usb_microphone_in_turn = false` in `ghwor.toml`.
