@@ -537,8 +537,9 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
   section.rows.push_back(b.Choice(kReflectionsKey, {"0", "1"}, {l.off, l.on}, "0", false, l.reflections,
                                   l.reflections_hint, l.reflections_help,
                                   RaysReady(kReflectionsKey) ? When::kNow : When::kRestart));
-  section.rows.push_back(b.Choice(kBouncedLightKey, {"0", "1"}, {l.off, l.on}, "0", false, l.bounced_light,
-                                  l.bounced_light_hint, l.bounced_light_help,
+  section.rows.push_back(b.Choice(kBouncedLightKey, {"0", "1", "2", "3", "4"},
+                                  {l.off, l.sharpness_low, l.sharpness_medium, l.sharpness_high, "Ultra"}, "0", false,
+                                  l.bounced_light, l.bounced_light_hint, l.bounced_light_help,
                                   RaysReady(kBouncedLightKey) ? When::kNow : When::kRestart));
   section.rows.push_back(b.Choice("native_x_renderer_texture_lod_bias", {"0.0", "-0.5", "-1.0"},
                                   {l.texture_detail_normal, l.texture_detail_sharper, l.texture_detail_sharpest}, "0.0",
