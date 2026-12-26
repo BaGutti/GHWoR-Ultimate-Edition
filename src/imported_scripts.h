@@ -27,6 +27,10 @@ static_assert(kMaxLooks < kProfileArrays * kProfilesPerArray);
 // are patched.
 void SetSongMocap(bool on);
 
+// The songs that do not load told to the host, named in the game's message and left out of the random picks
+// (src/broken_songs.cpp). On unless set off before the scripts are patched.
+void SetBrokenSongs(bool on);
+
 // The names of the game's scripts we change: all of them with something imported (`with_imports`), else only online
 // play's (a remote rocker or venue this machine lacks), which need none of our data.
 std::vector<std::string_view> PatchedScripts(bool with_imports = true);
