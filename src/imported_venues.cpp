@@ -770,20 +770,39 @@ void GHWoRPropLightGroupAgainHook(PPCRegister& r4, PPCRegister& r5, PPCRegister&
 // (ghwor_wt11_frame21447, e630: 0.40 -> 1.0 at the card's composite).
 namespace {
 std::atomic<bool> g_selective_bloom_logged{false};
+
+// A song in one of World Tour's venues (imported_bloom_selective, set by our Venue_ScreenFX).
+bool SelectiveBloom() {
+  if (!ghwor::PlayingSong()) return false;
+  const uint8_t* base = guest_qb::GuestBase();
+  if (!base) return false;
+  static const uint32_t key = guest_qb::QbKey("imported_bloom_selective");
+  const uint32_t node = guest_qb::GlobalNode(base, key);
+  return node && guest_qb::L32(base, node + 12) == 1;
 }
+}  // namespace
 
 // [[midasm_hook]] 0x826385E4 (sub_82638158, the bloom2 effect's passes: cmplwi cr6,r25,0 after lbz r25,25(r22), its
 // fullscreen field): r25 = 0 in a song while the venue is one of World Tour's (imported_bloom_selective, set by our
 // Venue_ScreenFX).
 void GHWoRSelectiveBloomHook(PPCRegister& r25) {
-  if (!r25.u32 || !ghwor::PlayingSong()) return;
-  const uint8_t* base = guest_qb::GuestBase();
-  if (!base) return;
-  static const uint32_t key = guest_qb::QbKey("imported_bloom_selective");
-  const uint32_t node = guest_qb::GlobalNode(base, key);
-  if (!node || guest_qb::L32(base, node + 12) != 1) return;
+  if (!r25.u32 || !SelectiveBloom()) return;
   r25.u32 = 0;
   if (!g_selective_bloom_logged.exchange(true)) {
     REXLOG_INFO("[imported venues] the bloom of World Tour's venue: only the bloom-flagged objects (fullscreen 0)");
   }
+}
+
+// The bloom's source (screen buffer 18, 320x180) is written by the fullscreen part, or by the material part, which
+// without the fullscreen one replaces it instead of adding to it. The material part is skipped when no bloom-flagged
+// object is in view (the effect's +36, and the render list's +80 for stage 20). With both left out nothing wrote the
+// source, and the passes after them, which blur it and add the result to it, took their own picture of the frame
+// before: it grew to white within a second (Will Heilm's Keep's intro, and its shots with no flagged object). The
+// material part with an empty list clears its buffer and copies the black over the source: no bloom, as there is
+// nothing to glow.
+//
+// [[midasm_hook]] 0x82638760 and 0x82638778 (sub_82638158, the two "cmplwi cr6,r11,0" that skip the material part):
+// r11 = whether there is something to draw, r30 = 0 when the fullscreen part did not run.
+void GHWoRSelectiveBloomEmptyHook(PPCRegister& r11, PPCRegister& r30) {
+  if (!r11.u32 && !r30.u32 && SelectiveBloom()) r11.u64 = 1;
 }

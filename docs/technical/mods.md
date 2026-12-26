@@ -276,6 +276,19 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
 - **Turning it off:** there is no launcher row. `ghwor_imported_venue_prop_lights = false` in `ghwor.toml`.
 - **State:** seen in the game at Ozzfest and Strutter's Farm.
 
+## Imported venues: World Tour's bloom white over the picture
+
+- **Symptom:** Will Heilm's Keep's intro was white from edge to edge, and in the song the band and the walls burned out
+  in some shots.
+- **Cause:** in World Tour's venues only the bloom-flagged objects feed the bloom. With none of them in view the game
+  skips the step that draws them, which is also the one that clears the bloom's source. The next passes blur that
+  source and add the result to it, so the bloom fed on its own picture of the frame before and grew to white.
+- **Fix** (`src/imported_venues.cpp`, `GHWoRSelectiveBloomEmptyHook`): in those venues the step runs with nothing to
+  draw too, and leaves the source black. No new import is needed.
+- No switch.
+- **State:** seen in the game at Will Heilm's Keep; the Cathedral keeps its glow. The Keep's pale floor is still white
+  under its white spotlights, with the bloom off too: not this bug.
+
 ## Imported venues: the band moments that need room
 
 - **Symptom:** some of WoR's songs lost their special scenes in an imported venue, though they played in WoR's own

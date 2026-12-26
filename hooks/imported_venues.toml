@@ -47,6 +47,18 @@ address = 0x826385E4   # cmplwi cr6,r25,0 (sub_82638158), after lbz r25,25(r22):
 name = "GHWoRSelectiveBloomHook"
 registers = ["r25"]
 
+# The bloom's material part run in such a venue with nothing bloom-flagged in view too: it is what clears the bloom's
+# source when the fullscreen part is left out (src/imported_venues.cpp, GHWoRSelectiveBloomEmptyHook).
+[[midasm_hook]]
+name = "GHWoRSelectiveBloomEmptyHook"
+address = 0x82638760
+registers = ["r11", "r30"]
+
+[[midasm_hook]]
+name = "GHWoRSelectiveBloomEmptyHook"
+address = 0x82638778
+registers = ["r11", "r30"]
+
 # A venue's own props (Ozzfest's tentacle, Strutter's Farm's Ferris wheel) say lightgroup = none in their profile, and
 # the converter made the zone's lights of that group imported_none: they were drawn black. In the Model component, after
 # the object's light groups are read, a venue prop's none becomes imported_none (src/imported_venues.cpp; local_docs/184).
