@@ -31,6 +31,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -49,6 +50,7 @@
 #include <string_view>
 #include <vector>
 
+#include "broken_songs.h"
 #include "clonehero_songs.h"
 #include "gem_colors.h"
 #include "guest_qb.h"
@@ -167,6 +169,7 @@ uint32_t g_pending_checksum_offset = 0;
 //   stick_left, stick_right  the drum sticks' bake offsets "x,y,z" (the converter's: the drummer skeleton's
 //                  Bone_Guitar_Body / Bone_Guitar_Fret_Pos bind positions minus GH_Drummer_Male's, z negated, the
 //                  rule of the game's own <Who>_Drumstick_Offset); without them the like body's are used
+//   scale          its size, 1.0 its model's (0.1 to 4.0; GHWT:DE's Scale=): the appearance's Model_Scale
 //   game, group, variant  where the menus list it (read later; the rocker menu by game, local_docs/87)
 //   cloth          the model whose .clt (an archive file, the path + ".clt") moves its hair and clothes
 //                  (local_docs/93); cloth_coll_skeleton the capsule list they collide with (cloth_coll_data_male),
@@ -794,7 +797,7 @@ int AddCharacters(uint8_t* base, rex::kernel::ISystemHeap* memory, const std::ve
       }
     }
     // Large hands and the heels' difference animation as the look's own game has them (the launcher writes them for
-    // GH5's and Band Hero's looks: local_docs/95-gh5-bh-characters.md), else the like body's. create_band_member
+    // GH5's and Band Hero's looks, local_docs/95-gh5-bh-characters.md, and the heels for GHWT:DE's), else the like body's. create_band_member
     // reads large_hands (get_has_large_hands_from_appearance), modelbuilder_set_difference_anim diff_anim ("none" or
     // GH_Rocker_<diff_anim>). lefty: a left-handed look (GH5's Kurt Cobain in his own songs, local_docs/126): WoR's
     // create_band_member swaps the elbows and plays the GL strums, which WoR lacks but his songs' paks carry
@@ -803,7 +806,12 @@ int AddCharacters(uint8_t* base, rex::kernel::ISystemHeap* memory, const std::ve
       set.push_back({QbKey("large_hands"), kTypeInteger, uint32_t(std::atoi(value.c_str()))});
     }
     if (ch.Get("lefty") == "1") set.push_back({QbKey("lefty"), kTypeInteger, 1});
-    const std::string heels = ch.Get("diff_anim");
+    // The highest ones, highplat, are WoR's plat: the same animation under a shorter name (the men's too). By the old
+    // name the game finds none (GH5's Casey Lynch in her second outfit, who floats: issue #55).
+    std::string heels = LowerText(ch.Get("diff_anim"));
+    if (constexpr std::string_view kOld = "_highplat_d"; heels.ends_with(kOld)) {
+      heels.replace(heels.size() - kOld.size(), kOld.size(), "_plat_d");
+    }
     if (heels == "none") {
       drop.push_back(QbKey("diff_anim"));
     } else if (!heels.empty()) {
@@ -859,6 +867,17 @@ int AddCharacters(uint8_t* base, rex::kernel::ISystemHeap* memory, const std::ve
       instruments += std::format(", drums {}", drums);
     }
     if (!instruments.empty()) ++instrument_count;
+    // Its size (scale=, GHWT:DE's Scale=; aleximberdata's idea, issue #53): create_band_member scales the member's
+    // object by its appearance's Model_Scale, in the menus as in a song.
+    if (const std::string value = ch.Get("scale"); !value.empty()) {
+      char* end = nullptr;
+      const float scale = std::strtof(value.c_str(), &end);
+      if (end != value.c_str() && scale >= 0.1f && scale <= 4.0f) {
+        appearance_set.push_back({QbKey("Model_Scale"), kTypeFloat, std::bit_cast<uint32_t>(scale)});
+      } else {
+        REXLOG_WARN("[imported characters] '{}': its scale '{}' is not a number from 0.1 to 4: its model's size", id, value);
+      }
+    }
     const uint32_t appearance = CloneStruct(base, arena, like_appearance, appearance_drop, appearance_set);
     // The instruments the player chose for it in the Rocker Creator (src/imported_edits.cpp; not a song's variant,
     // which no menu lists): its profile's appearance has them, `appearance` stays the one Restablecer gives back.
@@ -2019,6 +2038,7 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   std::string error;
   const bool kit_above_clips = MoveDrumKitAboveClips(base);
   imported_scripts::SetSongMocap(ghwor::GetSettings().imported_song_mocap.Get());
+  imported_scripts::SetBrokenSongs(ghwor::broken_songs::On());
   for (std::string_view name : imported_scripts::PatchedScripts(with_imports)) {
     std::vector<uint8_t> body;
     qb::Script s;
@@ -2109,6 +2129,7 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   need += wor_venues::GlobalsBytes();       // the game's venues switched off (src/venues.cpp)
   need += ghwor::player_slots::GlobalsBytes();  // the main menu's players (src/player_slots.cpp)
   need += ghwor::settings_menu::GlobalsBytes();  // the item of Options (src/settings_menu.cpp)
+  need += uint32_t(ghwor::broken_songs::GlobalsBytes());  // the songs that do not load (src/broken_songs.cpp)
   const uint32_t block = memory->SystemHeapAlloc(need);
   if (!block) return 0;
   Arena arena(base, block, need);
@@ -2165,6 +2186,8 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   ghwor::player_slots::SetGlobals(base, arena);
   // The launcher's settings in the game's Options (src/settings_menu.cpp; our ghwor_open_settings).
   ghwor::settings_menu::SetGlobals(base, arena);
+  // The songs that do not load (src/broken_songs.cpp; our ghwor_song_note).
+  ghwor::broken_songs::SetGlobals(base, arena);
   {
     std::vector<uint32_t> strings;
     for (const std::string& m : manifests) strings.push_back(GuestString(base, arena, m));

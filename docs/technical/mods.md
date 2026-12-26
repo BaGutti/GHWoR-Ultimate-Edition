@@ -635,6 +635,16 @@ order. Which value the game uses:
 A pack on changes the game's data; a player online with others who do not have it may see the game behave
 differently (the section's note says so).
 
+## Imported characters: the heels
+
+- **Symptom:** GH5's Casey Lynch, Flying Trapeze outfit, floats above the stage
+  ([#55](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/issues/55)).
+- **Cause:** a look on heels or platforms names an animation that raises it (`diff_anim`). The highest ones, `highplat` in
+  the earlier games, are `plat` in Warriors of Rock: the same animation, for women and men, under another name. She asked
+  for the old one, which the game does not have.
+- **Fix:** the game reads `_highplat_d` as `_plat_d`, so characters already imported need no new import; the launcher
+  writes the new name. Built, not tried in the game yet.
+
 ## Imported songs: GH Van Halen's, GH Smash Hits', GH5's and Band Hero's, and Alex Van Halen's kits
 
 Mods > Import's Songs tick converts GH Van Halen's 47 songs from the player's own copy into `imported-songs-ghvh`, with
