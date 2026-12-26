@@ -17,6 +17,10 @@ own skeleton. Folders may be nested; the launcher remembers the chosen one.
   game puts it in the character's appearance as `Model_Scale`, which its own `create_band_member` applies. From 0.1 to
   4; `ScaleX`, `ScaleY` and `ScaleZ` are not read. Characters imported before this have to be imported again, and
   **Custom > Characters** says so.
+- That size is the body's only. The game's own scale takes the whole model, and the instrument is a part of it: a SpongeBob
+  at half size, 1 m wide, played a kit of half size and still looked like a giant. `src/character_size.cpp` puts the size in
+  each pose instead: the drum kit, the sticks, the guitar and the microphone stay as the game has them; the microphone's
+  stand follows the body.
 - Heels and platforms (`DiffAnim=`): one of the six animations World Tour has for them, written as `diff_anim=` by its
   name here (`HighPlat` is `Plat`). Without one, `none`: up to 2.2.0 a character had the heels of the one it is based on
   (Pandora's, for some).
@@ -34,6 +38,7 @@ Creator, after the games. A character in none is under **GHWT:DE**. The game rea
 ## Limits
 
 - No hair or cloth physics.
+- On a very wide body (SpongeBob's) part of the guitar is inside it.
 - Characters with very different proportions may animate oddly, and their drumsticks may sit a little off.
 - Online, a player without the character sees a random rocker.
 - At most 1,024 imported looks on at once, counting every source ([the room](imported-characters-room.md)).
