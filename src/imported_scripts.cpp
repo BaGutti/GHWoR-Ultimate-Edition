@@ -1047,6 +1047,31 @@ void PatchDownloadsEnum(Text& t) {
   }
 }
 
+// will_scan_dlc: whether the song list (and a save's load) searches the downloadable content again first, "Checking for
+// downloadable content...". The game keeps who is signed in on each controller and searches again when that changes: on
+// the console a profile brings its own content. Here the others are guests of the one profile (the SDK's
+// kernel.signin_guests), signed in while their controller is connected: one that joined, went off or came back after
+// the start cost the whole search, 4 s with 145 packages and 15 with 622 (local_docs/222). A guest counts as nobody now
+// in what is kept and in what is compared, as in the game's own should_scan_dlc; the songs' tags are set for the four places
+// at the first search (scan_globaltag_downloads).
+void PatchWillScanDlc(Text& t) {
+  constexpr std::string_view kSignedIn = "if CheckForSignIn local controller_index = <player>";
+  size_t at = 0;
+  for (int loop = 0; loop < 2; ++loop) {  // the comparison's, then the one that keeps them
+    at = Need(t.Find(kSignedIn, at), kSignedIn);
+    t[at] = "if ( <ghwor_has_profile> = 1 )";
+    constexpr std::string_view kHasProfile =
+        "ghwor_has_profile = 0\n"
+        "if CheckForSignIn local controller_index = <player>\n"
+        "if NOT NetSessionFunc func = xenonisguest params = { controller_index = <player> }\n"
+        "<ghwor_has_profile> = 1\n"
+        "endif\n"
+        "endif";
+    t.Insert(at, kHasProfile);
+    at += 7;  // past the block and the line it stands before
+  }
+}
+
 // --- is_song_downloaded (the imported songs switched off) -------------------------------------------------------------
 // The launcher switches an imported song off (DLC > Import, a game's songs; imported_songs_off): the song list, the
 // setlists and online play take it as not downloaded, as a package that is not there.
@@ -2142,6 +2167,7 @@ constexpr Patcher kPatchers[] = {
     {"hold_drumkit_piece", PatchHoldDrumkitPiece, true},
     {"Default_Kit_anims", PatchDefaultKitAnims, true},
     {"Downloads_EnumContent", PatchDownloadsEnum, true},
+    {"will_scan_dlc", PatchWillScanDlc, true},
     {"is_song_downloaded", PatchSongDownloaded, true},
     {"guitar_support_init_players", PatchInitPlayers, true},
     {"create_main_menu_elements", PatchMainMenu, true},
