@@ -531,7 +531,7 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
                                   true, l.ambient_occlusion, l.ambient_occlusion_hint, l.ambient_occlusion_help,
                                   When::kRestart));
   // Its rays at once in a game that started with them, to compare.
-  Row rays = b.Choice(kRaysKey, {"0", "8"}, {l.off, l.on}, "0", false, l.ambient_occlusion_rays,
+  Row rays = b.Choice(kRaysKey, {"0", "4"}, {l.off, l.on}, "0", false, l.ambient_occlusion_rays,
                       l.ambient_occlusion_rays_hint, l.ambient_occlusion_rays_help,
                       RaysReady(kRaysKey) ? When::kNow : When::kRestart);
   rays.shown = [] { return Value("native_x_renderer_ao", "off") != "off"; };
@@ -632,7 +632,7 @@ void SwitchRays() {
   if (!on) before = now;
   for (const auto& [key, value] : now) {
     const auto found = before.find(key);
-    const std::string next = !on ? "0" : found != before.end() ? found->second : key == kRaysKey ? "8" : "1";
+    const std::string next = !on ? "0" : found != before.end() ? found->second : key == kRaysKey ? "4" : "1";
     if (!REX_SETTINGS().SetText(SettingName(key), next)) REXLOG_WARN("[settings menu] F2: {} not changed", key);
   }
   REXLOG_INFO("[settings menu] F2: ray tracing {}", on ? "on" : "off");
