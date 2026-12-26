@@ -241,9 +241,12 @@ void PatchDestroyGameplay(Text& t) {
 // persistent_band_get_correct_vocals_character: for a singer the game plays (a part no one plays, and the song says
 // the singer's sex) it takes the player's own character again (character_id, not the chosen one), so a song's band
 // kept the player's vocalist (local_docs/94 section 9). A member the band gave is left in place.
+// ghwor_demo_mode: the player's own singer too, whatever the song's voice.
 void PatchVocals(Text& t) {
   constexpr std::string_view kRequire = "RequireParams struct{[n:player],all}";
   const size_t i = Need(t.Find(kRequire), kRequire);
+  t.Insert(i + 1, "if ( ( $ghwor_demo_mode = 1 ) AND ( $game_mode = freeplay ) )\nreturn struct{false}\nendif");
+  if (!g_with_imports) return;
   t.Insert(i + 1,
            "// Imported characters (imported_band_apply): a song's band member stays.\n"
            "if imported_band_holds player = <player>\n"
@@ -2010,6 +2013,24 @@ void PatchFreeplayPills(Text& t) {
            "if ( ( $ghwor_demo_mode = 1 ) AND ( <num_active_players> = 0 ) )\nreturn\nendif");
 }
 
+// persistent_band_force_traditional_band, as Party Play begins: the parts are those left from the last game played, so
+// the band's leader could be its singer. ghwor_demo_mode: the leader has the guitar, whoever had it the leader's part.
+void PatchFreeplayParts(Text& t) {
+  t.Insert(1,
+           "if ( ( $ghwor_demo_mode = 1 ) AND ( $game_mode = freeplay ) )\n"
+           "GetPlayerInfo 1 part out = leader_part\n"
+           "i = 2\n"
+           "begin\n"
+           "GetPlayerInfo <i> part\n"
+           "if ( <part> = guitar )\n"
+           "SetPlayerInfo <i> part = <leader_part>\n"
+           "endif\n"
+           "i = ( <i> + 1 )\n"
+           "repeat 3\n"
+           "SetPlayerInfo 1 part = guitar\n"
+           "endif");
+}
+
 // The launcher's settings (src/settings_menu.cpp) first in the game's Options.
 void PatchOptions(Text& t) {
   constexpr std::string_view kFirst = "mainmenu_setup_option";
@@ -2062,7 +2083,7 @@ constexpr Patcher kPatchers[] = {
     {"register_initial_character_profiles", PatchRegister},
     {"band_lobby_build_select_rocker_submenu", PatchRockerMenu},
     {"change_band_for_song", PatchChangeBand},
-    {"persistent_band_get_correct_vocals_character", PatchVocals},
+    {"persistent_band_get_correct_vocals_character", PatchVocals, true},
     {"profile_can_be_modified", PatchCanBeModified},
     {"has_custom_rocker_been_modified", PatchRockerModified},
     {"restore_custom_musician_parts", PatchRestoreParts},
@@ -2149,6 +2170,7 @@ constexpr Patcher kPatchers[] = {
     {"mainmenu_freeplay_timer", PatchFreeplayTimer, true},
     {"freeplay_refresh_UI_setup", PatchFreeplayTitle, true},
     {"freeplay_setup_root_helper_pills", PatchFreeplayPills, true},
+    {"persistent_band_force_traditional_band", PatchFreeplayParts, true},
     {"ui_create_options", PatchOptions, true},
 };
 

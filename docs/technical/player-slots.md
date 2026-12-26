@@ -39,7 +39,8 @@
   done in the bar. So its time starts again after a panel was open or a player joined or left: never with a panel open.
   With `ghwor_demo_mode` it goes after a second (Settings → Game → Starting the game → "Demo mode", off by default), and
   neither Party Play's title nor its buttons show while nobody has joined: the band of the player's save plays songs at
-  random, with no highway. The autosave notice before the menu still waits for a button, which says whose save it is.
+  random, with no highway, its leader on the guitar and its singer kept whatever the song's voice (Party Play puts
+  another singer in otherwise). The autosave notice before the menu still waits for a button, which says whose save it is.
 - Three more of the game's scripts get a line (`src/imported_scripts.cpp`, `kPlayerSlotScripts`): `ui_init_band_lobby` joins the
   others right after the controller that opened the lobby, `create_freeplay_jump_in_event_handler` sends Party Play their
   button, and `ui_deinit_band_lobby` notes who was in the lobby before it forgets them.
