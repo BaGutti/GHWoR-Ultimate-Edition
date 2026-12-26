@@ -1939,6 +1939,14 @@ void PatchRandomSong(Text& t) {
   t.Insert(Need(t.Find(kStart), kStart) + 1, "skip_broken = 1");
 }
 
+// downloadcontentlost: every failure's way out, and the only one of a downloadable song whose file cannot be opened (the
+// engine runs file_media_lost_event, and what was loading the song is ended). The host knows which song was loading.
+void PatchDownloadLost(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kReset = "reset_dlc_signin_state";
+  t.Insert(Need(t.Find(kReset), kReset), "Change ghwor_song_note_what = 5\nlost = $ghwor_song_note_done");
+}
+
 // The "content lost" message: the song that failed, by its name, under the game's own text. A qs"..." is a key of the
 // game's own texts: the three here are texts it has.
 void PatchContentLost(Text& t) {
@@ -1959,6 +1967,7 @@ void PatchContentLost(Text& t) {
 }
 
 // ghwor_song_note: 1 the song starts loading, 2 it was given up (or nothing is loading), 3 its pak failed, 4 its audio.
+// (5, the content was lost, is PatchDownloadLost's: which song it was is the host's to say.)
 constexpr std::string_view kBrokenSongScripts = R"qb(
 script ghwor_song_note
 struct{song=none,what=0}
@@ -2201,6 +2210,7 @@ constexpr Patcher kPatchers[] = {
     {"unload_songqpak", PatchUnloadSongPak, true},
     {"SongAudioLoad", PatchSongAudioLoad, true},
     {"get_random_song", PatchRandomSong, true},
+    {"downloadcontentlost", PatchDownloadLost, true},
     {"create_downloadcontentlost_menu", PatchContentLost, true},
     {"setup_highway", PatchSetupHighway, true},
     {"scene_swap_do", PatchSceneSwap, true},

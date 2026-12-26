@@ -1,6 +1,6 @@
 # The songs that do not load
 
-**Status: built, not tried in the game yet.** On by default (`ghwor_broken_songs`). Asked for in
+**Status: working, tried with a missing imported song.** On by default (`ghwor_broken_songs`). Asked for in
 [#50](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/issues/50).
 
 ## Symptom
@@ -14,6 +14,9 @@ pick may choose the same one.
 `load_songqpak` (the song's pak) and `SongAudioLoad` (its audio) throw the song away when a file does not load and call
 `downloadcontentlost`, which knows nothing of the song. `get_random_song`, which Party Play's playlist asks too, only
 looks at whether a song is available, not whether it loads.
+
+A downloadable or imported song whose file cannot be opened does not even get to `load_songqpak`'s own failure: the engine
+runs the script `file_media_lost_event` from its loader, whose `downloadcontentlost` ends whatever was loading the song.
 
 ## What it does now
 
@@ -33,9 +36,10 @@ A song that loads but plays wrong (no notes, no sound, a crash later in the song
 
 ## How
 
-`src/broken_songs.cpp`. Five of the game's scripts tell it of each song through our `ghwor_song_note`
-(`src/imported_scripts.cpp`): `load_songqpak`, `unload_songqpak`, `SongAudioLoad`, `get_random_song` and
-`create_downloadcontentlost_menu`. The host answers when they read `$ghwor_song_note_done` and `$ghwor_song_broken`. The
+`src/broken_songs.cpp`. Six of the game's scripts tell it of each song through our `ghwor_song_note`
+(`src/imported_scripts.cpp`): `load_songqpak`, `unload_songqpak`, `SongAudioLoad`, `get_random_song`,
+`create_downloadcontentlost_menu` and `downloadcontentlost`: when that one runs with a song still loading, that song is the
+one that failed. The host answers when they read `$ghwor_song_note_done` and `$ghwor_song_broken`. The
 music's start is `SAP_Play`'s hook (`src/song_sync.cpp`). The names are the streamer mode's (`src/song_texts.cpp`).
 
 ## Turning it off
