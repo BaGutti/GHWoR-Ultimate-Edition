@@ -35,7 +35,8 @@
 // memory_create_zone_maps makes the zones' map from GHZones), each venue whose pak is there gets:
 //   LevelZones.<id>      {zone = <zone>, name = "<zone>", title = <name>}: Load_Venue loads "<zone>.pak" by it
 //   LevelZones.<id>_encore  the same for its encore stage (encore=1): another entry loading the same zone
-//                        (both with an unnamed in_the_round with in_the_round=1, as GH Metallica's round venues)
+//                        (both with an unnamed in_the_round with in_the_round=1, as GH Metallica's round venues; its
+//                        Meadowlands and Forum imported before the launcher wrote the line have it too: InTheRound)
 //   GHZones.<zone>       a copy of GHZones.Z_PunkStage with its name: the zone's budgets (Common_GH_Zone_Params)
 // and our scripts read (src/imported_scripts.cpp):
 //   imported_venue_ids   {<id> = 1, ...}: is_venue_unlocked says unlocked (no tag of theirs in the save)
@@ -207,6 +208,15 @@ float Brightness(const std::string& game) {
   return float(std::clamp(percent, 80, 200)) / 100.0f;
 }
 
+// GH Metallica's venues with a stage in the round, Meadowlands and The Forum: in_the_round=1, or its two zones by name,
+// for the packs imported by a launcher that did not write the line (up to 4.2.0; none has to be imported again).
+bool InTheRound(const Venue& v) {
+  if (const std::string value = v.Get("in_the_round"); !value.empty()) return value == "1";
+  if (v.Get("game") != "ghm") return false;
+  const uint32_t zone = QbKey(v.Get("zone"));  // a key: the case aside
+  return zone == QbKey("z_meadowlands") || zone == QbKey("z_forum");
+}
+
 // A launcher list of ids separated by |.
 std::vector<std::string> IdList(const std::string& off) {
   std::vector<std::string> ids;
@@ -330,7 +340,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
     AddTitle(base, arena, entry, QbKey("title"), v);
     // GH Metallica's in-the-round venues (Meadowlands, The Forum): its LevelZones' flag, read by our
     // Progression_SetProgressionNodeFlags for a round song (local_docs/115).
-    if (v.Get("in_the_round") == "1") entry.Add(0, kTypeName, QbKey("in_the_round"));
+    if (InTheRound(v)) entry.Add(0, kTypeName, QbKey("in_the_round"));
     const uint32_t params = CloneStruct(base, arena, like_struct, {},
                                         {{QbKey("name"), kTypeString, GuestString(base, arena, zone)}});
     if (arena.failed() || !params || !AppendComponent(base, arena, level_zones, QbKey(id), kTypeStruct,
@@ -348,7 +358,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
       encore_entry.Add(QbKey("zone"), kTypeName, QbKey(zone));
       encore_entry.Add(QbKey("name"), kTypeString, GuestString(base, arena, zone));
       AddTitle(base, arena, encore_entry, QbKey("title"), v);
-      if (v.Get("in_the_round") == "1") encore_entry.Add(0, kTypeName, QbKey("in_the_round"));
+      if (InTheRound(v)) encore_entry.Add(0, kTypeName, QbKey("in_the_round"));
       if (Component(base, level_zones, QbKey(encore_id))) {
         REXLOG_INFO("[imported venues] {} has no encore entry: the game has a venue {}", id, encore_id);
       } else if (arena.failed() || !AppendComponent(base, arena, level_zones, QbKey(encore_id), kTypeStruct,
@@ -701,6 +711,31 @@ void GHWoRZoneSkeletonHook(PPCRegister& r4, PPCRegister& r5) {
     REXLOG_INFO("[imported venues] skeleton {:08X} looked up in its venue's asset context {:08X} (a struct of WoR's "
                 "names it without one)", name, zone);
   }
+}
+
+// Anim_AnimExists and Anim_GetAnimLength (sub_824EE940, sub_824EE8E0) find a resource by its name through sub_824EE830
+// and take what comes as an animation: its data's [+4] as a pointer, the length at +8 of it. band_playloop asks them for
+// the animation "none" (an event of the song that names no loop: the member goes back to its set's), looking in every
+// asset context. The game has nothing with that name; World Tour's z_goth and z_military have a texture called none,
+// whose data's [+4] is its own name's key: the length was read at 0x806FFF38 and the game ended (ghwor_2024: Band
+// Hero's Just A Girl in Wilted Orchid, at the song's first such event). What is not an animation is not found now, as
+// in the game's own venues. An animation's class is told by its vtable, as all of them have it (1,130 of 1,130 loaded).
+namespace {
+constexpr uint32_t kAnimationAssetVtable = 0x82001998;
+std::atomic<uint32_t> g_not_animation_logged{0};
+}  // namespace
+
+// [[midasm_hook]] 0x824EE880 (sub_824EE830, after lwz r3,0(r3)): r3 = the resource with the name asked for, or 0.
+void GHWoRAnimationByNameHook(PPCRegister& r3) {
+  uint8_t* base = guest_qb::GuestBase();
+  if (!r3.u32 || !base || guest_qb::L32(base, r3.u32) == kAnimationAssetVtable) {
+    return;
+  }
+  if (g_not_animation_logged.fetch_add(1, std::memory_order_relaxed) < 8) {
+    REXLOG_INFO("[imported venues] an animation {:08X} asked for: the resource with that name in {:08X} is another kind "
+                "(none: the member's own animations)", guest_qb::L32(base, r3.u32 + 8), guest_qb::L32(base, r3.u32 + 12));
+  }
+  r3.u64 = 0;
 }
 
 // --- the venue props' light group (local_docs/184) -------------------------------------------------------------------

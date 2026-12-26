@@ -201,7 +201,8 @@ result unused. Settings -> Effects: the Motion blur switch and the two strength 
 
 ## Singing with a PC microphone
 
-**Experimental, not tried in this game** (GH Metallica's): `usb_microphone_1` and the launcher's Controls tab.
+GH Metallica's: `usb_microphone_1` and the launcher's Controls tab. The voice crackled up to 2.2.0:
+[microphone.md](microphone.md).
 
 ## Quitting from the main menu
 

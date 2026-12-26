@@ -1879,6 +1879,88 @@ void PatchMusicStart(Text& t) {
            "endif");
 }
 
+// The songs that do not load (src/broken_songs.cpp, docs/technical/broken-songs.md).
+bool g_broken_songs = true;
+
+// load_songqpak: the song told to the host as it starts loading and when its pak fails. Loaded at once (async = 0: a
+// practice's, before the section is chosen), nothing is loading after it; else the song goes on to its music.
+void PatchLoadSongPak(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kLock = "Change struct{load_songqpak_lock=1}", kLost = "SpawnScriptNow struct{downloadcontentlost}",
+                             kDone = "printf struct{\"load_songqpak - DONE!\"}";
+  t.Insert(Need(t.Find(kLock), kLock) + 1, "ghwor_song_note song = <song_name> what = 1");
+  t.Insert(Need(t.Find(kLost), kLost), "ghwor_song_note song = <song_name> what = 3");
+  t.Insert(Need(t.Find(kDone), kDone),
+           "if ( <async> = 0 )\n"
+           "    ghwor_song_note what = 2\n"
+           "endif");
+}
+
+// unload_songqpak: the song was left.
+void PatchUnloadSongPak(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kLoaded = "if NOT ( $current_song_qpak = none )";
+  t.Insert(Need(t.Find(kLoaded), kLoaded), "ghwor_song_note what = 2");
+}
+
+// SongAudioLoad: the song's audio failed.
+void PatchSongAudioLoad(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kFailed = "if ( <song_command_success> = 0 )";
+  t.Insert(Need(t.Find(kFailed), kFailed) + 1, "ghwor_song_note song = <song_name> what = 4");
+}
+
+// get_random_song: a song of the list passed over, until the game's own thousand tries are spent.
+void PatchRandomSong(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kStart = "<iterations> = 0", kAccept = "accept_song = true",
+                             kSpent = "if ( <iterations> > 1000 )";
+  t.Insert(Need(t.Find(kSpent), kSpent) + 1, "skip_broken = 0");
+  t.Insert(Need(t.Find(kAccept), kAccept) + 1,
+           "if ( <skip_broken> = 1 )\n"
+           "    Change ghwor_song_note_song = <song_checksum>\n"
+           "    broken = $ghwor_song_broken\n"
+           "    if ( <broken> = 1 )\n"
+           "        accept_song = false\n"
+           "    endif\n"
+           "endif");
+  t.Insert(Need(t.Find(kStart), kStart) + 1, "skip_broken = 1");
+}
+
+// The "content lost" message: the song that failed, by its name, under the game's own text. A qs"..." is a key of the
+// game's own texts: the three here are texts it has.
+void PatchContentLost(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kDialog = "create_dialog_box {";
+  t.Insert(Need(t.Find(kDialog), kDialog),
+           "failed_song = ( $ghwor_song_failed )\n"
+           "if NOT ( <failed_song> = none )\n"
+           "    if FastStructureContains structure = $gh_songlist_props name = <failed_song>\n"
+           "        get_song_title song = <failed_song>\n"
+           "        get_song_artist song = <failed_song> with_year = 0\n"
+           "        FormatText textname = failed_text qs\"%a, %y\" a = <song_title> y = <song_artist>\n"
+           "        FormatText textname = damaged_dlc_text qs\"%a %b\" a = <damaged_dlc_text> b = qs\"\\\\n\"\n"
+           "        FormatText textname = damaged_dlc_text qs\"%a %b\" a = <damaged_dlc_text> b = <failed_text>\n"
+           "    endif\n"
+           "    Change ghwor_song_failed = none\n"
+           "endif");
+}
+
+// ghwor_song_note: 1 the song starts loading, 2 it was given up (or nothing is loading), 3 its pak failed, 4 its audio.
+constexpr std::string_view kBrokenSongScripts = R"qb(
+script ghwor_song_note
+struct{song=none,what=0}
+Change ghwor_song_note_song = <song>
+Change ghwor_song_note_what = <what>
+if ( <what> > 2 )
+    Change ghwor_song_failed = <song>
+elseif ( <what> = 1 )
+    Change ghwor_song_failed = none
+endif
+done = $ghwor_song_note_done
+endscript
+)qb";
+
 // setup_highway: the player's own notes' colours (src/player_gem_colors.cpp) before anything is made with them, and the
 // hit window's band (src/hit_window_band.cpp), made with the highway's picture, when it is on: in the beat lines'
 // container, which the game narrows with the highway when several play (update_highway_scale).
@@ -2103,6 +2185,11 @@ constexpr Patcher kPatchers[] = {
     {"backup_vocals_create_highway", PatchLyricsSize, true},
     {"begin_song_after_intro", PatchMusicStart, true},
     {"ui_create_pausemenu", PatchPauseMenu, true},
+    {"load_songqpak", PatchLoadSongPak, true},
+    {"unload_songqpak", PatchUnloadSongPak, true},
+    {"SongAudioLoad", PatchSongAudioLoad, true},
+    {"get_random_song", PatchRandomSong, true},
+    {"create_downloadcontentlost_menu", PatchContentLost, true},
     {"setup_highway", PatchSetupHighway, true},
     {"scene_swap_do", PatchSceneSwap, true},
     {"play_special_facial_anim", PatchSpecialFace, true},
@@ -6298,6 +6385,10 @@ void SetSongMocap(bool on) {
   g_song_mocap = on;
 }
 
+void SetBrokenSongs(bool on) {
+  g_broken_songs = on;
+}
+
 std::vector<std::string_view> PatchedScripts(bool with_imports) {
   g_with_imports = with_imports;  // create_band_member's imported characters' part (PatchCreateBandMember)
   std::vector<std::string_view> names;
@@ -6390,6 +6481,7 @@ bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_impo
   if (!qb::CompileFile(kVenueDrawScripts, out, error)) return false;
   if (!qb::CompileFile(kPlayerSlotScripts, out, error)) return false;
   if (!qb::CompileFile(kGemColorScripts, out, error)) return false;
+  if (g_broken_songs && !qb::CompileFile(kBrokenSongScripts, out, error)) return false;
   if (!with_imports) return true;
   return qb::CompileFile(kOwnScripts, out, error) && qb::CompileFile(kBandScripts, out, error) &&
          qb::CompileFile(kVenueScripts, out, error);
