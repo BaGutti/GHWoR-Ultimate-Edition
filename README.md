@@ -116,6 +116,7 @@ comes with this project.
   audio, Rock Band's Xbox 360 packages, and Definitive Edition's songs with their own animations
   ([how to add them](docs/guide/custom-songs.md)).
 - 📂 **Your playlists** as in Clone Hero, a **song search** in the game, and thousands of songs in one list.
+- 💽 **Whole albums** as one song, played to their last note.
 - 🟣 **Open notes, taps and four-lane drums** as their charts have them, and **vocals** with their lyrics, to sing with
   a microphone.
 - 🔊 **Every song at the same loudness** as the game's own, so none is too quiet or too loud.
@@ -159,8 +160,9 @@ the game's own songs have it:
 
 **🎸 It plays your way**
 - 🥁 **Your instruments:** Xbox 360 and Xbox One guitars, drum kits on five or four lanes, any controller (as in
-  Guitar Hero III), the keyboard, and any microphone. Every button can be reassigned.
-- 🛣️ **Your note highway:** your own pictures, its size, width, length and perspective, its look, even changed in the
+  Guitar Hero III), the keyboard, and any microphone. Every button can be reassigned. The touch slider of World Tour's
+  Xbox 360 guitar works too.
+- 🛣️ **Your note highway:** your own pictures, its size, width, length, perspective and opacity, even changed in the
   middle of a song (press **Back** in the pause menu).
 - 🎨 **Your notes' colors:** make your own profiles, with every note, button, flame and spark in the color you like.
 - 👥 **Everyone plays their way:** the players join on the main menu, and each one has their own hit window, note colors
@@ -170,7 +172,8 @@ the game's own songs have it:
 - 🎛️ **Custom Settings for each song:** modifiers for one player or the whole band (All Taps, All Strums, Mirror,
   Hyperspeed...), and the song's speed from 50 % to 500 % with its pitch kept.
 - 🛠️ **The settings, without leaving the game:** hold **Start + Back** for a second.
-- 🎤 **Lyrics on screen** while you play guitar, bass or drums, karaoke style.
+- 🎤 **Lyrics on screen** while you play guitar, bass or drums, karaoke style, and ⏱️ **the song's time** over its
+  progress bar.
 
 <table>
   <tr>
