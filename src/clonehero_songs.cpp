@@ -193,6 +193,35 @@ void ApplyChosenSingers(const std::filesystem::path& path, std::vector<Song>& so
   }
 }
 
+// A song with more notes in a part than the game's arrays hold plays its whole chart, which the launcher wrote beside the
+// one that ends there (file_full=<host path>|<size>; src/long_charts.cpp makes the room). The short one is what a game of
+// before this reads, and what is played when the whole one is not there.
+void TakeWholeCharts(const std::filesystem::path& folder, std::vector<Song>& songs) {
+  int whole = 0, missing = 0;
+  for (Song& song : songs) {
+    const std::string value = song.Get("file_full");
+    if (value.empty()) continue;
+    const size_t bar = value.find('|');
+    const std::string name = value.substr(0, bar);
+    const std::filesystem::path host = folder / std::filesystem::path(std::u8string(name.begin(), name.end()));
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(host, ec)) {
+      ++missing;
+      continue;
+    }
+    for (Song::File& file : song.files) {
+      if (!file.game_path.ends_with("_song.pak.xen")) continue;
+      file.host = host;
+      file.packed_size = bar == std::string::npos ? 0 : std::strtoull(value.c_str() + bar + 1, nullptr, 10);
+      ++whole;
+      break;
+    }
+  }
+  if (whole || missing) {
+    REXLOG_INFO("[clone hero] {} long songs with every note, {} without their whole chart", whole, missing);
+  }
+}
+
 std::vector<Song> ReadLibrary(const std::filesystem::path& path) {
   std::vector<Song> songs;
   std::ifstream in(path, std::ios::binary);
@@ -267,6 +296,7 @@ std::vector<Song> ReadLibrary(const std::filesystem::path& path) {
     }
   }
   std::erase_if(songs, [](const Song& s) { return s.id.empty(); });
+  TakeWholeCharts(path.parent_path(), songs);
   ApplyChosenSingers(path.parent_path() / "singers.txt", songs);
   return songs;
 }

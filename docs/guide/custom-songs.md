@@ -39,6 +39,8 @@ will take before it starts.
 - The band moves with the song, the lights and cameras follow it, and the singer's face follows the words. Rock Band
   songs bring their own show, and so do many WT:DE songs: their animations are played too.
 - Each song is played at about the loudness of the game's own songs.
+- **Whole albums** and long medleys play to their last note, up to about 93 minutes. Those you converted with
+  an earlier version need one **Scan again**, which offers them as "Long songs that were cut short".
 
 ## 🗂️ Downloaded songs, by the game they come from
 
