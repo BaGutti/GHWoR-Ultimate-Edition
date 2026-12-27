@@ -11,6 +11,7 @@
 #include "clonehero_songs.h"
 #include "guest_qb.h"
 
+#include <algorithm>
 #include <system_error>
 
 namespace {
@@ -141,9 +142,41 @@ std::string CoverOf(const std::filesystem::path& folder) {
   return {};
 }
 
+// The players: their count and the array of pointers to their structs (as src/lyrics.cpp reads them).
+constexpr uint32_t kPlayerCount = 0x828BC510;
+constexpr uint32_t kPlayerArray = 0x828BC514;
+constexpr uint32_t kPlayerInGame = 156;
+constexpr uint32_t kPlayerSong = 336;  // current_song_name, set as its notes are made (setup_gemarrays)
+
+// The song playing: the first player in the game's current_song_name. The global $current_song is not it: WoR leaves
+// it at none (its scripts ask Playlist_GetCurrentSong), so it is only the last resort.
+uint32_t CurrentSong(const uint8_t* base) {
+  static const uint32_t none = QbKey("none");
+  const uint32_t array = L32(base, kPlayerArray);
+  const int32_t count = std::min(int32_t(L32(base, kPlayerCount)), 16);
+  for (int32_t i = 0; array && i < count; ++i) {
+    const uint32_t player = L32(base, array + 4 * i);
+    if (!player || L32(base, player + kPlayerInGame) != 1) continue;
+    const uint32_t song = L32(base, player + kPlayerSong);
+    if (song && song != none) return song;
+  }
+  const uint32_t current = GlobalNode(base, QbKey("current_song"));
+  if (current && base[current + 2] == kTypeName) {
+    const uint32_t song = L32(base, current + 12);
+    if (song && song != none) return song;
+  }
+  return 0;
+}
+
 }  // namespace
 
 namespace ghwor {
+
+uint32_t SongPlaying(const uint8_t* base) {
+  const uint32_t calibrating = GlobalNode(base, QbKey("calibrate_lag_enabled"));
+  if (calibrating && base[calibrating + 2] == kTypeInteger && L32(base, calibrating + 12) == 1) return 0;
+  return CurrentSong(base);
+}
 
 std::optional<SongTexts> TextsOfSong(const uint8_t* base, uint32_t song) {
   SongTexts t;
@@ -158,6 +191,7 @@ std::optional<SongTexts> TextsOfSong(const uint8_t* base, uint32_t song) {
     t.charter = own.charter;
     t.cover = CoverOf(own.folder);
     t.folder = own.folder;
+    t.duration = own.duration;
     t.own = true;
     return t;
   }
@@ -169,6 +203,8 @@ std::optional<SongTexts> TextsOfSong(const uint8_t* base, uint32_t song) {
   t.year = ComponentText(base, LastComponent(base, props, QbKey("year")));
   t.genre = ComponentText(base, LastComponent(base, props, QbKey("genre")));
   t.name = ComponentText(base, LastComponent(base, props, QbKey("name")));
+  const uint32_t duration = LastComponent(base, props, QbKey("duration"));
+  if (duration && base[duration + 2] == kTypeInteger) t.duration = std::max(int32_t(L32(base, duration + 8)), 0);
   t.downloaded = SongProps(base, GlobalStruct(base, "download_songlist_props"), song) != 0;
   return t;
 }

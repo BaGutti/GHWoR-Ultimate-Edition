@@ -45,6 +45,7 @@
 // local_docs/61, 62, 63.
 
 #include "broken_songs.h"
+#include "discord.h"
 #include "framerate.h"
 #include "song_clock.h"
 #include "streamer.h"
@@ -160,6 +161,7 @@ void GHWoRSongPlayHook() {
   }
   ghwor::SongClockSongStarted();
   ghwor::streamer::SongStarted();
+  ghwor::discord::SongStarted();
   ghwor::broken_songs::SongStarted();
   uint8_t* base = GuestBase();
   if (!base) {
@@ -188,6 +190,7 @@ void GHWoRSongStopHook() {
   ghwor::SongClockSongEnded();
   ghwor::FrameBlanksSongEnded();
   ghwor::streamer::SongEnded();
+  ghwor::discord::SongEnded();
 }
 
 // [[midasm_hook]] 0x820D4000 (the entry of SAP_Unload, sub_820D4000).
@@ -196,6 +199,7 @@ void GHWoRSongUnloadHook() {
   ghwor::SongClockSongEnded();
   ghwor::FrameBlanksSongEnded();
   ghwor::streamer::SongEnded();
+  ghwor::discord::SongEnded();
 }
 
 // [[midasm_hook]] 0x820D4488 (the entry of SAP_DeInit, sub_820D4488).
@@ -204,6 +208,7 @@ void GHWoRSongDeInitHook() {
   ghwor::SongClockSongEnded();
   ghwor::FrameBlanksSongEnded();
   ghwor::streamer::SongEnded();
+  ghwor::discord::SongEnded();
 }
 
 namespace ghwor::gameplay {

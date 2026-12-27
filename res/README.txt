@@ -115,8 +115,8 @@ https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/main/docs/guide
     follow the steps there.
 - Settings:
   - General: the launcher's language and the game's, Skip the intro videos, Players on the main menu (see MORE THAN
-    ONE CONTROLLER), the streamer mode (the song you are playing in a text file for OBS), the game's debug menu,
-    and online play (see ONLINE PLAY).
+    ONE CONTROLLER), Discord (the song you are playing on your profile), the streamer mode (the song you are
+    playing in a text file for OBS), the game's debug menu, and online play (see ONLINE PLAY).
   - Display: the monitor, fullscreen, borderless or window, the resolution, the image format (fill a screen wider
     than 16:9 or keep 16:9), the frame rate (60 FPS as on the console, or up to 240 and beyond), V-Sync, and Venue
     at the full frame rate (smoother, for about twice the work: leave it off on a slower PC).

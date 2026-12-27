@@ -765,6 +765,7 @@ bool SongTextOf(uint32_t key, SongText& out) {
     out.genre = song.Get("genre");
     out.playlist = song.Get("playlist");
     out.charter = song.Get("charter");
+    out.duration = std::max(int(song.GetInt("duration", 0)), 0);
     const std::string folder = song.Get("folder");
     out.folder = std::filesystem::path(std::u8string(folder.begin(), folder.end()));
     return true;

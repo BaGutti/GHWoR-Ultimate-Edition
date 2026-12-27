@@ -171,6 +171,9 @@ constexpr Default kDefaults[] = {
     // the vocals, which need a microphone. A real guitar or drum kit keeps its own kind. 8 = drum kit, 0 = the
     // SDK default (a gamepad).
     {"hid.gamepad_subtype", "6"},
+    // A Guitar Hero guitar told as Windows tells it (7, with the flag of a touch slider): the game reads World Tour's
+    // slider only then (docs/technical/touch-slider.md). A Rock Band guitar stays 6. 0 = every guitar 6, no slider.
+    {"hid.guitar_subtype", "-1"},
     // A controller plays a song as in Guitar Hero III, which had a layout for one (the menus stay as they are: A, B, the
     // D-pad): the frets on LT (green), LB (red), RB (yellow), RT (blue) and A (orange), no strum (a change of the frets
     // held plays, while one is held: a fret pressed, or one released while another is held), Star Power on the D-pad or

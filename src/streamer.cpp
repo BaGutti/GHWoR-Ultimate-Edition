@@ -122,32 +122,6 @@ bool On() {
 
 bool g_showing = false;  // the main thread's: a song's texts are in the file
 
-// The players: their count and the array of pointers to their structs (as src/lyrics.cpp reads them).
-constexpr uint32_t kPlayerCount = 0x828BC510;
-constexpr uint32_t kPlayerArray = 0x828BC514;
-constexpr uint32_t kPlayerInGame = 156;
-constexpr uint32_t kPlayerSong = 336;  // current_song_name, set as its notes are made (setup_gemarrays)
-
-// The song playing: the first player in the game's current_song_name. The global $current_song is not it: WoR leaves
-// it at none (its scripts ask Playlist_GetCurrentSong), so it is only the last resort.
-uint32_t CurrentSong(const uint8_t* base) {
-  static const uint32_t none = QbKey("none");
-  const uint32_t array = L32(base, kPlayerArray);
-  const int32_t count = std::min(int32_t(L32(base, kPlayerCount)), 16);
-  for (int32_t i = 0; array && i < count; ++i) {
-    const uint32_t player = L32(base, array + 4 * i);
-    if (!player || L32(base, player + kPlayerInGame) != 1) continue;
-    const uint32_t song = L32(base, player + kPlayerSong);
-    if (song && song != none) return song;
-  }
-  const uint32_t current = GlobalNode(base, QbKey("current_song"));
-  if (current && base[current + 2] == kTypeName) {
-    const uint32_t song = L32(base, current + 12);
-    if (song && song != none) return song;
-  }
-  return 0;
-}
-
 }  // namespace
 
 namespace ghwor::streamer {
@@ -163,11 +137,9 @@ void SongStarted() {
   if (!On()) return;
   uint8_t* base = GuestBase();
   if (!base) return;
-  const uint32_t calibrating = GlobalNode(base, QbKey("calibrate_lag_enabled"));
-  if (calibrating && base[calibrating + 2] == kTypeInteger && L32(base, calibrating + 12) == 1) return;
-  const uint32_t song = CurrentSong(base);
+  const uint32_t song = SongPlaying(base);
   if (!song) {
-    REXLOG_INFO("[streamer] the music starts but no player has a song: nothing written");
+    REXLOG_INFO("[streamer] the music starts but no player has a song, or it is the calibration's: nothing written");
     return;
   }
   const std::optional<SongTexts> texts = TextsOfSong(base, song);

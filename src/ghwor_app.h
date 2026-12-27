@@ -17,6 +17,7 @@
 
 #include <native_x_renderer/native_x_renderer.h>
 
+#include "discord.h"
 #include "streamer.h"
 #include "generated/default/ghwor_init.h"
 
@@ -150,6 +151,7 @@ class GhworApp : public rex::app::TitleApp {
     REX_TRY_VOID(rex::app::TitleApp::OnTitleLaunch(title));
     ghwor::achievements_mirror::Watch(title);
     ghwor::streamer::Start();  // the streamer mode's file emptied (src/streamer.cpp)
+    ghwor::discord::Start();   // the song playing on the Discord profile (src/discord.cpp)
     ghwor::broken_songs::Start();  // the songs that did not load (src/broken_songs.cpp)
     return rex::Ok();
   }
@@ -157,6 +159,7 @@ class GhworApp : public rex::app::TitleApp {
   // The game ended on its own (the SDK then asks whether to restart it or quit).
   void OnTitleExit(rex::kernel::TitleExitReason reason) override {
     ghwor::achievements_mirror::Stop();
+    ghwor::discord::Stop();
     REXLOG_INFO("[ghwor] Title exited: {}", rex::kernel::GetTitleExitReasonName(reason));
     ghwor::broken_songs::Stop(reason == rex::kernel::TitleExitReason::kBugCheck);
     rex::app::TitleApp::OnTitleExit(reason);
@@ -164,6 +167,7 @@ class GhworApp : public rex::app::TitleApp {
 
   void OnShutdown() override {
     ghwor::broken_songs::Stop(false);
+    ghwor::discord::Stop();
     clonehero_online::Stop();
     ghwor::achievements_mirror::Stop();
     menu_bars_guard_ = {};
