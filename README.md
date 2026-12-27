@@ -5,16 +5,18 @@
 <h1 align="center">GHWoR: Ultimate Edition</h1>
 
 <p align="center">
-  <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ElGuslml/GHWoR-Ultimate-Edition?style=for-the-badge&label=Latest%20release&color=ff6a1a"></a>
-  <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases"><img alt="Latest beta" src="https://img.shields.io/github/v/release/ElGuslml/GHWoR-Ultimate-Edition?include_prereleases&sort=semver&style=for-the-badge&label=Latest%20beta&color=c2410c"></a>
-  <a href="https://github.com/ElGuslml/NativeXRenderer"><img alt="Powered by NativeXRenderer" src="https://img.shields.io/badge/Powered%20by-NativeXRenderer-AC162C?style=for-the-badge&logo=vulkan&logoColor=white"></a>
+  <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/github/v/release/ElGuslml/GHWoR-Ultimate-Edition?style=for-the-badge&label=Download%20for%20Windows&color=ff6a1a&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0yIDMuOGw4LjYtMS4ydjguNkgyek0xMS44IDIuNEwyMiAxdjEwLjJIMTEuOHpNMiAxMi42aDguNnY4LjZMMiAyMHpNMTEuOCAxMi42SDIyVjIzbC0xMC4yLTEuNHoiLz48L3N2Zz4%3D"></a>
+  <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/tag/macos-v2.3.0-beta.1"><img alt="Download for macOS (beta)" src="https://img.shields.io/badge/Download%20for%20macOS-v2.3.0%20beta%201-c2410c?style=for-the-badge&logo=apple&logoColor=white"></a>
 </p>
 <p align="center">
   <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/ElGuslml/GHWoR-Ultimate-Edition/total?style=for-the-badge&label=Downloads&color=30363d"></a>
+  <a href="https://github.com/ElGuslml/NativeXRenderer"><img alt="Powered by NativeXRenderer" src="https://img.shields.io/badge/Powered%20by-NativeXRenderer-AC162C?style=for-the-badge&logo=vulkan&logoColor=white"></a>
+  <a href="https://github.com/ElGuslml/ElGusRecomps"><img alt="More games: ElGus Recomps" src="https://img.shields.io/badge/More%20games-ElGus%20Recomps-2f6b45?style=for-the-badge&logo=github"></a>
+</p>
+<p align="center">
   <a href="https://discord.gg/XQtM5TmNs8"><img alt="Discord: join the server" src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
   <a href="https://ko-fi.com/elguslml"><img alt="Ko-fi: support me" src="https://img.shields.io/badge/Ko--fi-Support%20me-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white"></a>
   <a href="https://x.com/ElGuslml"><img alt="X: follow @ElGuslml" src="https://img.shields.io/badge/X-Follow%20%40ElGuslml-000000?style=for-the-badge&logo=x&logoColor=white"></a>
-  <a href="https://github.com/ElGuslml/ElGusRecomps"><img alt="More games: ElGus Recomps" src="https://img.shields.io/badge/More%20games-ElGus%20Recomps-2f6b45?style=for-the-badge&logo=github"></a>
 </p>
 
 <p align="center">
@@ -22,11 +24,9 @@
 </p>
 
 <p align="center">
-  🎸 <b>Play Guitar Hero: Warriors of Rock on your PC, natively.</b><br>
-  The Xbox 360 game (2010), recompiled to run directly on Windows. No emulator to set up.<br>
-  Sharp graphics, wide screens, high frame rates, your instruments, and the songs, bands and stages of the other
-  Guitar Hero games.<br>
-  And it's <a href="#-open-source-make-it-yours"><b>open source</b></a>: make it yours. 🛠️
+  🎸 <b>Play Guitar Hero: Warriors of Rock on your PC or Mac, natively.</b><br>
+  The Xbox 360 game (2010), recompiled: no emulator to set up. Sharp graphics, wide screens, high frame rates, your
+  instruments, and the songs, bands and stages of the other Guitar Hero games.
 </p>
 
 <p align="center">
@@ -44,22 +44,21 @@
 
 ## 🎮 Start playing in 4 steps
 
-1. **Download the latest version** from [Releases](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/latest). Pick one:
-   - the **installer** (`GHWoR-Ultimate-Edition-...-setup.exe`): no administrator rights needed, adds a Start menu shortcut;
-   - the **zip** (`GHWoR-Ultimate-Edition-...-win64.zip`): extract it into any folder you can write to (not `Program Files`).
-2. **Open GH Warriors of Rock Launcher.** The first time, it asks for your ISO, checks it and installs the game
-   (about 5.9 GB). Then it asks you to create your profile. You only do this once.
+1. **Download it for your computer:**
+
+   | | 🪟 Windows | 🍎 macOS (beta) |
+   |---|---|---|
+   | **Download** | [**Latest release**](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/latest): the installer (`setup.exe`) or the zip. Also on [RecompLauncher](https://recomplauncher.com/game/ghworrecomp) | [**2.3.0 beta 1**](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/tag/macos-v2.3.0-beta.1): the zip |
+   | **You need** | Windows 10 or 11, 64-bit, and a graphics card with Vulkan (almost any from the last ten years) | An Apple silicon Mac (M1 or newer) with macOS 14 or newer |
+   | **Good to know** | Extract the zip anywhere but `Program Files` | Keep the whole folder: your saves are in it. [What is missing in the beta](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/tag/macos-v2.3.0-beta.1) |
+
+2. **Open the launcher.** The first time, it asks for your ISO, checks it and installs the game (about 5.9 GB). Then it
+   asks you to create your profile. If Windows or macOS blocks it, see the [tips](#-tips).
 3. **Press PLAY.** 🎉
 4. **Calibrate once.** In the game's options, calibrate the audio and video lag, so the notes match what you hear.
 
-**What you need:**
-
-- 🪟 Windows 10 or 11, 64-bit.
-- 🖥️ A graphics card with up-to-date drivers that support Vulkan (almost any card from the last ten years).
-- 📦 The [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) (most PCs already
-  have it).
-- 🎸 Something to play with: an Xbox 360 or Xbox One guitar, a drum kit, any controller, or the keyboard.
-- 🎤 To sing: any microphone on your PC.
+🎸 **Play with** an Xbox 360 or Xbox One guitar, a drum kit, any controller, or the keyboard. 🎤 **Sing with** any
+microphone on your computer.
 
 ## 🤘 Every Guitar Hero in one game
 
@@ -263,9 +262,11 @@ Let's take GHWoR: Ultimate Edition to its full potential! 🤘
 - 💬 **Share what you make** on [Discord](https://discord.gg/XQtM5TmNs8).
 
 **Under the hood:** GHWoR: Ultimate Edition is a *static recompilation*: the game's original Xbox 360 code is
-translated to C++ and compiled for Windows, on top of the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). It is
+translated to C++ and compiled for Windows and macOS, on top of the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). It is
 drawn by [NativeXRenderer](https://github.com/ElGuslml/NativeXRenderer), which draws the game's graphics natively with
-Vulkan. To build it yourself, see [Building and developing](docs/technical/development.md).
+Vulkan (on a Mac, on top of Metal through MoltenVK). To build it yourself, see
+[Building and developing](docs/technical/development.md). The Mac version's code is in the
+[`feat/macos`](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/feat/macos) branch for now.
 
 ## 💡 Tips
 
@@ -273,9 +274,13 @@ Vulkan. To build it yourself, see [Building and developing](docs/technical/devel
   should reach the yellow without touching the red (change **Gain** if not). Then set the singer's controller to
   **Vocals**.
 - 🚪 **To quit:** in the main menu, press **B** (the red fret).
-- 🎮 **Steam Big Picture:** add `GH Warriors of Rock Launcher.exe` as a non-Steam game.
+- 🎮 **Steam Big Picture (Windows):** add `GH Warriors of Rock Launcher.exe` as a non-Steam game.
 - 🛡️ **"Windows protected your PC"?** The programs are not signed by a company. Click **More info**, then
   **Run anyway**.
+- 📦 **Windows says a file such as `VCRUNTIME140.dll` is missing?** Install the
+  [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+- 🍎 **macOS blocks the game?** It is not signed with an Apple certificate. Click **Done**, open **System Settings →
+  Privacy & Security**, scroll down and click **Open Anyway**. Only the first time.
 
 ## 🐞 Found a problem?
 
