@@ -44,6 +44,14 @@ When a new launcher improves what it imports, that game says **Update** (with wh
 stages, highways or songs), and the DLC tab shows a dot. Press **Import again** to have it; until then the game keeps
 working with what you imported before.
 
+The launcher also tells you when you press **Play**, with what the new version brings, for your custom songs and the
+GHWT:DE characters too:
+
+- **Convert now** does what is ticked, and then you can play. If the launcher does not find a game's files, **Choose…**
+  asks you for them.
+- **Remind me later** starts the game, and asks again the next time you open the launcher.
+- **Ignore** starts the game, and does not ask again until there is a newer version.
+
 ## 🎵 Finding it in the game
 
 - **Songs:** in Quickplay+'s song list, under each game's source (press the yellow button, **Jump**, to change

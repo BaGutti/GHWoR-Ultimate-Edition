@@ -469,6 +469,62 @@ inline constexpr const char* kGameVenuesOffCvar = "ghwor_venues_off";
 // Characters writes it too): src/settings.h's auto_assign_characters (issue #30).
 inline constexpr const char* kAutoAssignCharactersCvar = "ghwor_auto_assign_characters";
 
+// Settings > General > Background: the game's own pictures, 1024 x 512, read from the player's files. The career map's
+// illustrations of the characters, as they are and as warriors, which the game stretches over its 16:9 screen, and the
+// venues' concept art of its galleries, under the captions they have there.
+inline constexpr const wchar_t* kCareerMapPak = L"data/compressed/PAK/career_map.pak.xen";
+inline constexpr const wchar_t* kVenueArtPak1 = L"data/compressed/PAK/venue1_galleries.pak.xen";
+inline constexpr const wchar_t* kVenueArtPak2 = L"data/compressed/PAK/venue2_galleries.pak.xen";
+inline constexpr const wchar_t* kVenueArtPak3 = L"data/compressed/PAK/venue3_galleries.pak.xen";
+inline constexpr BackdropArt kBackdropArt[] = {
+    {"axel", "Axel Steel", kCareerMapPak, 0xDEB44F89, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"axel_2", "Axel Steel", kCareerMapPak, 0xF9D6B1AC, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"casey", "Casey Lynn", kCareerMapPak, 0x23DB69AD, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"casey_2", "Casey Lynn", kCareerMapPak, 0xDA332898, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"johnny", "Johnny Napalm", kCareerMapPak, 0x976C99E4, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"johnny_2", "Johnny Napalm", kCareerMapPak, 0x46359A7F, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"judy", "Judy Nails", kCareerMapPak, 0x75AB8E71, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"judy_2", "Judy Nails", kCareerMapPak, 0xC9D08320, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"lars", "Lars Umlaut", kCareerMapPak, 0xB7A286C8, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"lars_2", "Lars Umlaut", kCareerMapPak, 0xF20CDCEA, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"newmale", "Austin Tejas", kCareerMapPak, 0x0310D6CE, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"newmale_2", "Austin Tejas", kCareerMapPak, 0xCF3D9E2A, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"newfemale", "Echo Tesla", kCareerMapPak, 0xEEABA6F7, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"newfemale_2", "Echo Tesla", kCareerMapPak, 0x91BC8F17, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"pandora", "Pandora", kCareerMapPak, 0x662A1FFE, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"pandora_2", "Pandora", kCareerMapPak, 0xF2C3B7F7, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"demigod", "The Demigod", kCareerMapPak, 0x5AF58E13, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"gh6_barbarian_stage", "Serpent's Stronghold", kVenueArtPak3, 0x52102BA3, true},
+    {"gh6_cbgb", "CBGB's", kVenueArtPak3, 0x1AD1BA8F, true},
+    {"gh6_dark_forest", "Razorback Forest", kVenueArtPak3, 0xB92892C6, true},
+    {"gh6_demon_club", "Infernal Hall", kVenueArtPak3, 0x5D759404, true},
+    {"gh6_egypt", "The Stage of Kings", kVenueArtPak3, 0xFCA70115, true},
+    {"gh6_mansion", "Paramourn Manor", kVenueArtPak3, 0x39E06837, true},
+    {"gh6_medieval_stage", "Thorn Fortress", kVenueArtPak3, 0x3CAC8668, true},
+    {"gh6_rooftop", "Metallic Lab", kVenueArtPak3, 0x262A663D, true},
+    {"quest", "The Final Battle", kCareerMapPak, 0x69A720AD, true, false, 1.0f, 0.4f, 16.0f / 9.0f},
+    {"rush", "Rush - 2112", kCareerMapPak, 0xB8E5819D, true, false, 1.0f, 0.4f, 16.0f / 9.0f},
+    {"gh5_collider", "Club Boson", kVenueArtPak2, 0xE8D41069, true},
+    {"gh5_dublin", "O'Connell's Corner", kVenueArtPak2, 0xF590F987, true},
+    {"gh5_freakshow", "The Sideshow", kVenueArtPak2, 0x3E721DC2, true},
+    {"gh5_guitar_henge", "Guitarhenge", kVenueArtPak2, 0xAE6C6DB0, true},
+    {"gh5_nashville", "Electric Honky Tonk", kVenueArtPak3, 0x2CD61FB1, true},
+    {"gh5_new_orleans", "Angel's Crypt", kVenueArtPak3, 0x78FDBF74, true},
+    {"gh5_subway", "The 13th Rail", kVenueArtPak3, 0xB03A88FA, true},
+    {"gh5_vegas", "Neon Oasis", kVenueArtPak3, 0x9B030698, true},
+    {"gh4_aircraft_carrier", "Rock Brigade", kVenueArtPak1, 0x3B83E6E1, true},
+    {"gh4_castle", "Will Helm's Keep", kVenueArtPak1, 0xA16A171C, true},
+    {"gh4_frat_house", "Phi Psi Kappa", kVenueArtPak1, 0x02548D99, true},
+    {"gh4_hong_kong_harbor", "Pang Tang Bay", kVenueArtPak2, 0x2628A6B2, true},
+    {"gh4_teslas_coil", "Tesla's Coil", kVenueArtPak2, 0x2FC27C66, true},
+    {"gh4_credits_01", "Sunna's Chariot 1", kVenueArtPak1, 0xE89DE8E0, true},
+    {"gh4_credits_02", "Sunna's Chariot 2", kVenueArtPak1, 0x7194B95A, true},
+    {"gh3_backyard_party", "Starting Out Small", kVenueArtPak1, 0x832D3EA8, true},
+    {"gh3_art_deco", "European Invasion", kVenueArtPak1, 0x6E16A148, true},
+    {"gh3_wikker_man", "Hottest Band on Earth", kVenueArtPak1, 0x12EAAA59, true},
+    {"gh3_budokan", "Live in Japan", kVenueArtPak1, 0xD000147A, true},
+};
+
 // NativeXRenderer's pipeline list (its D129, pipelines.h): Play first runs the game's --native_x_renderer_prepare_pipelines
 // ("Compiling shaders") when the executable, the list (<TITLEID>.pipelines.list beside it) or the graphics driver
 // changed since the last time. On when the game's NativeXRenderer profile names its shader files.
