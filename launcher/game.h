@@ -142,6 +142,7 @@ inline constexpr bool kRayShadows = kHasNativeXRenderer && true;            // n
 inline constexpr bool kDust = kHasNativeXRenderer && true;                  // native_x_renderer_dust (D-next-22)
 inline constexpr bool kSmoke = kHasNativeXRenderer && true;                 // native_x_renderer_smoke (D-next-23)
 inline constexpr bool kLensBlur = kHasNativeXRenderer && true;           // native_x_renderer_depth_of_field (D-next-24)
+inline constexpr bool kSoftBloom = kHasNativeXRenderer && true;             // native_x_renderer_bloom (D-next-26)
 inline constexpr bool kHdTextures = kHasNativeXRenderer && true;            // native_x_renderer_hd_textures (D-next-25)
 inline constexpr bool kTextureDetail = kHasNativeXRenderer && true;
 // Settings > Audio's Channels row with 5.1 (RecompLauncher 3.31; src/startup.cpp's audio_speaker_config_from_output):

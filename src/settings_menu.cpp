@@ -208,6 +208,7 @@ constexpr const char* kShadowsKey = "native_x_renderer_ray_shadows";
 constexpr const char* kDustKey = "native_x_renderer_dust";
 constexpr const char* kSmokeKey = "native_x_renderer_smoke";
 constexpr const char* kLensBlurKey = "native_x_renderer_depth_of_field";
+constexpr const char* kWideBloomKey = "native_x_renderer_bloom";
 constexpr const char* kHdTexturesKey = "native_x_renderer_hd_textures";
 
 enum class When { kNow, kNextSong, kRestart };
@@ -559,6 +560,9 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
   section.rows.push_back(b.Choice(kLensBlurKey, {"0", "1", "1.5"}, {l.off, l.sharpness_low, l.sharpness_high}, "0",
                                   false, l.lens_blur, l.lens_blur_hint, l.lens_blur_help,
                                   native_x_renderer::DepthOfFieldReady() ? When::kNow : When::kRestart));
+  section.rows.push_back(b.Choice(kWideBloomKey, {"0", "1", "1.5"}, {l.off, l.sharpness_low, l.sharpness_high}, "0",
+                                  false, l.soft_bloom, l.soft_bloom_hint, l.soft_bloom_help,
+                                  native_x_renderer::BloomReady() ? When::kNow : When::kRestart));
   section.rows.push_back(b.Choice(kHdTexturesKey, {"false", "true"}, {l.off, l.on}, "false", false, l.hd_textures,
                                   l.hd_textures_hint, l.hd_textures_help, When::kNow));
   section.rows.push_back(b.Choice("native_x_renderer_texture_lod_bias", {"0.0", "-0.5", "-1.0"},

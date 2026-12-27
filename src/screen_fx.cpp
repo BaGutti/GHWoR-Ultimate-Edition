@@ -243,10 +243,18 @@ double DofStrength() {
 
 }  // namespace
 
+REX_EXTERN(__imp__sub_82638158);
 REX_EXTERN(__imp__sub_8263A080);
 REX_EXTERN(__imp__sub_82639ED0);
 REX_EXTERN(__imp__sub_8263F230);
 REX_EXTERN(__imp__sub_8263FEE8);
+
+// Bloom2's passes (its vtable +28): the bright parts of a 320x180 copy and the flagged objects, blurred at 160x90 and at
+// 320x180. The last resolve is what the composite adds to the scene, which NativeXRenderer spreads (its D-next-26).
+REX_HOOK_RAW(sub_82638158) {
+  __imp__sub_82638158(ctx, base);
+  if ((EffectsOff() & kBloom) == 0) native_x_renderer::SpreadBloom();
+}
 
 // DOF3's passes (its vtable +28 through sub_8252BBE8; r3 = its copy for this frame): the CoC, the 320x180 copy and its
 // blur. The strength is read there only on the way without the composite (the composite's gate 0x10000 off: the depth
