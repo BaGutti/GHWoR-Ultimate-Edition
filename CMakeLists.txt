@@ -63,6 +63,7 @@ set(GHWOR_HOST_SOURCES
     src/big_files.cpp
     src/long_charts.cpp
     src/lyrics.cpp
+    src/lyrics_look.cpp
     src/ingame_menu.cpp
     src/matchmaking.cpp
     src/missing_textures.cpp

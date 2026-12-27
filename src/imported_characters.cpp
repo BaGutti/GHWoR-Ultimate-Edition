@@ -16,6 +16,7 @@
 //
 // ghwor_imported_characters = false: our archives are not registered (the game as it ships).
 
+#include "lyrics.h"
 #include "settings.h"
 #include <rex/filesystem/file_system.h>
 #include <rex/ppc/hook.h>
@@ -2122,7 +2123,7 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   for (const std::string& m : manifests) need += (uint32_t(m.size()) + 1 + 3) & ~3u;
   for (const qb::Script& s : scripts) need += 12 + ((uint32_t(s.body.size()) + 3) & ~3u) + 20;
   need += 6 * 20 + 16;  // ghwor_jump_source, _page, _from, _to, _depth, _stack
-  need += 8 * 20;  // ghwor_menu_hide, _action, _paused, _lyrics_x, _y, _scale, ghwor_lyrics_highway_id, ghwor_music_started
+  need += 9 * 20;  // ghwor_menu_hide, _action, _paused, _lyrics_x, _y, _scale, _on, ghwor_lyrics_highway_id, ghwor_music_started
   need += 20;  // ghwor_song_time
   need += 20 + 16;  // ghwor_venue_bag, an empty struct
   need += 4 * 20 + 8 + 12 * 16 + 2048;  // the search's globals and texts (SongSearchTexts)
@@ -2144,13 +2145,16 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
     REXLOG_WARN("[song lists] the jump menu's globals not made");
   }
   // The in-game menu (src/ingame_menu.cpp): its panel open over the pause, an action asked of our
-  // ghwor_menu_pause_watch, the pause showing, the lyrics' size to apply and the lyrics highway's id.
+  // ghwor_menu_pause_watch, the pause showing, the lyrics' size and whether they show, and the lyrics highway's id.
+  double lyrics_x = 0, lyrics_y = 0, lyrics_scale = 1;
+  ghwor::lyrics::SizeProps(lyrics_x, lyrics_y, lyrics_scale);
   if (!SetGlobal(base, arena, QbKey("ghwor_menu_hide"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("ghwor_menu_action"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("ghwor_menu_paused"), kTypeInteger, 0) ||
-      !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_x"), kTypeFloat, 0) ||
-      !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_y"), kTypeFloat, 0) ||
-      !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_scale"), kTypeFloat, 0x3F800000) ||
+      !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_x"), kTypeFloat, std::bit_cast<uint32_t>(float(lyrics_x))) ||
+      !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_y"), kTypeFloat, std::bit_cast<uint32_t>(float(lyrics_y))) ||
+      !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_scale"), kTypeFloat, std::bit_cast<uint32_t>(float(lyrics_scale))) ||
+      !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_on"), kTypeInteger, ghwor::GetSettings().show_lyrics.Get() ? 1 : 0) ||
       !SetGlobal(base, arena, QbKey("ghwor_lyrics_highway_id"), kTypeName, QbKey("none"))) {
     REXLOG_WARN("[ingame menu] ghwor_menu_hide not made: the pause stays shown under the panel");
   }

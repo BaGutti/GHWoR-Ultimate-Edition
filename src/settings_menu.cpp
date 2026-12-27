@@ -18,6 +18,7 @@
 #include "custom_settings.h"
 #include "guest_qb.h"
 #include "ingame_menu.h"
+#include "lyrics.h"
 #include "player_choices.h"
 #include "players.h"
 #include "settings.h"
@@ -399,9 +400,13 @@ Section GameplaySection(const Builder& b, const Texts& t) {
   section.rows.push_back(Group(t.notes));
   section.rows.push_back(b.Option("ghwor_sustain_leniency_ms", When::kNow));
   section.rows.push_back(Group(t.lyrics));
-  section.rows.push_back(b.Option("ghwor_show_lyrics", When::kRestart));
-  section.rows.push_back(b.Option("ghwor_lyrics_size", ingame_menu::SongPaused() ? When::kNow : When::kNextSong,
-                                  [] { ingame_menu::ApplyHighway(Highway::kLyrics); }));
+  for (const char* key : {"ghwor_show_lyrics", "ghwor_lyrics_size"}) {
+    section.rows.push_back(b.Option(key, ingame_menu::SongPaused() ? When::kNow : When::kNextSong,
+                                    [] { ingame_menu::ApplyHighway(Highway::kLyrics); }));
+  }
+  for (const char* key : {"ghwor_lyrics_font", "ghwor_lyrics_color", "ghwor_lyrics_outline"}) {
+    section.rows.push_back(b.Option(key, When::kNow, [] { lyrics::LookChanged(); }));
+  }
   section.rows.push_back(Group("HUD"));  // so in every language
   section.rows.push_back(b.Option("ghwor_song_time", When::kNow,
                                   [] { SetInt("ghwor_song_time", GetSettings().song_time.Get() ? 1 : 0); }));

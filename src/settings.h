@@ -157,6 +157,16 @@ class Settings final : public rex::SettingOwner {
               "three players (the game's own lyrics-only highway, never switched on in its release)");
   REX_SETTING(i32, lyrics_size, 100,
               "The lyrics' size on screen (ghwor_show_lyrics) in percent of the game's own: 50, 75, 100 or 125");
+  REX_SETTING(std::string, lyrics_font, "original",
+              "The font of a singer's lyrics and of those on screen (ghwor_show_lyrics), one of the game's own: "
+              "\"original\", \"clean\" (fontgrid_text_a1), \"slanted\" (fontgrid_text_a3) or \"titles\" "
+              "(fontgrid_title_a1)");
+  REX_SETTING(std::string, lyrics_color, "original",
+              "The color the lyrics fill in with as they are sung, a singer's and those on screen: \"original\" (the "
+              "game's blue), \"light_blue\", \"green\", \"yellow\", \"orange\", \"red\", \"pink\" or \"purple\"");
+  REX_SETTING(std::string, lyrics_outline, "original",
+              "What sets the lyrics apart from the venue: \"original\" (the game's thin shadow), \"border\" (a black "
+              "border around the letters) or \"background\" (a dark box behind each line)");
   REX_SETTING(bool, song_time, false,
               "The minutes and seconds of the song played so far, in a panel over its progress bar");
   // src/gem_colors.cpp

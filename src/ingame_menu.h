@@ -25,7 +25,7 @@ void Register(rex::ui::IUISystem& ui, const std::filesystem::path& options_path)
 void SetPauseHidden(bool hidden);
 
 // Asks the watcher for an action on the game's thread at its next frame: 1 the highways made again
-// (ghwor_menu_remake_highways), 2 the lyrics' size.
+// (ghwor_menu_remake_highways), 2 the lyrics on screen shown or not, and their size.
 void RequestAction(int action);
 
 // Values written into the launcher's options file (each key's line in place, a TOML value as text: "\"on\""), as the

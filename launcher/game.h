@@ -279,6 +279,12 @@ inline constexpr const char* kSustainLeniencies[] = {
 // Customize > Gameplay, under Lyrics on screen: their size, percent of the game's own (src/lyrics.cpp); named
 // (game.cpp's choice_values).
 inline constexpr const char* kLyricsSizes[] = {"50", "75", "100", "125"};
+// Customize > Gameplay: the lyrics' font, one of the game's own (src/lyrics.cpp).
+inline constexpr const char* kLyricsFonts[] = {"original", "clean", "slanted", "titles"};
+// The color they fill in with, and a border or a background behind them (src/lyrics_look.cpp).
+inline constexpr const char* kLyricsColors[] = {"original", "light_blue", "green", "yellow",
+                                                "orange",   "red",        "pink",  "purple"};
+inline constexpr const char* kLyricsOutlines[] = {"original", "border", "background"};
 // Effects (src/screen_fx.cpp, local_docs/105): the depth of field's strength, the blurred copy's share at most (100 %
 // the console's; Rock Band 2's steps), and the motion blur's length, both of its multipliers (100 % the game's; above
 // 60 FPS its streaks are shorter than the console's, hence up to 200 %). GXNova (Gustavo, 2026-12-11): 0 % is the
@@ -302,7 +308,7 @@ inline constexpr const char* kHitWindowMins[] = {"20", "25", "30", "35", "40", "
 inline constexpr const char* kStrumLeniencies[] = {"0",  "10", "20", "25", "30", "34", "40", "50",
                                                    "60", "66", "70", "80", "84", "90", "100"};
 inline constexpr const char* kOffOn[] = {"false", "true"};
-inline constexpr std::array<Choice, 19> kChoices{{
+inline constexpr std::array<Choice, 22> kChoices{{
     {"ghwor_highway_scale", kHighwayScales, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_width", kHighwayWidths, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_length", kHighwayLengths, "100", ToggleGroup::kModsHighway, " %"},
@@ -310,6 +316,9 @@ inline constexpr std::array<Choice, 19> kChoices{{
     {"ghwor_highway_opacity", kHighwayOpacities, "100", ToggleGroup::kModsHighwayLook, " %"},
     {"ghwor_miss_volume", kMissVolumes, "0", ToggleGroup::kModsSound, " %", false, "ghwor_miss_lower"},
     {"ghwor_lyrics_size", kLyricsSizes, "100", ToggleGroup::kModsGameplay, " %", false, "ghwor_show_lyrics"},
+    {"ghwor_lyrics_font", kLyricsFonts, "original", ToggleGroup::kModsGameplay, "", true},
+    {"ghwor_lyrics_color", kLyricsColors, "original", ToggleGroup::kModsGameplay, "", true},
+    {"ghwor_lyrics_outline", kLyricsOutlines, "original", ToggleGroup::kModsGameplay, "", true},
     {"ghwor_sustain_leniency_ms", kSustainLeniencies, "0", ToggleGroup::kModsGameplay, " ms"},
     {"ghwor_fx_depth_of_field_strength", kDofStrengths, "100", ToggleGroup::kScreenEffects, " %", false, nullptr,
      "ghwor_fx_depth_of_field"},
@@ -651,7 +660,7 @@ struct GameTexts {
   // or missing: the value and the row's suffix).
   std::array<const char*, kChoices.size() * 2> choices{};
   std::array<const char*, kChoices.size()> choice_help{};
-  std::array<std::array<const char*, 6>, kChoices.size()> choice_values{};
+  std::array<std::array<const char*, 8>, kChoices.size()> choice_values{};
   // The first run's last screen (the game installed), in the game's spirit; null: the launcher's own.
   const char* done_title = nullptr;
   const char* done_text = nullptr;

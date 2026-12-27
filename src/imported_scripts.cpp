@@ -1860,13 +1860,13 @@ void PatchOptionsDestroy(Text& t) {
 }
 
 // --- backup_vocals_create_highway: the lyrics on screen (src/lyrics.cpp) ----------------------------------------------
-// Their size chosen: the display scaled and placed again, before anything is put in it.
+// Their size chosen (src/lyrics.cpp's SizeProps, written by the C++ into our globals): the display scaled and placed
+// again, before anything is put in it.
 //
 // start_gem_scroller makes the display before the band's intro, and it shows the first phrase at once: the phrase sat
 // on screen through the intro (Gustavo, 2026-12-21). Made before the music starts, it is made hidden;
 // begin_song_after_intro brings it in when the music starts (PatchMusicStart).
 void PatchLyricsSize(Text& t) {
-  const std::string line = ghwor::lyrics::SizeLine();
   constexpr std::string_view kAlias =
       "<backup_vocals_highway_id> : Desc_ResolveAlias name = alias_note_scale param = lyrics_container";
   const size_t at = Need(t.Find(kAlias), kAlias);
@@ -1874,9 +1874,10 @@ void PatchLyricsSize(Text& t) {
                "if ( $ghwor_music_started = 0 )\n"
                "    <backup_vocals_highway_id> : SE_SetProps alpha = 0\n"
                "endif");
-  // Its id kept for the in-game menu (ghwor_menu_pause_watch's action 2: the size changed in a song).
+  // Its id kept for the in-game menu (ghwor_menu_pause_watch's action 2: shown, hidden or another size in a song).
   t.Insert(at, "Change ghwor_lyrics_highway_id = <backup_vocals_highway_id>");
-  if (!line.empty()) t.Insert(at, line);
+  t.Insert(at, "<lyrics_pos> = ( ( (1.0,0.0) * $ghwor_menu_lyrics_x ) + ( (0.0,1.0) * $ghwor_menu_lyrics_y ) )\n"
+               "<backup_vocals_highway_id> : SE_SetProps pos = <lyrics_pos> scale = ( $ghwor_menu_lyrics_scale )");
 }
 
 // begin_song_after_intro: the music has started (SongAudioPlay); the lyrics' display fades in over a second.
@@ -4287,7 +4288,7 @@ begin
         endif
     endif
     // An action the panel asks for (src/ingame_menu.cpp): 1 the highways reshaped with the values changed, 2
-    // the lyrics' size, 3 the highways' color only.
+    // the lyrics on screen shown or not, and their size, 3 the highways' color only.
     if NOT ( $ghwor_menu_action = 0 )
         <action> = ( $ghwor_menu_action )
         Change ghwor_menu_action = 0
@@ -4311,16 +4312,36 @@ begin
             repeat 4
         endif
         if ( <action> = 2 )
-            // The lyrics' size (src/lyrics.cpp's SizeProps, written by the C++).
+            // The lyrics' size (src/lyrics.cpp's SizeProps, written by the C++) and whether they show.
             <lyrics_id> = ( $ghwor_lyrics_highway_id )
             if ScreenElementExists id = <lyrics_id>
                 <lyrics_pos> = ( ( (1.0,0.0) * $ghwor_menu_lyrics_x ) + ( (0.0,1.0) * $ghwor_menu_lyrics_y ) )
                 <lyrics_id> : SE_SetProps pos = <lyrics_pos> scale = ( $ghwor_menu_lyrics_scale )
+                if ( $ghwor_menu_lyrics_on = 1 )
+                    <lyrics_id> : SE_SetProps alpha = 1
+                else
+                    <lyrics_id> : SE_SetProps alpha = 0
+                endif
+            elseif ( $ghwor_menu_lyrics_on = 1 )
+                ghwor_lyrics_make
             endif
         endif
     endif
     wait struct{1,frame}
 repeat
+endscript
+
+// The lyrics on screen for a song that began without them (src/lyrics.cpp): start_gem_scroller's own lines. The C++
+// leaves them out where the song cannot have them (GHWoRLyricsAddHook), and the song's end takes them down as ever
+// (g_backup_vocals_enabled).
+script ghwor_lyrics_make
+GetNumPlayersInGame out = lyrics_players
+if ( <lyrics_players> <= 3 )
+    Change g_backup_vocals_enabled = 1
+    GetFirstPlayer out = lyrics_player
+    GetPlayerInfo <lyrics_player> server_id
+    AddBackupVocalsHighway id = <server_id>
+endif
 endscript
 
 // Every player's highway reshaped in place from the globals as they are now (highway_guitar1, the projection, the
