@@ -30,6 +30,14 @@ most, ~5 us a draw) of the 6.25 ms a frame at 160 FPS: 11 of 31 ten-second stret
 (3.5 and 1.9 ms). The limit is the processor's thread that draws, not the graphics card: at 120 FPS a frame has 8.33 ms,
 more than the heaviest stretch took (not measured at 120). The launcher's help and the players' README say so.
 
+**What needs it:** NativeXRenderer's ray tracing (the ambient occlusion's rays, the reflections, the bounced light, the
+ray-traced shadows), its dust and its smoke run only with the option on. With the split, the view ends in the band's
+frame, which has not the draws of the stage's, so the renderer leaves them out (`g_pair_continues` in its
+`src/renderer.cpp`) and the ambient occlusion comes from the depth alone. The settings stay on and nothing else says so;
+the log does: `ray tracing (D-next-12): 0 views`. A comparison of frame rates with and without the option compares the
+effects too: two sessions on an RX 9070 XT at 1920x1080 took about 6.7 ms of graphics card a frame with it and 2.3 to
+3.1 without, in different shots.
+
 **Off:** the launcher's switch, or `ghwor_scene_every_frame = false` in `ghwor.toml` (the default).
 
 ## The band moved in steps

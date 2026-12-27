@@ -13,7 +13,8 @@ choice does.
 - **V-Sync:** on by default, no tearing. Leave it on with a G-Sync or FreeSync monitor too. Pick a frame rate your
   monitor shows evenly (80 on a 160 Hz monitor, not 90).
 - **Venue at the full frame rate:** the game draws the stage at half your frame rate, as on the console. This draws it
-  every frame: smoother, but about twice the work for the stage.
+  every frame: smoother, but about twice the work for the stage. The ray tracing, the dust and the smoke only work with
+  it on.
 
 ## 🎨 Graphics (**Settings → Graphics**)
 
