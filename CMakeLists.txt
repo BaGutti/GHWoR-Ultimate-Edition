@@ -60,6 +60,8 @@ set(GHWOR_HOST_SOURCES
     src/intro.cpp
     src/keyboard.cpp
     src/lighting_job.cpp
+    src/big_files.cpp
+    src/long_charts.cpp
     src/lyrics.cpp
     src/ingame_menu.cpp
     src/matchmaking.cpp

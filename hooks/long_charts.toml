@@ -1,0 +1,28 @@
+# Parts of more than 8,192 notes (src/long_charts.cpp, docs/technical/long-custom-songs.md). sub_82189F08 fills a note
+# track's three arrays of 8,192 floats as a song loads (r21 = the note track, r16 = the note), sub_82189AD8's reader
+# takes the first of them back while the part is played (r31 = the note track, r4 = (the note + 49) * 4).
+[[midasm_hook]]
+address = 0x8218AA0C   # stfsx f31,r11,r21 (a note's length, at +0xC4)
+name = "GHWoRLongChartLengthHook"
+registers = ["r16", "r21", "f31"]
+jump_address_on_true = 0x8218AA10
+[[midasm_hook]]
+address = 0x8218AA44   # subf r10,r11,r16 (the same length over the notes before it, r16 down to r11 + 1)
+name = "GHWoRLongChartBackfillHook"
+registers = ["r11", "r16", "r21", "f31"]
+jump_address_on_true = 0x8218AA68
+[[midasm_hook]]
+address = 0x8218AA64   # stfsx f25,r10,r21 (a note without one, at +0xC4)
+name = "GHWoRLongChartNoLengthHook"
+registers = ["r16", "r21", "f25"]
+jump_address_on_true = 0x8218AA68
+[[midasm_hook]]
+address = 0x8218AA7C   # stfsx f27,r9,r21; stfsx f26,r8,r21 (at +0x100C4 and +0x80C4: nothing reads these two)
+name = "GHWoRLongChartTimesHook"
+registers = ["r16"]
+jump_address_on_true = 0x8218AA84
+[[midasm_hook]]
+address = 0x82189B30   # lfsx f27,r4,r31 (a note's length, from +0xC4)
+name = "GHWoRLongChartReadHook"
+registers = ["r4", "r31", "f27"]
+jump_address_on_true = 0x82189B34

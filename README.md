@@ -309,7 +309,8 @@ More Xbox 360 classics running natively: [ElGus Recomps](https://github.com/ElGu
   much for everything you shared! 🔍
 - 🔥 **shreddingvegeta:** thank you for your contributions! You taught me to think even harder and squeeze every last
   drop out of the game. And thank you for your help with Eddie Van Halen's drill in (Oh) Pretty Woman: your fix showed
-  the way to have it in the guitarist's hand at the right moments. Infinite thanks! 🤘
+  the way to have it in the guitarist's hand at the right moments. And thank you for the whole albums, which now play to
+  their last note without closing the game. Infinite thanks! 🤘
 - 💛 **LaCuevaDelZen:** thank you for your support, for testing the game and for encouraging me to keep going. Without
   your words and your community, this recompilation would not exist. A huge hug! 🫂
 - 🎶 **Jazzverso:** thank you for testing the game for hours and hours! Your huge library of custom songs uncovered
