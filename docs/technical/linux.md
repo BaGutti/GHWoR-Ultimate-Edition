@@ -38,11 +38,20 @@ cd out/build/linux-amd64-release
 - `gh_import` imports the other Guitar Hero games and makes the DLC folder's index from the command line, with the
   launcher's importers: `./gh_import` alone lists its options.
 
+## FSR 4
+
+Optional. The launcher's Graphics > Upscaling offers AMD FSR 4, as antialiasing at the screen's resolution (Native) or
+to draw the 3D scene smaller, where `amd_fidelityfx_upscaler_vk.so` is beside `GHWoRRecomp`. It comes from
+[fsr4up-vk](https://github.com/auz466/fsr4up-vk), an independent project, not AMD's: build it as its README says
+(`tools/build/linux.sh`) and name it to the first command, which copies it beside the game:
+`-DNATIVE_X_RENDERER_FSR4_LIBRARY=/path/to/amd_fidelityfx_upscaler_vk.so`. Without it, or on a graphics card that cannot
+run it, SMAA. Tried on a Radeon RX 9070 XT only (NativeXRenderer's D-next-29).
+
 ## What differs from Windows
 
 | | |
 |---|---|
-| Upscalers | No DLSS nor FSR 3.1: their libraries are Windows'. SMAA and the render scale were used; FSR 1 and CAS not tried |
+| Upscalers | No DLSS, FSR 3.1 nor frame generation: their libraries are Windows'. FSR 4 with a library of its own ([below](#fsr-4)). SMAA and the render scale were used; FSR 1 and CAS not tried |
 | Renderer | Vulkan only; the Xenos path too (`--native_x_renderer=false`) |
 | The launcher's updates | Not offered |
 | The drum charts' AI | Not there: the songs get the charts made without it |
