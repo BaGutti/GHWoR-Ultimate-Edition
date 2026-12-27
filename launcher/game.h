@@ -207,7 +207,8 @@ inline constexpr std::array<Language, 5> kLanguages{{
 // - Game > Starting the game: GH Metallica's boot videos shortened (the logos ended once the game has loaded, the intro
 //   movie not played; src/intro.cpp, docs/technical/fixes-from-gh-metallica.md).
 // - Settings > General: the players join at the bottom of the main menu, on by default; off as on the console
-//   (src/player_slots.cpp, docs/technical/player-slots.md).
+//   (src/player_slots.cpp, docs/technical/player-slots.md). And the song playing on the Discord profile, on by
+//   default too (src/discord.cpp, docs/technical/discord.md).
 // - Mods > Sound: Guitar Hero World Tour's Star Power sound, the player's instrument through World Tour's echo, reverb
 //   and high pass while their Star Power is on (src/star_power_reverb.cpp, docs/technical/star-power-reverb.md).
 // - Mods > Tools: the game's debug menu (src/debug_menu.cpp), before the launcher's Debug keys.
@@ -229,7 +230,7 @@ inline constexpr std::array<Language, 5> kLanguages{{
 //   strength rows below, at 0 % off (src/screen_fx.cpp, local_docs/105).
 // - Customize > Gameplay: the song's time over its progress bar, off as on the console (src/imported_scripts.cpp,
 //   docs/technical/song-time.md).
-inline constexpr std::array<Toggle, 23> kToggles{{
+inline constexpr std::array<Toggle, 24> kToggles{{
     {"ghwor_fx_bloom", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_color", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_grain", true, ToggleGroup::kScreenEffects, "ghwor_fx_color"},
@@ -239,6 +240,7 @@ inline constexpr std::array<Toggle, 23> kToggles{{
     {"native_x_renderer_upscale_late", false, ToggleGroup::kUpscaling, nullptr, ToggleShown::kDlssUpscales},
     {"ghwor_skip_intro", false, ToggleGroup::kStart},
     {"ghwor_player_slots", true, ToggleGroup::kGame},
+    {"ghwor_discord", true, ToggleGroup::kGame},
     {"ghwor_debug_menu", false, ToggleGroup::kModsTools},
     {"ghwor_whammy_sound", true, ToggleGroup::kModsSound},
     {"ghwor_star_power_reverb", false, ToggleGroup::kModsSound},

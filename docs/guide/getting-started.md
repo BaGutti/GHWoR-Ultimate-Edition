@@ -48,6 +48,11 @@ row under it opens its folder). In OBS, add a **Text** source with "Read from fi
 It is empty between songs. The **Text** row sets what it says, with placeholders (`%s` song, `%a` artist,
 `%c` charter, `%n` new line, and more), plus `%i` for the path of the song's cover.
 
+## 💬 Discord
+
+Your Discord profile shows the song you are playing, with its artist and its time. Discord has to be open on the same PC,
+with **Activity Privacy** sharing on in its settings. To show nothing, turn off **Settings → General → Discord**.
+
 ## 🔄 Updates
 
 The launcher checks for new versions and offers to install them (**Settings → Updates**). You can also get the betas

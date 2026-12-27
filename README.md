@@ -204,6 +204,7 @@ the game's own songs have it:
 - 🏆 **All 50 achievements**, 👤 **profiles** shared by all the ElGus Recomps launchers, and 💾 **automatic backups**
   of your saves.
 - 🎥 **Streamer mode:** the song you are playing in a text file for OBS.
+- 💬 **Discord:** the song you are playing on your profile. It has its switch in the launcher.
 - 📦 **Mod packs** from the community, with new textures or files, each with its own switch.
 - 🌍 **Five languages:** English, French, German, Italian and Spanish, in the game and the launcher.
 - 🔄 **Automatic updates.**

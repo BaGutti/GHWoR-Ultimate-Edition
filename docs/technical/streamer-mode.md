@@ -27,7 +27,8 @@ playlist, `%c` the charter, `%n` a new line, `%i` the path of the song's cover p
 
 `src/streamer.cpp`, called from the song player's hooks of `src/song_sync.cpp`: SAP_Play (the music starts:
 Quickplay+, each song of a setlist, Party Play, practice, online) writes, SAP_Stop / SAP_Unload / SAP_DeInit empty it.
-The song is the first player's own (`current_song_name`): WoR leaves `$current_song` at `none`, which is why the
+The song is the first player's own (`current_song_name`, read by `SongPlaying` of `src/song_texts.cpp`, which
+[Discord](discord.md) shares): WoR leaves `$current_song` at `none`, which is why the
 first build wrote nothing. The calibration screen's song is left out. The file is written on a thread of its own,
 through a temporary file renamed over it (tried again for half a second while OBS has it open).
 

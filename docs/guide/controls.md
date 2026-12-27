@@ -10,7 +10,10 @@ Everything is set up in the launcher's **Controls** tab. Each device you connect
   Microsoft GameInput, which the launcher offers to install if your PC lacks it.
 - Some third-party guitars have a whammy bar that reads pressed at rest, or a tilt that does nothing: both can be
   assigned on the guitar's page.
-- Being tested: Wii guitars through a Raphnet adapter, and PlayStation 4 and 5 Rock Band guitars.
+- **The touch slider** of the Xbox 360 World Tour guitar plays the tap notes. Its switch is in the options of a song's
+  pause.
+- Being tested: the touch slider of the Guitar Hero 5 guitar, Wii guitars through a Raphnet adapter, and PlayStation 4
+  and 5 Rock Band guitars.
 
 ## 🥁 Drums
 

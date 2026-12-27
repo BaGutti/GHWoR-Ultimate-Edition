@@ -300,6 +300,9 @@ class Settings final : public rex::SettingOwner {
   REX_SETTING(std::string, streamer_format, "%s%n%a%n%c",
               "Streamer mode's text: %s the song, %a the artist, %b the album, "
               "%y the year, %g the genre, %p the playlist, %c the charter, %i the cover picture's path, %n a new line");
+  REX_SETTING(bool, discord, true,
+              "Discord Rich Presence: the song playing (title, artist and time) on the player's Discord profile, through "
+              "Discord's program on this PC. false = nothing is sent or opened");
   REX_SETTING(bool, broken_songs, true,
               "A song that does not load is written to <user data>\\broken_songs.txt (its name, where it is from and "
               "what happened), named in the game's message, and left out of the random picks, Party Play's among them; "
