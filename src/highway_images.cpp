@@ -2,7 +2,8 @@
 // each darkened toward black as the player asks (the launcher's Mods > Highway gallery; docs/technical/mods.md,
 // local_docs/52). NativeXRenderer draws the image instead of the highway's texture, Highway_Guitar_01
 // (38E266C86DB5FC0C, its D176 hash), through its D177 ReplaceTexture: decoded on a worker thread, so the next random
-// one is preloaded while a song plays and shown at the next song's start. A song's start is GeneratePosTable
+// one is preloaded while a song plays and shown at the next song's start. Dark, a black highway, is a picture of our own
+// (BlackPicture), written in the cache. A song's start is GeneratePosTable
 // (sub_82182EA8), which generate_pos_table calls once per player as setup_highway makes the highways (and once at the
 // boot): the first call after 3 s without one is a new song. Nothing without NativeXRenderer (the Xenos path draws the
 // game's own); the folder of images named by hash (D176) stays for any texture, and this choice wins over it.
@@ -39,6 +40,7 @@
 #include <cstring>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <mutex>
 #include <random>
 #include <string>
@@ -48,7 +50,8 @@
 namespace {
 
 constexpr uint64_t kHighwayTexture = 0x38E266C86DB5FC0C;  // Highway_Guitar_01, NativeXRenderer's D176 hash
-constexpr const char* kRandom = "<random>";
+using ghwor::player_choices::kDark;
+using ghwor::player_choices::kRandom;
 
 std::vector<std::string> Split(const std::string& s, char separator) {
   std::vector<std::string> out;
@@ -108,7 +111,31 @@ State& TheState() {
   return state;
 }
 
+// Dark's: 4x4 black texels, a BMP in the cache.
+std::filesystem::path BlackPicture() {
+  const std::filesystem::path file =
+      ghwor::SettingValue<std::filesystem::path>("app.cache_root", {}) / "highway" / "black.bmp";
+  // The headers (54 bytes: the size, where the texels start, 40 of the second header, 4x4, one plane, 24 bits), then
+  // four rows of 12 bytes at 0.
+  std::array<uint8_t, 54 + 4 * 12> bmp{};
+  bmp[0] = 'B', bmp[1] = 'M', bmp[2] = uint8_t(bmp.size()), bmp[10] = 54, bmp[14] = 40;
+  bmp[18] = 4, bmp[22] = 4, bmp[26] = 1, bmp[28] = 24;
+  std::error_code error;
+  if (std::filesystem::file_size(file, error) != bmp.size() || error) {
+    std::filesystem::create_directories(file.parent_path(), error);
+    std::ofstream out(file, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(bmp.data()), std::streamsize(bmp.size()));
+    if (!out.flush()) REXLOG_WARN("[mods] the dark highway's picture not written: {}", file.string());
+  }
+  return file;
+}
+
+std::filesystem::path FileOf(const State& state, const std::string& name) {
+  return name == kDark ? BlackPicture() : state.folder / std::filesystem::u8path(name);
+}
+
 float BrightnessOf(const State& state, const std::string& name) {
+  if (name == kDark) return 1.0f;
   for (const auto& [file, value] : state.dims) {
     if (Lower(file) == Lower(name)) return Brightness(value);
   }
@@ -129,7 +156,7 @@ std::string PickLocked(State& state, const std::string& not_this) {
 void ShowLocked(State& state, const std::string& name) {
   state.current = name;
   const float brightness = BrightnessOf(state, name);
-  native_x_renderer::ReplaceTexture(kHighwayTexture, state.folder / std::filesystem::u8path(name), brightness);
+  native_x_renderer::ReplaceTexture(kHighwayTexture, FileOf(state, name), brightness);
   REXLOG_INFO("[mods] the highway's picture: {} ({})", name,
               brightness < 0 ? std::string("darkened automatically")
               : brightness < 1.0f ? std::format("darkened to {:.0f} %", brightness * 100.0f)
@@ -190,7 +217,13 @@ void Configure() {
   std::lock_guard lock(state.mutex);
   const std::string image = ghwor::GetSettings().highway_image.Get();
   // Read for the players' own pictures too (the launcher's none).
-  if (!ReadFolderLocked(state) || image.empty()) return;
+  const bool folder = ReadFolderLocked(state);
+  if (image == kDark) {
+    state.active = true;
+    ShowLocked(state, image);
+    return;
+  }
+  if (!folder || image.empty()) return;
   if (image != kRandom) {
     const bool there = std::any_of(state.all.begin(), state.all.end(),
                                    [&](const std::string& n) { return Lower(n) == Lower(image); });
@@ -247,11 +280,11 @@ std::vector<std::string> FolderPictures() {
 }
 
 std::string PicturePath(const std::string& file) {
-  if (file.empty() || file.front() == '<') return {};
+  if (file.empty() || (file.front() == '<' && file != kDark)) return {};
   State& state = TheState();
   std::lock_guard lock(state.mutex);
-  if (state.folder.empty()) return {};
-  const std::u8string path = (state.folder / std::filesystem::u8path(file)).generic_u8string();
+  if (state.folder.empty() && file != kDark) return {};
+  const std::u8string path = FileOf(state, file).generic_u8string();
   return std::string(reinterpret_cast<const char*>(path.data()), path.size());
 }
 
@@ -271,6 +304,8 @@ void ShowPlayerLocked(State& state, uint32_t player) {
     }
     highway.random_at = now;
     file = highway.random;
+  } else if (choice == player_choices::kDark) {
+    file = choice;
   } else if (choice != player_choices::kOriginal) {
     const bool there = !choice.empty() && std::any_of(state.all.begin(), state.all.end(), [&](const std::string& n) {
       return Lower(n) == Lower(choice);
@@ -284,8 +319,7 @@ void ShowPlayerLocked(State& state, uint32_t player) {
   if (file.empty()) {
     native_x_renderer::ReplaceTexture(highway.hash, {}, 1.0f);
   } else {
-    native_x_renderer::ReplaceTexture(highway.hash, state.folder / std::filesystem::u8path(file),
-                                      BrightnessOf(state, file));
+    native_x_renderer::ReplaceTexture(highway.hash, FileOf(state, file), BrightnessOf(state, file));
   }
 }
 

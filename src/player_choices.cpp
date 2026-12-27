@@ -61,6 +61,7 @@ struct Texts {
   const char* picture;
   const char* original;
   const char* random;
+  const char* dark;
   const char* as_launcher;  // before the launcher's value in parentheses
   const char* note_colors;
   std::array<const char*, 12> color_sets;  // gem_color_profile.h's kPresets, in their order
@@ -69,26 +70,26 @@ struct Texts {
 // The game's languages (XLanguage), the presets' names as the launcher's (launcher/game.cpp).
 const Texts& TextsFor(uint32_t language) {
   static const Texts kEnglish = {"Player", "Guest", "Hit window", {"Default (WoR)", "Casual", "Precise", "Custom"},
-                                 "Highway picture", "Original", "Random", "As in the launcher", "Note colors",
+                                 "Highway picture", "Original", "Random", "Dark", "As in the launcher", "Note colors",
                                  {"Pink", "Pastel", "Dark", "Outline", "Black", "Stealth", "Solid gold", "Platinum",
                                   "Diabolic", "Toxic waste", "Old glory", "Eggs and bacon"}};
   static const Texts kGerman = {"Spieler", "Gast", "Trefferfenster", {"Standard (WoR)", "Locker", "Präzise", "Eigene"},
-                                "Highway-Bild", "Original", "Zufällig", "Wie im Launcher", "Notenfarben",
+                                "Highway-Bild", "Original", "Zufällig", "Dunkel", "Wie im Launcher", "Notenfarben",
                                 {"Rosa", "Pastell", "Dunkel", "Umriss", "Schwarz", "Stealth", "Massivgold", "Platin",
                                  "Diabolisch", "Giftmüll", "Old Glory", "Eier und Speck"}};
   static const Texts kFrench = {"Joueur", "Invité", "Fenêtre de frappe",
                                 {"Par défaut (WoR)", "Décontracté", "Précis", "Personnalisé"},
-                                "Image du highway", "Originale", "Aléatoire", "Comme dans le launcher", "Couleurs des notes",
+                                "Image du highway", "Originale", "Aléatoire", "Sombre", "Comme dans le launcher", "Couleurs des notes",
                                 {"Rose", "Pastel", "Sombre", "Contour", "Noir", "Furtif", "Or massif", "Platine",
                                  "Diabolique", "Déchets toxiques", "Old Glory", "Œufs au bacon"}};
   static const Texts kSpanish = {"Jugador", "Invitado", "Ventana de golpeo",
                                  {"Predeterminado (WoR)", "Casual", "Preciso", "Personalizado"},
-                                 "Fondo del highway", "Original", "Aleatorio", "Como en el launcher", "Colores de las notas",
+                                 "Fondo del highway", "Original", "Aleatorio", "Oscuro", "Como en el launcher", "Colores de las notas",
                                  {"Rosa", "Pastel", "Oscuro", "Contorno", "Negro", "Sigilo", "Oro macizo", "Platino",
                                   "Diabólico", "Desecho tóxico", "Old Glory", "Huevos con tocino"}};
   static const Texts kItalian = {"Giocatore", "Ospite", "Finestra di colpo",
                                  {"Predefinito (WoR)", "Casual", "Preciso", "Personalizzato"},
-                                 "Sfondo dell'highway", "Originale", "Casuale", "Come nel launcher", "Colori delle note",
+                                 "Sfondo dell'highway", "Originale", "Casuale", "Scuro", "Come nel launcher", "Colori delle note",
                                  {"Rosa", "Pastello", "Scuro", "Contorno", "Nero", "Furtivo", "Oro massiccio",
                                   "Platino", "Diabolico", "Rifiuti tossici", "Old Glory", "Uova e pancetta"}};
   switch (language) {
@@ -350,16 +351,17 @@ Row HitWindowRow(uint32_t user, const Texts& t) {
 Row PictureRow(uint32_t user, uint32_t language) {
   const Texts& t = TextsFor(language);
   const std::string launcher = GetSettings().highway_image.Get();
-  // The launcher's (not for a player alone), the game's own, a random one, then the folder's.
-  std::vector<std::string> values = {kOriginal, kRandom};
+  // The launcher's (not for a player alone), the game's own, a random one, the black one, then the folder's.
+  std::vector<std::string> values = {kOriginal, kRandom, kDark};
   Row row;
   row.kind = Row::Kind::kChoice;
   row.label = t.picture;
-  row.values = {t.original, t.random};
+  row.values = {t.original, t.random, t.dark};
   if (!g_alone) {
     values.insert(values.begin(), std::string());
     row.values.insert(row.values.begin(), AsLauncher(t, launcher.empty()     ? std::string(t.original)
                                                         : launcher == kRandom ? std::string(t.random)
+                                                        : launcher == kDark   ? std::string(t.dark)
                                                                               : WithoutExtension(launcher)));
   }
   for (const std::string& file : highway::FolderPictures()) {
@@ -486,7 +488,7 @@ std::vector<Row> Rows(uint32_t user, uint32_t language) {
   rows.push_back(HitWindowRow(user, t));
   if (player_gem_colors::Ready()) rows.push_back(NoteColorsRow(user, language));
   // NativeXRenderer draws the pictures (nothing on the Xenos path).
-  if (native_x_renderer::Renders() && !highway::FolderPictures().empty()) rows.push_back(PictureRow(user, language));
+  if (native_x_renderer::Renders()) rows.push_back(PictureRow(user, language));
   return rows;
 }
 

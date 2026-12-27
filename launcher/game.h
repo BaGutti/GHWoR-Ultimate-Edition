@@ -227,7 +227,9 @@ inline constexpr std::array<Language, 5> kLanguages{{
 //   game's career (src/imported_venues.cpp, local_docs/95); off, their stage as after the encore from the start.
 // - Effects: the depth of field and the motion blur have no switch since GXNova (Gustavo, 2026-12-11): their
 //   strength rows below, at 0 % off (src/screen_fx.cpp, local_docs/105).
-inline constexpr std::array<Toggle, 22> kToggles{{
+// - Customize > Gameplay: the song's time over its progress bar, off as on the console (src/imported_scripts.cpp,
+//   docs/technical/song-time.md).
+inline constexpr std::array<Toggle, 23> kToggles{{
     {"ghwor_fx_bloom", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_color", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_grain", true, ToggleGroup::kScreenEffects, "ghwor_fx_color"},
@@ -249,15 +251,16 @@ inline constexpr std::array<Toggle, 22> kToggles{{
     {"ghwor_fx_open_note", true, ToggleGroup::kModsNoteEffects},
     {"ghwor_imported_encore_intro", true, ToggleGroup::kImportedVenues},
     {"ghwor_show_lyrics", false, ToggleGroup::kModsGameplay},
+    {"ghwor_song_time", false, ToggleGroup::kModsGameplay},
     {"ghwor_hit_window_band", false, ToggleGroup::kModsTiming},
 }};
 
 // Rows of the game's own with several values (game_types.h's Choice, launcher 3.29): Mods > Highway, the note
 // highway's size (40-120 % by 5, Gustavo's steps), its width at the same height (50-120 % by 5), its length in time (the console's highway continued
 // in its own perspective, the notes seen earlier at the same speed: 100, 125, 150, 170 %), its perspective (25-150 % of
-// the console's compression by 25: flatter or steeper) and its look (the original, or the community's black highway),
-// each a change of the game's script data when it starts (src/mods.cpp, docs/technical/mods.md). Mods > Sound: how much of the
-// player's instrument track stays on a miss (0-100 % by 10, Gustavo's steps; 0 = muted as on the console). Their titles, hints, help and the styles'
+// the console's compression by 25: flatter or steeper) and its opacity (0-100 % by 10; its black look is the gallery's
+// Dark, kHighwayGallery.dark_entry), each a change of the game's script data when it starts (src/mods.cpp, docs/technical/mods.md). Mods > Sound: how much of the
+// player's instrument track stays on a miss (0-100 % by 10, Gustavo's steps; 0 = muted as on the console). Their titles, hints, help and the values'
 // names are game.cpp's (GameTexts::choices, choice_help, choice_values).
 inline constexpr const char* kHighwayScales[] = {"40",  "45",  "50",  "55",  "60",  "65",  "70",  "75",  "80",
                                                  "85",  "90",  "95",  "100", "105", "110", "115", "120"};
@@ -265,8 +268,7 @@ inline constexpr const char* kHighwayWidths[] = {"50", "55",  "60",  "65",  "70"
                                                  "90", "95", "100", "105", "110", "115", "120"};
 inline constexpr const char* kHighwayLengths[] = {"100", "125", "150", "170"};
 inline constexpr const char* kHighwayPerspectives[] = {"25", "50", "75", "100", "125", "150"};
-inline constexpr const char* kHighwayStyles[] = {"original", "dark"};
-inline constexpr const char* kHighwayOpacities[] = {"100", "90", "80", "70", "60", "50", "40", "30"};
+inline constexpr const char* kHighwayOpacities[] = {"100", "90", "80", "70", "60", "50", "40", "30", "20", "10", "0"};
 inline constexpr const char* kMissVolumes[] = {"0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"};
 // Launcher 3.38: Mods > Gameplay, the sustain drop leniency: 0 (off, as on the console) to 200 ms by 5
 // (Gustavo's steps; src/gameplay.cpp).
@@ -298,12 +300,11 @@ inline constexpr const char* kHitWindowMins[] = {"20", "25", "30", "35", "40", "
 inline constexpr const char* kStrumLeniencies[] = {"0",  "10", "20", "25", "30", "34", "40", "50",
                                                    "60", "66", "70", "80", "84", "90", "100"};
 inline constexpr const char* kOffOn[] = {"false", "true"};
-inline constexpr std::array<Choice, 20> kChoices{{
+inline constexpr std::array<Choice, 19> kChoices{{
     {"ghwor_highway_scale", kHighwayScales, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_width", kHighwayWidths, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_length", kHighwayLengths, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_perspective", kHighwayPerspectives, "100", ToggleGroup::kModsHighway, " %"},
-    {"ghwor_highway_style", kHighwayStyles, "original", ToggleGroup::kModsHighwayLook, "", true},
     {"ghwor_highway_opacity", kHighwayOpacities, "100", ToggleGroup::kModsHighwayLook, " %"},
     {"ghwor_miss_volume", kMissVolumes, "0", ToggleGroup::kModsSound, " %", false, "ghwor_miss_lower"},
     {"ghwor_lyrics_size", kLyricsSizes, "100", ToggleGroup::kModsGameplay, " %", false, "ghwor_show_lyrics"},
@@ -363,6 +364,7 @@ inline constexpr HighwayGallery kHighwayGallery{
     "ghwor_highway_style",      "dark",                      "ghwor_highway_keep_speed",
     "ghwor_highway_hidden",
     "ghwor_highway_width",
+    true,  // Dark is in the gallery; the style's cvar, the row until 2.3.0, is only read
 };
 inline constexpr HighwayAssets kHighwayAssets{
     L"data/compressed/ZONES/z_in_game.pak.xen",

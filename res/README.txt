@@ -87,12 +87,12 @@ https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/main/docs/guide
     song list. Choose a folder or a package, then its game, and press Move the songs.
 - Customize:
   - Highway: your own pictures on the note highway (a gallery with favorites, or a random one at each song), its
-    scale, width, length, perspective, style and opacity, the note effects, and Note colors: profiles with the
+    scale, width, length, perspective and opacity, the note effects, and Note colors: profiles with the
     color of every note, button, flame and spark. The preview draws it as the game does.
   - Hit window: how the game judges your notes. Default is Warriors of Rock's own; Casual and Precise are
     centered on the buttons; Custom lets you set each value. The window can be drawn on the highway.
-  - Gameplay: the lyrics on screen, the sustain drop leniency, the whammy bar's sound, how much of your
-    instrument stays when you miss a note, and World Tour's Star Power sound.
+  - Gameplay: the lyrics on screen, the song's time, the sustain drop leniency, the whammy bar's sound, how much of
+    your instrument stays when you miss a note, and World Tour's Star Power sound.
   - Stage: the crowd, and the game's own stages you do not want to see.
   - Packs: the community's mods, each a folder of files the game reads in place of its own (your game files are
     never changed). Add a mod's .zip or its mod.toml, or drop it on the window. When two mods replace the same

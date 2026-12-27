@@ -157,6 +157,8 @@ class Settings final : public rex::SettingOwner {
               "three players (the game's own lyrics-only highway, never switched on in its release)");
   REX_SETTING(i32, lyrics_size, 100,
               "The lyrics' size on screen (ghwor_show_lyrics) in percent of the game's own: 50, 75, 100 or 125");
+  REX_SETTING(bool, song_time, false,
+              "The minutes and seconds of the song played so far, in a panel over its progress bar");
   // src/gem_colors.cpp
   REX_SETTING(std::string, gem_colors, "",
               "The colours of the notes, the strike line's buttons and their effects: a profile of the GemColors folder "
@@ -176,7 +178,7 @@ class Settings final : public rex::SettingOwner {
               "size (stretched over the highway). Empty: none");
   REX_SETTING(std::string, highway_image, "",
               "The note highway's picture: a file of ghwor_highway_folder, \"<random>\" for a random one at "
-              "each song, or empty for the game's own");
+              "each song, \"<dark>\" for a black highway, or empty for the game's own");
   REX_SETTING(std::string, highway_image_dims, "",
               "Pictures with a darkening of their own: name:value separated by | (value as ghwor_highway_dim)");
   REX_SETTING(std::string, highway_random_from, "all",
@@ -398,7 +400,7 @@ class Settings final : public rex::SettingOwner {
               "wider at the same height, the gems, buttons, sustains, strings and strike line effects with them; 100 = "
               "as on the console");
   REX_SETTING(std::string, highway_style, "original",
-              "The note highway's look: original, or dark (the community's black highway)");
+              "Until 2.3.0, the note highway's look. \"dark\" is read as ghwor_highway_image \"<dark>\"");
   REX_SETTING(bool, miss_lower, true,
               "Your instrument's track lowered on a miss or a strum without a note, to ghwor_miss_volume; false: "
               "never lowered. true = as on the console");

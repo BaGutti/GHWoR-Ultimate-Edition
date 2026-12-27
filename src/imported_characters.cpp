@@ -2123,6 +2123,7 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   for (const qb::Script& s : scripts) need += 12 + ((uint32_t(s.body.size()) + 3) & ~3u) + 20;
   need += 6 * 20 + 16;  // ghwor_jump_source, _page, _from, _to, _depth, _stack
   need += 8 * 20;  // ghwor_menu_hide, _action, _paused, _lyrics_x, _y, _scale, ghwor_lyrics_highway_id, ghwor_music_started
+  need += 20;  // ghwor_song_time
   need += 20 + 16;  // ghwor_venue_bag, an empty struct
   need += 4 * 20 + 8 + 12 * 16 + 2048;  // the search's globals and texts (SongSearchTexts)
   need += custom_settings::GlobalsBytes();  // Custom Settings (src/custom_settings.cpp)
@@ -2157,6 +2158,10 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   // display is made hidden before it (src/imported_scripts.cpp, PatchLyricsSize). 1 until a song starts.
   if (!SetGlobal(base, arena, QbKey("ghwor_music_started"), kTypeInteger, 1)) {
     REXLOG_WARN("[lyrics] ghwor_music_started not made: the lyrics show from the song's intro");
+  }
+  // The song's time over its progress bar (our ghwor_song_time_update); src/settings_menu.cpp changes it.
+  if (!SetGlobal(base, arena, QbKey("ghwor_song_time"), kTypeInteger, ghwor::GetSettings().song_time.Get() ? 1 : 0)) {
+    REXLOG_WARN("[song time] ghwor_song_time not made: no time over the progress bar");
   }
   // The random venue's round (our ghwor_venue_draw_*, local_docs/191): the venues drawn since every one last had its
   // turn, {<LevelZones key> = 1}.

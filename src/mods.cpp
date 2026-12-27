@@ -105,7 +105,10 @@
 
 #include "highway_images.h"
 #include "lyrics.h"
+#include "player_choices.h"
 #include "script_globals.h"
+
+#include <native_x_renderer/native_x_renderer.h>
 
 REX_IMPORT(__imp__sub_823CC0B0, FindElement, uint32_t(uint32_t, uint32_t));  // the manager, an id: the element
 
@@ -345,19 +348,17 @@ static std::string HighwayChanges() {
     ResizeHighway(scale / 100.0, width / 100.0, Make(perspective / 100.0, length / 100.0));
   }
 
-  const std::string style = ghwor::GetSettings().highway_style.Get();
-  if (style == "dark") {
+  // The gallery's Dark on the Xenos path: the highway's own color, the community's black highway. NativeXRenderer draws a
+  // black picture instead (src/highway_images.cpp), so that each player can have another.
+  if (ghwor::GetSettings().highway_image.Get() == player_choices::kDark && !native_x_renderer::Renders()) {
     for (int i = 0; i < 3; ++i) {
       script::Set("highway_normal[" + std::to_string(i) + "]", 0);
     }
     script::Set("highway_starpower[1]", 0);
     script::Set("highway_starpower[2]", 0);
-    summary += " highway style dark";
+    summary += " dark highway";
   } else {
     gem_colors::TintHighway();  // Star Power's tint in the notes' colours (src/gem_colors.cpp)
-    if (style != "original" && !style.empty()) {
-      REXLOG_WARN("[mods] ghwor_highway_style \"{}\": not a style (original, dark); the original", style);
-    }
   }
   // The highway's opacity: the alpha of its colors (the normal one, Star Power's after a miss, a miss's flash), and
   // the game's cut-out of the venue under it left out (GHWoRHighwayPrepassHook).
@@ -434,6 +435,12 @@ void Configure() {
   static std::once_flag once;
   std::call_once(once, [] {
     std::string summary;
+    // Dark was a style over any picture until 2.3.0; it is one of the pictures now.
+    if (ghwor::GetSettings().highway_style.Get() == "dark") {
+      if (rex::Result<void> set = ghwor::GetSettings().highway_image.Set(player_choices::kDark); !set) {
+        REXLOG_WARN("[mods] the dark highway not set: {}", set.error().GetDescription());
+      }
+    }
     script::BeginGroup("highway");
     summary += HighwayChanges();
     script::EndGroup();

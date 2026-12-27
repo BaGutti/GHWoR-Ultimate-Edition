@@ -333,15 +333,14 @@ constexpr Default kDefaults[] = {
     // meters with it); its width, every player's (50-120: the lanes, gems and buttons at the same height); its length in time in percent (100, 125, 150, 170: the notes seen that much earlier, the console's
     // highway continued in its own perspective, at the same speed at the strike line, for every player); its perspective in
     // percent of the console's (25-150: flatter or steeper), and with ghwor_highway_keep_speed the notes at the console's
-    // speed at the strike line whatever the perspective (the times on the highway shorter below 100, longer above); its
-    // look, "original" or "dark" (the community's black highway); the crowd, false to hide it during songs (the game's
-    // soundcheck cheat). 100, 100, 100, false, "original" and true = as on the console.
+    // speed at the strike line whatever the perspective (the times on the highway shorter below 100, longer above); the
+    // crowd, false to hide it during songs (the game's soundcheck cheat). 100, 100, 100, false and true = as on the
+    // console.
     {"ghwor.highway_scale", "100"},
     {"ghwor.highway_width", "100"},
     {"ghwor.highway_length", "100"},
     {"ghwor.highway_perspective", "100"},
     {"ghwor.highway_keep_speed", "false"},
-    {"ghwor.highway_style", "original"},
     {"ghwor.crowd", "true"},
     // The whammy bar's bend of a held sustain (true, as on the console; false keeps the pitch, the bar still wobbles the
     // note and fills Star Power), and how much of your instrument's track stays on a miss or a strum without a note, in
@@ -386,6 +385,9 @@ constexpr Default kDefaults[] = {
     // lyrics-only highway, which it never switches on. false = as on the console.
     {"ghwor.show_lyrics", "false"},
     {"ghwor.lyrics_size", "100"},
+    // The minutes and seconds of the song played so far, in a panel over its progress bar (src/imported_scripts.cpp,
+    // docs/technical/song-time.md). false = as on the console.
+    {"ghwor.song_time", "false"},
     // Chords in a tap phrase, and notes on a lower fret than a sustain still held, can be hit
     // (src/clonehero_notes.cpp); false = as on the console, where neither can be hit.
     {"ghwor.clonehero_notes", "true"},
@@ -399,8 +401,8 @@ constexpr Default kDefaults[] = {
     // note highway's is 38E266C86DB5FC0C. native_x_renderer_texture_log = true logs every texture's hash as it loads.
     {"native_x_renderer.texture_replacements", "textures"},
     // The note highway's picture from a folder (src/highway_images.cpp; the launcher's Mods > Highway gallery writes them):
-    // the folder, the picture (a file of it, "<random>" for a random one at each song, empty for the game's own), where a
-    // random one comes from ("all" or "favorites"), the favorites (names separated by |), and how bright pictures are
+    // the folder, the picture (a file of it, "<random>" for a random one at each song, "<dark>" for a black highway, empty
+    // for the game's own), where a random one comes from ("all" or "favorites"), the favorites (names separated by |), and how bright pictures are
     // darkened toward black for all ("off", "auto" or a percent) and for some (name:value separated by |).
     {"ghwor.highway_folder", ""},
     {"ghwor.highway_image", ""},

@@ -8,7 +8,7 @@ In **Customize → Highway**:
 - **Folder:** where your pictures are (PNG, JPEG, BMP or TGA, any size). By default, `Highways` in the game's
   `userdata` folder. Imported games' highways land there too.
 - **Image:** opens the **gallery**: pick a picture, mark favorites, or choose **Random** for a different one at each
-  song.
+  song. **Dark** is the community's black highway.
 - **Dim bright pictures:** darkens them so the notes stand out (for all, or per picture in the gallery).
 
 The preview on the right shows the result as the game draws it, with notes being hit: a note effect you switch off goes
@@ -39,7 +39,7 @@ Also in **Customize → Highway**:
 - **Scale** (40-120 %) and **width** (50-120 %): a smaller or larger highway.
 - **Length** (up to 170 %): the notes appear earlier, at the same speed.
 - **Perspective** (25-150 %): flatter or steeper. **Notes at the console's speed** keeps the notes' speed the same.
-- **Style:** the original, or the community's dark highway. **Opacity:** see the stage through it.
+- **Opacity** (0-100 %): see the stage through it. At 0 % only the notes, the lines and the edges are left.
 - **Note effects:** each one (the burst on a hit, Star Power's, the sustains' sparks, the open note's wave) can be
   hidden.
 
@@ -88,6 +88,7 @@ close the game. The entry is hidden while you play online with someone.
 
 In **Customize → Gameplay**:
 - **Lyrics on screen (karaoke):** the song's lyrics at the top while you play guitar, bass or drums, in four sizes.
+- **Song time:** the minutes and seconds you have played, in a small panel over the song's progress bar.
 - **Sustain drop leniency:** a long note's fret let go a moment early doesn't drop the sustain.
 - **Sounds:** the whammy's sound effect, World Tour's Star Power echo, and how much of your instrument you still hear
   when you miss a note.
