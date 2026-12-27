@@ -206,6 +206,7 @@ constexpr const char* kReflectionsKey = "native_x_renderer_reflections";
 constexpr const char* kBouncedLightKey = "native_x_renderer_bounced_light";
 constexpr const char* kShadowsKey = "native_x_renderer_ray_shadows";
 constexpr const char* kDustKey = "native_x_renderer_dust";
+constexpr const char* kSmokeKey = "native_x_renderer_smoke";
 
 enum class When { kNow, kNextSong, kRestart };
 
@@ -550,6 +551,9 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
   section.rows.push_back(b.Choice(kDustKey, {"0", "1", "2"}, {l.off, l.sharpness_low, l.sharpness_high}, "0", false,
                                   l.dust, l.dust_hint, l.dust_help,
                                   native_x_renderer::DustReady() ? When::kNow : When::kRestart));
+  section.rows.push_back(b.Choice(kSmokeKey, {"0", "0.5", "1"}, {l.off, l.sharpness_low, l.sharpness_high}, "0", false,
+                                  l.smoke, l.smoke_hint, l.smoke_help,
+                                  native_x_renderer::SmokeReady() ? When::kNow : When::kRestart));
   section.rows.push_back(b.Choice("native_x_renderer_texture_lod_bias", {"0.0", "-0.5", "-1.0"},
                                   {l.texture_detail_normal, l.texture_detail_sharper, l.texture_detail_sharpest}, "0.0",
                                   false, l.texture_detail, l.texture_detail_hint, l.texture_detail_help,
