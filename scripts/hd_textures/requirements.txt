@@ -1,0 +1,4 @@
+etcpak>=0.9.15
+numpy>=2.0
+pillow>=11.0
+xxhash>=3.0
