@@ -1891,6 +1891,16 @@ void PatchMusicStart(Text& t) {
            "endif");
 }
 
+// HUD_update_progress_meter, the loop that moves the song's progress bar twelve times a second: the song's time over it
+// (ghwor_song_time_update, docs/technical/song-time.md).
+void PatchProgressMeter(Text& t) {
+  constexpr std::string_view kDims = "SE_SetProps progress_bar_dims = <dims>", kLoop = "begin";
+  t.Insert(Need(t.Find(kDims), kDims) + 1,
+           "// The song's time over its bar (docs/technical/song-time.md).\n"
+           "ghwor_song_time_update time = <song_time_ms> shown = <time_shown>");
+  t.Insert(Need(t.Find(kLoop), kLoop), "<time_shown> = -1");
+}
+
 // The songs that do not load (src/broken_songs.cpp, docs/technical/broken-songs.md).
 bool g_broken_songs = true;
 
@@ -2205,6 +2215,7 @@ struct Patcher {
 constexpr Patcher kPatchers[] = {
     {"backup_vocals_create_highway", PatchLyricsSize, true},
     {"begin_song_after_intro", PatchMusicStart, true},
+    {"HUD_update_progress_meter", PatchProgressMeter, true},
     {"ui_create_pausemenu", PatchPauseMenu, true},
     {"load_songqpak", PatchLoadSongPak, true},
     {"unload_songqpak", PatchUnloadSongPak, true},
@@ -6544,6 +6555,130 @@ done = $ghwor_gem_done
 endscript
 )qb";
 
+// The song's time over its progress bar (ghwor_song_time, docs/technical/song-time.md), run by the star meter in play:
+// Quickplay's (NewElement1), or the career's and the power challenges' (HUD_career_meter). `shown` is the second on the
+// panel, handed back as time_shown (-1 none), so the texts are written only when it changes.
+constexpr std::string_view kSongTimeScripts = R"qb(
+script ghwor_song_time_update
+if ( $ghwor_song_time = 0 )
+    if ScreenElementExists id = ghwor_song_time_panel
+        DestroyScreenElement id = ghwor_song_time_panel
+    endif
+    return time_shown = -1
+endif
+if NOT ScreenElementExists id = ghwor_song_time_panel
+    ghwor_song_time_create
+    <shown> = -1
+    if NOT ScreenElementExists id = ghwor_song_time_panel
+        return time_shown = -1
+    endif
+endif
+// The clock counts up to 0 before the song.
+<seconds> = 0
+if ( <time> > 0 )
+    <seconds> = ( <time> / 1000.0 )
+    CastToInteger struct{seconds}
+endif
+if ( <seconds> = <shown> )
+    return time_shown = <shown>
+endif
+mod a = <seconds> b = 60
+<minutes> = ( ( <seconds> - <mod> ) / 60 )
+if ( <mod> < 10 )
+    FormatText textname = seconds_text qs"0%i" i = <mod>
+else
+    FormatText textname = seconds_text qs"%i" i = <mod>
+endif
+FormatText textname = minutes_text qs"%i" i = <minutes>
+ghwor_song_time_seconds : SE_SetProps text = <seconds_text>
+ghwor_song_time_minutes : SE_SetProps text = <minutes_text>
+return time_shown = <seconds>
+endscript
+
+// The panel: the note streak's (its two pictures, its numbers and their place on it), over the progress bar as the streak's
+// is under the score, their right ends together. The numbers' font has no colon: two of its points, one raised. The places
+// are from the middle of the progress bar's container. In the Quest's last battle the meter is a guitar whose horn covers
+// the bar's end: the panel ends where the horn begins.
+script ghwor_song_time_create
+Obj_GetID
+if NOT ResolveScreenElementID id = { <objid> child = 0 } param = meter_root
+    return
+endif
+if NOT ResolveScreenElementID id = { <meter_root> child = progress_container } param = progress_bar_id
+    return
+endif
+<panel_pos> = (153.8,-18.5)
+<panel_scale> = 0.63
+if ResolveScreenElementID id = { <objid> child = HUD_career_meter }
+    <panel_pos> = (164.9,-9.5)
+    if ( $is_ampzilla_battle = 1 )
+        <panel_pos> = (106.0,-9.5)
+    endif
+    <panel_scale> = 0.54
+endif
+CreateScreenElement {
+    type = ContainerElement
+    id = ghwor_song_time_panel
+    parent = <progress_bar_id>
+    dims = (256.0,64.0)
+    just = [ center center ]
+    pos_anchor = [ center center ]
+    pos = <panel_pos>
+    scale = <panel_scale>
+    // Over the last battle's guitar (1), under the bar and the career's sun (2).
+    z_priority = 1.4
+}
+CreateScreenElement {
+    type = SpriteElement
+    parent = ghwor_song_time_panel
+    texture = streak
+    dims = (256.0,64.0)
+    just = [ center center ]
+    pos_anchor = [ center center ]
+    pos = (0.0,0.0)
+    z_priority = 0
+}
+ghwor_song_time_text id = ghwor_song_time_seconds pos = (10.5,9.3)
+ghwor_song_time_text id = ghwor_song_time_point pos = (-53.9,4.3)
+ghwor_song_time_text id = ghwor_song_time_point_2 pos = (-53.9,-8.1)
+ghwor_song_time_text id = ghwor_song_time_minutes pos = (-65.1,9.3)
+ghwor_song_time_point : SE_SetProps text = qs"."
+ghwor_song_time_point_2 : SE_SetProps text = qs"."
+CreateScreenElement {
+    type = SpriteElement
+    parent = ghwor_song_time_panel
+    texture = streak_front
+    dims = (256.0,64.0)
+    just = [ center center ]
+    pos_anchor = [ center center ]
+    pos = (3.3,2.8)
+    z_priority = 0.2
+}
+endscript
+
+// A text of the panel's, its right end 84 to the right of `pos`.
+script ghwor_song_time_text
+CreateScreenElement {
+    type = TextBlockElement
+    id = <id>
+    parent = ghwor_song_time_panel
+    font = fontgrid_numeral_A1
+    text = qs"0"
+    rgba = [ 235 235 235 255 ]
+    dims = (300.0,100.0)
+    scale = 0.56
+    just = [ center center ]
+    pos_anchor = [ center center ]
+    internal_just = [ right top ]
+    fit_width = wrap
+    fit_height = #044F94FB
+    scale_mode = proportional
+    pos = <pos>
+    z_priority = 0.1
+}
+endscript
+)qb";
+
 bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_imports) {
   if (!qb::CompileFile(kMenuScripts, out, error)) return false;
   if (!qb::CompileFile(kOnlineScripts, out, error)) return false;
@@ -6554,6 +6689,7 @@ bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_impo
   if (!qb::CompileFile(kVenueDrawScripts, out, error)) return false;
   if (!qb::CompileFile(kPlayerSlotScripts, out, error)) return false;
   if (!qb::CompileFile(kGemColorScripts, out, error)) return false;
+  if (!qb::CompileFile(kSongTimeScripts, out, error)) return false;
   if (g_broken_songs && !qb::CompileFile(kBrokenSongScripts, out, error)) return false;
   if (!with_imports) return true;
   return qb::CompileFile(kOwnScripts, out, error) && qb::CompileFile(kBandScripts, out, error) &&

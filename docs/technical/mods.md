@@ -16,10 +16,9 @@ Every option is off by default, which means the game is as on the console, and e
 | Highway width | `ghwor_highway_width` | 50-120 % in steps of 5; 100 = the console's |
 | Highway length | `ghwor_highway_length` | 100, 125, 150 or 170 %; 100 = the console's |
 | Highway perspective | `ghwor_highway_perspective` | 25-150 % in steps of 25; 100 = the console's |
-| Highway style | `ghwor_highway_style` | `"original"`, `"dark"` |
-| Highway opacity | `ghwor_highway_opacity` | 30-100 % in steps of 10; 100 = the console's |
+| Highway opacity | `ghwor_highway_opacity` | 0-100 % in steps of 10; 100 = the console's |
 | Folder (pictures) | `ghwor_highway_folder` | a folder; the launcher's default is `Highways` in the game's user data folder |
-| Image | `ghwor_highway_image` | `""` (the game's own), a file of the folder, `"<random>"` (one at each song) |
+| Image | `ghwor_highway_image` | `""` (the game's own), a file of the folder, `"<random>"` (one at each song), `"<dark>"` (the community's black highway) |
 | Random among | `ghwor_highway_random_from` | `"all"`, `"favorites"` (`ghwor_highway_favorites`, names separated by `\|`) |
 | Note colors ([gem-colors.md](gem-colors.md)) | `ghwor_gem_colors` | `""` (the game's), a profile's file in `GemColors`, or a set of the disc (`"<pink>"`) |
 | Dim bright pictures | `ghwor_highway_dim` | `"off"`, `"auto"`, `"90"`-`"40"`; each picture's own in `ghwor_highway_image_dims` (`name:value`) |
@@ -152,17 +151,10 @@ launcher, locked at 100 %):
 seen from above, its far end too wide, and the notes came about 18 % slower at 150 %, because the crossing time is
 `scroll_time - destroy_time`.
 
-## Highway style
-
-- **Dark** is the community's black highway. It changes `highway_normal` (the highway's color, a multiplier on its
-  picture) from `[255 255 255 255]` to `[0 0 0 255]`, and `highway_starpower` (the color it returns to in Star Power
-  after a miss) from `[64 255 255 255]` to `[64 0 0 255]`.
-- **A see-through highway is its own option** (below), and combines with either style.
-
 ## Highway opacity
 
 - **What it does:** below 100 %, the venue shows through the highway. The notes, the lines and the sidebars stay
-  opaque.
+  opaque. At 0 % only they are left.
 - **How:** the alpha of `highway_normal`, `highway_starpower` and `highway_pulse` (a miss's flash) is set to the
   percentage.
 - **The cut-out:** `create_highway_prepass` draws a highway-shaped sprite into the venue's viewport before the venue
@@ -185,12 +177,17 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
   start is `GeneratePosTable` (`sub_82182EA8`, a hook at its entry), which the game calls for each player's highway
   as a song starts: the first call after 3 seconds without one changes a random picture, and the next one is preloaded
   while the song plays.
+- **Dark**, the community's black highway, is the gallery's third entry, after the game's own and Random (`"<dark>"`): a
+  black picture of 4 x 4 pixels, which the game writes in its cache. It is never one of the random ones, and it has no
+  darkening. Without NativeXRenderer, which draws the pictures, the highway's colors are set to black instead
+  (`highway_normal` and `highway_starpower`). Until 2.3.0 it was an option of its own, "Highway style"
+  (`ghwor_highway_style = "dark"`): a settings file that has it starts with this entry.
 - **The launcher:** Mods → Highway → Background. Folder (A: a list, open it in Explorer or change it), Image (A: the
   gallery), Random among. The
-  gallery lists All (Original, Random, the pictures by name), Favorites and Recent (LB / RB); X marks a favorite, Y
+  gallery lists All (Original, Random, Dark, the pictures by name), Favorites and Recent (LB / RB); X marks a favorite, Y
   sets the picture's own darkening, A uses it. The preview at the right draws the highway animated with the game's
   own textures, read from the installed game (`data/compressed/ZONES/z_in_game.pak.xen`, its
-  `pak\highway\basic_gems\basic_gems.tex`), with the length, perspective, scale, style, opacity and darkening
+  `pak\highway\basic_gems\basic_gems.tex`), with the length, perspective, scale, opacity and darkening
   chosen. No file of the game ships with the launcher.
 - **What the preview draws** (`kHighwayScene` in `launcher/game.h`; the launcher's `highway_scene.cpp` and
   `highway_render.cpp`): the game's own sprites in its order, with its materials' math, from its scripts

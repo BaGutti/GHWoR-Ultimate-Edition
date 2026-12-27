@@ -97,6 +97,7 @@ struct Texts {
   const char* picture;
   const char* original;
   const char* random;
+  const char* dark;
   const char* dim;
   const char* dim_as_all;
   const char* dim_off;
@@ -106,8 +107,6 @@ struct Texts {
   const char* length;
   const char* perspective;
   const char* keep_speed;
-  const char* style;
-  const char* style_dark;
   const char* opacity;
   const char* lyrics_size;
   const char* console;
@@ -116,28 +115,28 @@ struct Texts {
 const Texts& TextsFor(uint32_t language) {
   static const Texts kEnglish = {
       "PAUSE  ·  LIVE", "Highway", "The changes show at once behind.", "BACKGROUND", "SHAPE", "LOOK", "LYRICS",
-      "Picture", "Original", "Random", "Darken this picture", "As the others", "Off", "Automatic", "Scale", "Width",
-      "Length", "Perspective", "Notes at the console's speed", "Style", "Dark", "Opacity", "Lyrics size",
+      "Picture", "Original", "Random", "Dark", "Darken this picture", "As the others", "Off", "Automatic", "Scale", "Width",
+      "Length", "Perspective", "Notes at the console's speed", "Opacity", "Lyrics size",
       "Back to the console's values"};
   static const Texts kGerman = {
       "PAUSE  ·  LIVE", "Highway", "Änderungen sind sofort dahinter zu sehen.", "HINTERGRUND", "FORM", "AUSSEHEN",
-      "SONGTEXT", "Bild", "Original", "Zufällig", "Dieses Bild abdunkeln", "Wie die anderen", "Aus", "Automatisch",
-      "Größe", "Breite", "Länge", "Perspektive", "Noten im Tempo der Konsole", "Stil", "Dunkel", "Deckkraft",
+      "SONGTEXT", "Bild", "Original", "Zufällig", "Dunkel", "Dieses Bild abdunkeln", "Wie die anderen", "Aus", "Automatisch",
+      "Größe", "Breite", "Länge", "Perspektive", "Noten im Tempo der Konsole", "Deckkraft",
       "Textgröße", "Zurück zu den Werten der Konsole"};
   static const Texts kFrench = {
       "PAUSE  ·  EN DIRECT", "Highway", "Les changements se voient aussitôt derrière.", "FOND", "FORME", "ASPECT",
-      "PAROLES", "Image", "Originale", "Aléatoire", "Assombrir cette image", "Comme les autres", "Non", "Automatique",
-      "Échelle", "Largeur", "Longueur", "Perspective", "Notes à la vitesse de la console", "Style", "Sombre",
+      "PAROLES", "Image", "Originale", "Aléatoire", "Sombre", "Assombrir cette image", "Comme les autres", "Non", "Automatique",
+      "Échelle", "Largeur", "Longueur", "Perspective", "Notes à la vitesse de la console",
       "Opacité", "Taille des paroles", "Revenir aux valeurs de la console"};
   static const Texts kSpanish = {
       "PAUSA  ·  EN VIVO", "Highway", "Los cambios se ven al momento detrás.", "FONDO", "FORMA", "ASPECTO", "LETRA",
-      "Imagen", "Original", "Aleatoria", "Oscurecer esta imagen", "Como las demás", "Desactivado", "Automático",
-      "Escala", "Ancho", "Largo", "Perspectiva", "Notas a la velocidad de la consola", "Estilo", "Oscuro", "Opacidad",
+      "Imagen", "Original", "Aleatoria", "Oscuro", "Oscurecer esta imagen", "Como las demás", "Desactivado", "Automático",
+      "Escala", "Ancho", "Largo", "Perspectiva", "Notas a la velocidad de la consola", "Opacidad",
       "Tamaño de la letra", "Volver a los valores de la consola"};
   static const Texts kItalian = {
       "PAUSA  ·  DAL VIVO", "Highway", "Le modifiche si vedono subito dietro.", "SFONDO", "FORMA", "ASPETTO", "TESTO",
-      "Immagine", "Originale", "Casuale", "Scurisci questa immagine", "Come le altre", "No", "Automatico", "Scala",
-      "Larghezza", "Lunghezza", "Prospettiva", "Note alla velocità della console", "Stile", "Scuro", "Opacità",
+      "Immagine", "Originale", "Casuale", "Scuro", "Scurisci questa immagine", "Come le altre", "No", "Automatico", "Scala",
+      "Larghezza", "Lunghezza", "Prospettiva", "Note alla velocità della console", "Opacità",
       "Dimensione del testo", "Torna ai valori della console"};
   switch (language) {
     case 3:
@@ -159,11 +158,12 @@ constexpr std::array<int32_t, 17> kScales = {40, 45, 50, 55, 60, 65, 70, 75, 80,
 constexpr std::array<int32_t, 15> kWidths = {50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120};
 constexpr std::array<int32_t, 4> kLengths = {100, 125, 150, 170};
 constexpr std::array<int32_t, 6> kPerspectives = {25, 50, 75, 100, 125, 150};
-constexpr std::array<int32_t, 8> kOpacities = {30, 40, 50, 60, 70, 80, 90, 100};
+constexpr std::array<int32_t, 11> kOpacities = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
 constexpr std::array<int32_t, 4> kLyricsSizes = {50, 75, 100, 125};
 // A picture's own darkening (ghwor_highway_image_dims): "" as the others (ghwor_highway_dim), then the launcher's.
 constexpr std::array<const char*, 9> kDims = {"", "off", "auto", "90", "80", "70", "60", "50", "40"};
-constexpr const char* kRandom = "<random>";
+using player_choices::kDark;
+using player_choices::kRandom;
 
 // --- State (UI thread, but the condition: the input thread).
 
@@ -231,6 +231,11 @@ void WriteOptions(std::map<std::string, std::string> changed) {
     if (!line.empty() && line.back() == '\r') line.pop_back();
     lines.push_back(std::move(line));
     at = end + 1;
+  }
+  // The style's row of 2.3.0 and before, which src/mods.cpp and the launcher read as the picture "<dark>": a picture
+  // chosen now takes it out of the file.
+  if (changed.contains("ghwor_highway_image")) {
+    std::erase_if(lines, [](const std::string& line) { return LineSets(line, "ghwor_highway_style"); });
   }
   std::string summary;
   for (const auto& [key, value] : changed) {
@@ -308,7 +313,7 @@ void ApplyShape() {
   ApplyLater();
 }
 
-// The look (style, opacity): the values and the highway's color only.
+// The look (the opacity): the values and the highway's color only.
 void ApplyLook() { ApplyLater(); }
 
 void ApplyLyricsSize() {
@@ -387,7 +392,8 @@ void SetOwnDim(const std::string& picture, const std::string& value) {
 }
 
 // The picture on the highway of the player who opened the menu: with ghwor.player_slots a player's own
-// (src/player_choices.cpp), else everyone's. Empty for the game's, kRandom for everyone's random one.
+// (src/player_choices.cpp), else everyone's. Empty for the game's, kRandom for everyone's random one, kDark for the
+// black one.
 std::string ShownPicture() {
   return player_choices::On() ? highway::PictureOf(g_opener) : GetSettings().highway_image.Get();
 }
@@ -402,22 +408,24 @@ Row EveryonesPicture(const Texts& t) {
   Row picture;
   picture.kind = Row::Kind::kChoice;
   picture.label = t.picture;
-  picture.values = {t.original, t.random};
+  picture.values = {t.original, t.random, t.dark};
   for (const std::string& file : g_pictures) picture.values.push_back(PictureName(file));
   picture.default_index = 0;
   picture.get = [] {
     const std::string image = GetSettings().highway_image.Get();
     if (image.empty()) return 0;
     if (image == kRandom) return 1;
+    if (image == kDark) return 2;
     for (size_t i = 0; i < g_pictures.size(); ++i) {
-      if (Lower(g_pictures[i]) == Lower(image)) return int(i) + 2;
+      if (Lower(g_pictures[i]) == Lower(image)) return int(i) + 3;
     }
     return 0;
   };
   picture.set = [](rex::i32 index) {
     const std::string value = index <= 0                              ? std::string()
                               : index == 1                            ? std::string(kRandom)
-                              : size_t(index - 2) < g_pictures.size() ? g_pictures[size_t(index - 2)]
+                              : index == 2                            ? std::string(kDark)
+                              : size_t(index - 3) < g_pictures.size() ? g_pictures[size_t(index - 3)]
                                                                       : std::string();
     if (Change(GetSettings().highway_image, value, "ghwor_highway_image", Quoted(value))) highway::Reconfigure();
   };
@@ -445,7 +453,7 @@ Row Darkening(const Texts& t, std::string (*shown)()) {
   };
   dim.shown = [shown] {
     const std::string image = shown();
-    return !image.empty() && image != kRandom;
+    return !image.empty() && image != kRandom && image != kDark;
   };
   return dim;
 }
@@ -502,19 +510,6 @@ rex::ui::GameMenuPage BuildPage(uint32_t language) {
   if (player_choices::On() && player_gem_colors::Ready()) {
     page.rows.push_back(player_choices::NoteColorsRow(g_opener, language));
   }
-  {
-    Row style;
-    style.kind = Row::Kind::kChoice;
-    style.label = t.style;
-    style.values = {t.original, t.style_dark};
-    style.default_index = 0;
-    style.get = [] { return GetSettings().highway_style.Get() == "dark" ? 1 : 0; };
-    style.set = [](rex::i32 index) {
-      const std::string value = index ? "dark" : "original";
-      if (Change(GetSettings().highway_style, value, "ghwor_highway_style", Quoted(value))) ApplyLook();
-    };
-    page.rows.push_back(std::move(style));
-  }
   page.rows.push_back(ShapeRow(t.opacity, kOpacities, s.highway_opacity, "ghwor_highway_opacity", 100, true));
 
   {
@@ -546,8 +541,7 @@ rex::ui::GameMenuPage BuildPage(uint32_t language) {
       shape |= Change(s.highway_length, 100, "ghwor_highway_length", "100");
       shape |= Change(s.highway_perspective, 100, "ghwor_highway_perspective", "100");
       shape |= Change(s.highway_keep_speed, false, "ghwor_highway_keep_speed", "false");
-      const bool look = Change(s.highway_style, std::string("original"), "ghwor_highway_style", "\"original\"") |
-                        Change(s.highway_opacity, 100, "ghwor_highway_opacity", "100");
+      const bool look = Change(s.highway_opacity, 100, "ghwor_highway_opacity", "100");
       if (shape) {
         ApplyShape();
       } else if (look) {
@@ -683,7 +677,7 @@ void ApplyHighway(Highway what) {
 std::vector<rex::ui::GameMenuRow> PictureRows(uint32_t language) {
   std::vector<Row> rows;
   g_pictures = highway::FolderPictures();
-  if (!native_x_renderer::Renders() || g_pictures.empty()) return rows;
+  if (!native_x_renderer::Renders()) return rows;
   const Texts& t = TextsFor(language);
   rows.push_back(EveryonesPicture(t));
   rows.push_back(Darkening(t, [] { return GetSettings().highway_image.Get(); }));
