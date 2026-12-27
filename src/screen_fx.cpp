@@ -50,6 +50,7 @@
 // taps, a fixed share of that image across, covered the widening factor more of the scene across than down (1.34 times
 // at 3440x1440, as in Rock Band 2): GHWoRDofBlurWidthHook divides the horizontal pass's step by the factor
 // (ghwor_fx_depth_of_field_ultrawide). A strength of 0 % turns the effect off, as ghwor_fx_depth_of_field = false.
+// With native_x_renderer_depth_of_field the renderer blurs the scene's copy itself by these fields (its D-next-24).
 //
 // The motion blur (MotionBlur, type key motionblur; on in Default_TOD_Manager and the band lobby's, so in the venues
 // and the menus' 3D scenes: cameramotion 1, skinmotionblur currentpos, samples 9, spacing 5, both multipliers 1.25; the
@@ -73,6 +74,8 @@
 
 #include "widescreen.h"
 
+#include <native_x_renderer/native_x_renderer.h>
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -90,6 +93,8 @@ constexpr uint32_t kColor = 0x20;
 constexpr uint32_t kGrain = 0x40;
 constexpr uint32_t kVignette = 0x80;
 constexpr uint32_t kAmbientOcclusion = 0x800;
+constexpr uint32_t kCompositeGate = 0x10000;
+uint32_t g_flags = 0;  // the effects' flags as last tested, on the render thread
 
 // NativeXRenderer's own ambient occlusion (native_x_renderer_ao, its D178), read once: it replaces the game's, which
 // is computed before the band is drawn (the stage's corners at 640x360) and would darken the stage a second time.
@@ -130,6 +135,7 @@ uint32_t EffectsOff() {
 // comes here: the composite's 14 (its variants and its ways of drawing) and 18 in 15 other render functions (the
 // effects' own passes among them).
 void GHWoRScreenFxFlagsHook(PPCRegister& flags) {
+  g_flags = flags.u32;
   const uint32_t off = EffectsOff();
   if (!off) {
     return;
@@ -154,6 +160,10 @@ namespace {
 
 // DOF3's strength in its copy for the render thread (above).
 constexpr uint32_t kDofStrength = 28;
+constexpr uint32_t kDofNearBegin = 32, kDofNearEnd = 36, kDofFarBegin = 40, kDofFarEnd = 44;
+// NativeXRenderer blurs this frame's scene itself (its D-next-24): the game's blurred copy is not mixed in. Set by the
+// depth of field's passes, read by the composite after them, both on the render thread.
+bool g_native_dof = false;
 // MotionBlur's fields in its copy (above): the frames since it was turned on (0: its first, skipped as a camera cut),
 // and its two multipliers (the skinned objects' and the camera's).
 constexpr uint32_t kMotionBlurFrames = 72;
@@ -243,6 +253,14 @@ REX_EXTERN(__imp__sub_8263FEE8);
 // of field blends itself over the screen, c1.x = the strength).
 REX_HOOK_RAW(sub_8263A080) {
   const double strength = DofStrength();
+  const uint32_t dof = ctx.r3.u32;
+  // The composite draws the scene's copy, which NativeXRenderer blurs; without it (the gate) the screen stays as it is.
+  g_native_dof = strength > 0.0 && (g_flags & kCompositeGate) != 0 &&
+                 native_x_renderer::BlurBackground(LoadFloat(base, dof + kDofNearBegin),
+                                                   LoadFloat(base, dof + kDofNearEnd),
+                                                   LoadFloat(base, dof + kDofFarBegin),
+                                                   LoadFloat(base, dof + kDofFarEnd),
+                                                   float(LoadFloat(base, dof + kDofStrength) * strength));
   if (strength == 1.0) {
     __imp__sub_8263A080(ctx, base);
     return;
@@ -255,7 +273,7 @@ REX_HOOK_RAW(sub_8263A080) {
 // DOF3's constants for the composite (its vtable +36 through sub_8252BBF0, called by sub_8252F5B8 from the composite
 // sub_82641110 for each active instance; r3 = its copy): c10.x = the strength.
 REX_HOOK_RAW(sub_82639ED0) {
-  const double strength = DofStrength();
+  const double strength = g_native_dof ? 0.0 : DofStrength();
   if (strength == 1.0) {
     __imp__sub_82639ED0(ctx, base);
     return;
