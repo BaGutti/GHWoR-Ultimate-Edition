@@ -1,13 +1,13 @@
-// ghwor - Discord Rich Presence (discord.h; docs/technical/discord.md, local_docs/229).
+// ghwor - Discord Rich Presence (discord.h; docs/technical/discord.md).
 //
 // Discord's program on this PC listens on a pipe, \\.\pipe\discord-ipc-0 to 9. Each message is two little-endian words, an
 // operation and the length, and a JSON text: 0 the handshake (the application's id; no account, no token), 1 a command
 // or its answer, 2 the end, 3 a ping and 4 its answer. SET_ACTIVITY sets what the profile shows, and Discord takes it
 // away when the pipe closes. No library: this is all that is used of it. Nothing goes anywhere but to that program.
 //
-// Off (ghwor.discord, the default) nothing is opened and no thread runs. On, a thread of its own does everything: it looks
-// for Discord every 15 s, and each second of a song it reads the notes' clock (a double in seconds at 0x82993A58), so
-// a pause, a rewind, a practice section or a song at another speed (current_speedfactor) moves what is shown. Discord
+// Off (ghwor.discord) nothing is opened and no thread runs. On, the default, a thread of its own does everything: it
+// looks for Discord every 15 s, and each second of a song it reads the notes' clock (a double in seconds at 0x82993A58),
+// so a pause, a rewind, a practice section or a song at another speed (current_speedfactor) moves what is shown. Discord
 // takes five activities each 20 s: one each 4 s at most, always the latest. The game's main thread only leaves the
 // song's texts here (the streamer mode's, src/song_texts.cpp).
 
@@ -177,8 +177,9 @@ class Pipe {
     if (!event_) event_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     for (int n = 0; event_ && n < 10; ++n) {
       const std::wstring name = L"\\\\.\\pipe\\discord-ipc-" + std::to_wstring(n);
-      pipe_ = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED,
-                          nullptr);
+      // Whoever made the pipe may see which user this is, not act as them (Windows' default for a pipe).
+      constexpr DWORD kFlags = FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION;
+      pipe_ = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, kFlags, nullptr);
       if (pipe_ != INVALID_HANDLE_VALUE) return true;
     }
     return false;
