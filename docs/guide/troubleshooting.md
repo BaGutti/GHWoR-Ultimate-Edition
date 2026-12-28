@@ -21,6 +21,9 @@ If something goes wrong, restore a backup there: your current saves are backed u
 ## 🛠️ Common problems
 
 - **"Windows protected your PC":** the programs are not signed by a company. Click **More info**, then **Run anyway**.
+- **"Some of the game's files are missing" when you press Play:** the game was copied by hand, or a tool extracted only
+  part of it. Press **Install again** and choose your ISO: your saves and settings stay. In RecompLauncher, quit and press
+  **Set Up** on the game's page.
 - **The notes don't match the music:** run the game's audio and video calibration again (after changing your audio
   device or turning on Low latency audio).
 - **The sound cuts for an instant, crackles or mutes:** play a song or two while it happens, close the game and send us

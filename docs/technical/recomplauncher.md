@@ -43,6 +43,11 @@ files into `assets\` (skipped when they are there), compiles the pipelines and w
 both are already there for this version it prints `progress 1 Already built`. RecompLauncher runs it again after each
 release, without `--game` (`keeps_copy`).
 
+Files missing from `assets\` ([the notice at Play](missing-game-files.md)) are not "there": the step installs them again
+from the copy, and refuses a folder that lacks some. The notice removes the marker, so RecompLauncher sets the game up
+again; without the copy the step then fails, and RecompLauncher asks for it. After an update, with the marker there, the
+step goes on.
+
 ## The data of before
 
 A folder played standalone and then added to RecompLauncher starts with an empty data folder. GXNova offers once, at

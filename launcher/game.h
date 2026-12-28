@@ -68,6 +68,24 @@ inline constexpr uint32_t kExecutableCrc32 = 0x62201F03;
 inline constexpr const char* kRegion = "USA";
 // The game's files on that disc (1355 files): the space the first run asks for before an ISO is chosen.
 inline constexpr uint64_t kInstalledBytes = 6385225225;
+// How many files the disc has in each folder of data\: with fewer, Play says that the game is incomplete.
+inline constexpr GameFolder kGameFolders[] = {
+    {"data/anims", 2},
+    {"data/compressed", 2},
+    {"data/compressed/FXFILES", 1},
+    {"data/compressed/JAMS", 1},
+    {"data/compressed/PAK", 551},
+    {"data/compressed/SONGS", 167},
+    {"data/compressed/UI_IMAGES/LOADING", 19},
+    {"data/compressed/ZONES", 20},
+    {"data/memcard", 2},
+    {"data/movies", 1},
+    {"data/moviestreams", 31},
+    {"data/music", 541},
+    {"data/pak/archive", 6},
+    {"data/scripts/engine", 1},
+    {"data/streams", 4},
+};
 // The game's frame: the Xenos path's scales and NativeXRenderer's internal resolutions are multiples of it.
 inline constexpr int kFrameWidth = GAME_FRAME_WIDTH;
 inline constexpr int kFrameHeight = GAME_FRAME_HEIGHT;
