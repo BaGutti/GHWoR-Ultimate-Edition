@@ -26,6 +26,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <future>
 #include <mutex>
 #include <span>
 #include <vector>
@@ -42,8 +43,11 @@ constexpr uint32_t kFsound16Bits = 0x00000010;
 constexpr uint32_t kFsoundStereo = 0x00000040;
 constexpr uint32_t kFsoundMultichannel = 0x04000000;
 constexpr uint32_t kPreviewSeconds = 30;
+// The game plays a preview as it is: the official ones have their fades in the audio. Ours get the same, measured in
+// 262 previews of four of the games (local_docs/236): in, 1 - (1 - x)^2 over 1.5 s; out, 1 - (1 - x)^3 over 2.5 s.
+constexpr float kPreviewFadeIn = 1.5f, kPreviewFadeOut = 2.5f;
 
-// Each bank's stereo pairs, in the game's order: the Clone Hero stems that fill each (the first present).
+// Each bank's stereo pairs, in the game's order: the stems that fill each (the first present).
 std::vector<std::vector<const char*>> Pairs(Bank bank) {
   switch (bank) {
     case Bank::k1:
@@ -59,6 +63,47 @@ std::vector<std::vector<const char*>> Pairs(Bank bank) {
 }
 
 uint32_t Channels(Bank bank) { return uint32_t(Pairs(bank).size()) * 2; }
+
+// A stem of the player's files in a pair, and its gain there.
+struct PairStem {
+  std::string name;
+  float gain = 1.0f;
+};
+
+// The stems summed in each pair of a bank, for a song with its files apart. Those without a pair of their own (the
+// rhythm guitar beside a bass, the keys) play in the band's. The preview has all that the song plays but its crowd, each
+// at the level the game gives its track.
+std::vector<std::vector<PairStem>> StemPairs(const SongAudio& a, Bank bank) {
+  std::vector<std::vector<PairStem>> out;
+  if (bank == Bank::kPreview) {
+    std::vector<PairStem>& all = out.emplace_back();
+    const bool bass = a.stems.contains("bass");
+    for (const Bank b : {Bank::k1, Bank::k2, Bank::k3}) {
+      for (const std::vector<PairStem>& pair : StemPairs(a, b)) {
+        for (const PairStem& s : pair) {
+          const double db = launcher::loudness::StemWeightDb(s.name, bass);
+          if (!std::isinf(db)) all.push_back({s.name, float(std::pow(10.0, db / 20.0))});
+        }
+      }
+    }
+    if (all.size() == 1) all[0].gain = 1.0f;  // as the launcher measured it
+    return out;
+  }
+  for (const auto& names : Pairs(bank)) {
+    std::vector<PairStem>& pair = out.emplace_back();
+    const auto it = std::find_if(names.begin(), names.end(), [&](const char* n) { return a.stems.contains(n); });
+    if (it != names.end()) pair.push_back({*it});
+  }
+  const auto add = [&](size_t pair, const char* name) {
+    if (a.stems.contains(name)) out[pair].push_back({name});
+  };
+  if (bank == Bank::k2 && !a.stems.contains("vocals")) add(2, "vocals_2");
+  if (bank == Bank::k3) {
+    if (a.stems.contains("bass")) add(0, "rhythm");
+    add(0, "keys");
+  }
+  return out;
+}
 
 // The first frame of the preview in the song, and its length.
 uint64_t PreviewStart(const SongAudio& a) {
@@ -120,6 +165,10 @@ class Source {
   // Frames [first, first + count) in two channels, or in all of them; zeros past the file's end or without a file.
   void ReadStereo(uint64_t first, uint32_t count, float* out) { Read(first, count, out, 2, true); }
   void ReadAll(uint64_t first, uint32_t count, float* out) { Read(first, count, out, size_t(channels()), false); }
+  // The next read's place: the first seek in a file is the slow one.
+  void GoTo(uint64_t first) {
+    if (file_ && first != pos_) pos_ = file_->Seek(first) ? first : ~0ull;
+  }
 
  private:
   void Read(uint64_t first, uint32_t count, float* out, size_t channels, bool stereo) {
@@ -182,7 +231,8 @@ class BankReader final : public fs::IFileReader {
         gain_(std::pow(10.0f, (audio.gain_db + (bank == Bank::kPreview ? kPreviewTrimDb : 0.0f)) / 20.0f)),
         offset_(bank == Bank::kPreview ? PreviewStart(audio) : 0),
         rate_(audio.rate),
-        limit_(launcher::loudness::EnvelopeGains(audio.limit)) {
+        limit_(launcher::loudness::EnvelopeGains(audio.limit)),
+        preview_(bank == Bank::kPreview) {
     if (!audio.package.path.empty()) {
       std::vector<std::vector<MixChannel>> pairs;
       for (const auto& names : Pairs(bank)) {
@@ -197,17 +247,20 @@ class BankReader final : public fs::IFileReader {
       mix_ = std::make_unique<MixSource>(audio.package, std::move(pairs));
       return;
     }
-    for (const auto& names : Pairs(bank)) {
-      std::unique_ptr<Source> file;
-      for (const char* n : names) {
-        const auto it = audio.stems.find(n);
-        if (it != audio.stems.end()) {
-          file = std::make_unique<Source>(it->second);
-          break;
-        }
+    // Opened at the same time: the preview has every stem of the song, and the list waits for it.
+    std::vector<std::future<std::unique_ptr<Source>>> opening;
+    const std::vector<std::vector<PairStem>> pairs = StemPairs(audio, bank);
+    for (size_t p = 0; p < pairs.size(); ++p) {
+      for (const PairStem& s : pairs[p]) {
+        stems_.push_back({p, s.gain, nullptr});
+        opening.push_back(std::async(std::launch::async, [span = audio.stems.at(s.name), at = offset_]() {
+          auto source = std::make_unique<Source>(span);
+          if (at) source->GoTo(at);
+          return source;
+        }));
       }
-      pairs_.push_back(std::move(file));
     }
+    for (size_t i = 0; i < stems_.size(); ++i) stems_[i].source = opening[i].get();
   }
 
   uint64_t GetSize() const override { return kDataStart + frames_ * channels_ * 2; }
@@ -254,18 +307,24 @@ class BankReader final : public fs::IFileReader {
       mix_->Read(offset_ + frame, count, samples_.data());
     } else {
       pair_.resize(size_t(count) * 2);
-      for (size_t p = 0; p < pairs_.size(); ++p) {
-        if (!pairs_[p]) continue;
-        pairs_[p]->ReadStereo(offset_ + frame, count, pair_.data());
-        for (uint32_t f = 0; f < count; ++f) {
-          samples_[size_t(f) * channels_ + p * 2] = pair_[size_t(f) * 2];
-          samples_[size_t(f) * channels_ + p * 2 + 1] = pair_[size_t(f) * 2 + 1];
+      for (const Stem& s : stems_) {
+        s.source->ReadStereo(offset_ + frame, count, pair_.data());
+        float* to = samples_.data() + s.pair * 2;
+        for (uint32_t f = 0; f < count; ++f, to += channels_) {
+          to[0] += pair_[size_t(f) * 2] * s.gain;
+          to[1] += pair_[size_t(f) * 2 + 1] * s.gain;
         }
       }
     }
     if (!limit_.empty()) {  // the peak limiter (local_docs/155): the same gain on every stem, by the song's frame
       for (uint32_t f = 0; f < count; ++f) {
         const float g = launcher::loudness::EnvelopeGain(limit_, rate_, offset_ + frame + f);
+        for (uint32_t c = 0; c < channels_; ++c) samples_[size_t(f) * channels_ + c] *= g;
+      }
+    }
+    if (preview_) {
+      for (uint32_t f = 0; f < count; ++f) {
+        const float g = PreviewFade(frame + f);
         for (uint32_t c = 0; c < channels_; ++c) samples_[size_t(f) * channels_ + c] *= g;
       }
     }
@@ -278,6 +337,18 @@ class BankReader final : public fs::IFileReader {
     }
   }
 
+  float PreviewFade(uint64_t frame) const {
+    const float in = 1.0f - std::min(float(frame) / (kPreviewFadeIn * float(rate_)), 1.0f);
+    const float out = 1.0f - std::min(float(frames_ - frame) / (kPreviewFadeOut * float(rate_)), 1.0f);
+    return (1.0f - in * in) * (1.0f - out * out * out);
+  }
+
+  struct Stem {
+    size_t pair = 0;
+    float gain = 1.0f;
+    std::unique_ptr<Source> source;
+  };
+
   std::array<uint8_t, kDataStart> header_;
   std::string key_;
   uint32_t channels_;
@@ -286,8 +357,9 @@ class BankReader final : public fs::IFileReader {
   uint64_t offset_;  // the preview's first frame in the song
   uint32_t rate_;
   std::vector<float> limit_;  // the limiter's gain per step, empty: none
-  std::vector<std::unique_ptr<Source>> pairs_;
-  std::unique_ptr<MixSource> mix_;  // a package's audio, instead of pairs_
+  bool preview_;
+  std::vector<Stem> stems_;
+  std::unique_ptr<MixSource> mix_;  // a package's audio, instead of stems_
   std::vector<uint8_t> frames_bytes_;
   std::vector<float> samples_, pair_;
   std::mutex mutex_;
@@ -328,9 +400,10 @@ double Loudness(const SongAudio& audio) {
   if (audio.frames < uint64_t(window) * 2) return launcher::loudness::Meter::kSilence;
   std::vector<std::vector<float>> mix(kWindows, std::vector<float>(size_t(window) * 2, 0.0f));
   std::vector<float> pcm(size_t(window) * 2);
+  const bool bass = audio.stems.contains("bass");
   for (const auto& [name, span] : audio.stems) {
     // As the launcher weighs them (loudness.h's StemWeightDb: the game's own level for each track).
-    const double weight_db = audio.stems.size() == 1 ? 0.0 : launcher::loudness::StemWeightDb(name);
+    const double weight_db = audio.stems.size() == 1 ? 0.0 : launcher::loudness::StemWeightDb(name, bass);
     if (std::isinf(weight_db)) continue;
     const float weight = float(std::pow(10.0, weight_db / 20.0));
     Source source(span);
