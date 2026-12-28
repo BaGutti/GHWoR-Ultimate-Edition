@@ -35,7 +35,8 @@
 // memory_create_zone_maps makes the zones' map from GHZones), each venue whose pak is there gets:
 //   LevelZones.<id>      {zone = <zone>, name = "<zone>", title = <name>}: Load_Venue loads "<zone>.pak" by it
 //   LevelZones.<id>_encore  the same for its encore stage (encore=1): another entry loading the same zone
-//                        (both with an unnamed in_the_round with in_the_round=1, as GH Metallica's round venues)
+//                        (both with an unnamed in_the_round with in_the_round=1, as GH Metallica's round venues; its
+//                        Meadowlands and Forum imported before the launcher wrote the line have it too: InTheRound)
 //   GHZones.<zone>       a copy of GHZones.Z_PunkStage with its name: the zone's budgets (Common_GH_Zone_Params)
 // and our scripts read (src/imported_scripts.cpp):
 //   imported_venue_ids   {<id> = 1, ...}: is_venue_unlocked says unlocked (no tag of theirs in the save)
@@ -60,6 +61,9 @@
 //                        (GH Van Halen's tex\JumboTronScreen_D.dds; WoR's and GH5's tex\zones\Metalfest\
 //                        JG_MF_TVScreen_D.dds, the definitions' jumbotron=). Without it GH Van Halen's screens showed
 //                        their bars (local_docs/102)
+//   imported_venue_texdicts  {<zone> = <key>, ...}: the zone's texture dictionary as launchers up to 4.4.0 named it in
+//                        a zone they gave another name (GH Van Halen's Berlin), its key made with forward slashes:
+//                        create_jumbotron tries it when zones\<zone>\<zone>.tex is not there (issue #64)
 //   imported_venue_selective_bloom  {<zone> = 1, ...}: World Tour's venues, whose bloom takes only the bloom-flagged
 //                        objects; our Venue_ScreenFX sets imported_bloom_selective (1 in such a venue, else 0), which
 //                        GHWoRSelectiveBloomHook reads (local_docs/168 section 14)
@@ -75,15 +79,19 @@
 //   imported_venue_no_tone_map  {<zone> = 1, ...}: our Venue_ScreenFX turns the tone map off (Tone_Map on = 0: no LUT);
 //                        imported_tone_map_off: 1 while it is off, so the next venue with a LUT turns it on again (WoR's
 //                        own scripts never pass `on`, and the effect keeps what it was given last)
-//   imported_venue_encore_streams  {<zone> = 1, ...}: our Preload_Encore_Event_Stream preloads "<zone>_encore" (GH5's
-//                        and Band Hero's name) for it; WoR's preloads its rocker's transformation
-//   imported_encore_banks  ["streams/imported_encores_<game>", ...]: the banks there are, loaded (LoadFSB) the first
-//                        time one is needed (imported_encore_banks_loaded: 0, then 1)
+//   imported_venue_encore_streams  {<zone> = <its game's bank in imported_encore_banks, -1 for none>, ...}: our
+//                        Preload_Encore_Event_Stream preloads "<zone>_encore" (GH5's and Band Hero's name) for it;
+//                        WoR's preloads its rocker's transformation
+//   imported_encore_banks  ["streams/imported_encores_<game>", ...]: the banks there are, one loaded at a time (LoadFSB
+//                        when an encore needs it, UnLoadFSB when the next needs another): imported_encore_bank is its
+//                        index here and imported_encore_fsb what LoadFSB gave, -1 for none
 //   imported_venue_own_cameras  1 (ghwor_imported_venue_own_cameras): our CameraCuts_SetArrayPrefix gives the songs'
 //                        animated cameras (mocap, moments) the venue's own shots too; a camera the venue lacks is
 //                        its nearest own shot either way, never WoR's default_cameras_* (local_docs/107)
 //   imported_venue_member_camera_zones  {<zone> = 1, ...}: GH5's and Band Hero's venues, where the members' mocap
 //                        cameras play as the song asks, as in their own games (local_docs/183)
+//   default_imported_moments  WoR's default_cameras_moments (the same array): the clips' cameras (Moment01-10) of a
+//                        venue without the one a song asks (GH World Tour's have four; local_docs/203)
 //   imported_crowd_peds  {crowd1 = 1 .. crowd16 = 1}: our create_crowd_models makes g_crowd_members the config's
 //                        2D peds (crowd1..crowdN) and the 3D crowd's members (crowd_control animates that list; WoR's
 //                        lists 4 2D peds, and GH5's config's peds 5-8 stood in their bind pose)
@@ -94,9 +102,8 @@
 // ghwor_imported_venues = false: nothing of theirs is added (the game as it ships).
 
 #include "imported_venues.h"
-#include "keyboard.h"
-
 #include "settings.h"
+#include "widescreen.h"
 #include <rex/filesystem/file_system.h>
 #include <rex/ppc/hook.h>
 #include <rex/logging/log_category.h>
@@ -193,6 +200,17 @@ void AddTitle(uint8_t* base, Arena& arena, StructBuilder& s, uint32_t key, const
   s.Add(key, kTypeWideString, GuestWideString(base, arena, v.Get("name").empty() ? v.Get("zone") : v.Get("name")));
 }
 
+// The key of "zones/<zone>/<zone>.tex" with its slashes as they are: the game's keys (and guest_qb's) turn them into
+// backslashes.
+uint32_t SlashedTexdict(const std::string& zone) {
+  uint32_t crc = 0xFFFFFFFF;
+  for (const char c : "zones/" + zone + "/" + zone + ".tex") {
+    crc ^= uint8_t(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+    for (int bit = 0; bit < 8; ++bit) crc = (crc & 1) ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+  }
+  return crc;
+}
+
 // A game's brightness (imported_venue_brightness_<game>) as a factor, 0.8-2.0; 1 for a game without the setting.
 float Brightness(const std::string& game) {
   int32_t percent = 100;
@@ -203,6 +221,15 @@ float Brightness(const std::string& game) {
   if (game == "ghsh") percent = ghwor::GetSettings().imported_venue_brightness_ghsh.Get();
   if (game == "ghwt") percent = ghwor::GetSettings().imported_venue_brightness_ghwt.Get();
   return float(std::clamp(percent, 80, 200)) / 100.0f;
+}
+
+// GH Metallica's venues with a stage in the round, Meadowlands and The Forum: in_the_round=1, or its two zones by name,
+// for the packs imported by a launcher that did not write the line (up to 4.2.0; none has to be imported again).
+bool InTheRound(const Venue& v) {
+  if (const std::string value = v.Get("in_the_round"); !value.empty()) return value == "1";
+  if (v.Get("game") != "ghm") return false;
+  const uint32_t zone = QbKey(v.Get("zone"));  // a key: the case aside
+  return zone == QbKey("z_meadowlands") || zone == QbKey("z_forum");
 }
 
 // A launcher list of ids separated by |.
@@ -283,7 +310,8 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
   StructBuilder selective_bloom(base, arena);
   StructBuilder member_camera_zones(base, arena);
   StructBuilder jumbotrons(base, arena);
-  StructBuilder encore_streams(base, arena);
+  StructBuilder texdicts(base, arena);
+  std::vector<std::pair<uint32_t, std::string>> encore_stream_zones;  // the zones with an encore's sound, their game
   // The 2D crowd's peds by name (crowd1 .. crowd16) for our create_crowd_models' rebuild of g_crowd_members
   // (imported_crowd_members_update): crowd_control animates the members of that list, WoR's 4 2D peds (crowd1..crowd4)
   // and its 3D crowd's; a config of 8 (GH5's) left crowd5..crowd8 in their bind pose. (g_crowd_members itself is not
@@ -328,7 +356,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
     AddTitle(base, arena, entry, QbKey("title"), v);
     // GH Metallica's in-the-round venues (Meadowlands, The Forum): its LevelZones' flag, read by our
     // Progression_SetProgressionNodeFlags for a round song (local_docs/115).
-    if (v.Get("in_the_round") == "1") entry.Add(0, kTypeName, QbKey("in_the_round"));
+    if (InTheRound(v)) entry.Add(0, kTypeName, QbKey("in_the_round"));
     const uint32_t params = CloneStruct(base, arena, like_struct, {},
                                         {{QbKey("name"), kTypeString, GuestString(base, arena, zone)}});
     if (arena.failed() || !params || !AppendComponent(base, arena, level_zones, QbKey(id), kTypeStruct,
@@ -346,7 +374,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
       encore_entry.Add(QbKey("zone"), kTypeName, QbKey(zone));
       encore_entry.Add(QbKey("name"), kTypeString, GuestString(base, arena, zone));
       AddTitle(base, arena, encore_entry, QbKey("title"), v);
-      if (v.Get("in_the_round") == "1") encore_entry.Add(0, kTypeName, QbKey("in_the_round"));
+      if (InTheRound(v)) encore_entry.Add(0, kTypeName, QbKey("in_the_round"));
       if (Component(base, level_zones, QbKey(encore_id))) {
         REXLOG_INFO("[imported venues] {} has no encore entry: the game has a venue {}", id, encore_id);
       } else if (arena.failed() || !AppendComponent(base, arena, level_zones, QbKey(encore_id), kTypeStruct,
@@ -371,7 +399,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
     if (const std::string& game = v.Get("game"); game == "ghwt" || game == "ghm" || game == "ghvh" || game == "ghsh") {
       g_none_group_levels[QbKey(id)] = g_none_group_levels[QbKey(id + "_encore")] = QbKey(zone + "_cameras");
     }
-    if (v.Get("encore_stream") == "1") encore_streams.Add(QbKey(zone), kTypeInteger, 1);
+    if (v.Get("encore_stream") == "1") encore_stream_zones.emplace_back(QbKey(zone), v.Get("game"));
     if (v.Get("tone_map") == "none") {
       no_tone_map.Add(QbKey(zone), kTypeInteger, 1);
     } else if (!v.Get("tone_map").empty()) {
@@ -396,6 +424,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
     }
     if (!v.Get("jumbotron").empty()) {
       jumbotrons.Add(QbKey(zone), kTypeName, QbKey(v.Get("jumbotron")));
+      texdicts.Add(QbKey(zone), kTypeName, SlashedTexdict(zone));
     }
     if (!v.Get("crowd_config").empty()) {
       crowd_configs.Add(QbKey(zone), kTypeName, QbKey(v.Get("crowd_config")));
@@ -408,13 +437,20 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
   // The encores' sounds' banks there are (the converter's files\data\streams\imported_encores_<game>), for our
   // Preload_Encore_Event_Stream's LoadFSB (as guitar_startup_spawned loads the game's own: "streams/sixchannelfiles").
   std::vector<uint32_t> banks;
+  std::map<std::string, uint32_t> bank_of_game;
   for (const auto& [game, text] : kGames) {
     const std::string bank = std::string("imported_encores_") + game;
     if (by_game.count(game) && fs->Stat(std::string(kStreamsFolder) + bank + ".fsb.xen") &&
         fs->Stat(std::string(kStreamsFolder) + bank + ".dat.xen")) {
+      bank_of_game[game] = uint32_t(banks.size());
       banks.push_back(GuestString(base, arena, "streams/" + bank));
       REXLOG_INFO("[imported venues] the encores' sounds of {}: streams\\{}", text, bank);
     }
+  }
+  StructBuilder encore_streams(base, arena);
+  for (const auto& [zone, game] : encore_stream_zones) {
+    const auto bank = bank_of_game.find(game);
+    encore_streams.Add(zone, kTypeInteger, bank == bank_of_game.end() ? uint32_t(-1) : bank->second);
   }
   // The menu's data: games in kGames' order.
   std::vector<uint32_t> game_structs;
@@ -470,7 +506,10 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
   common_encore.Add(QbKey("ScriptTable"), kTypeArray, MakeStructArray(base, arena, encore_steps, empty_word));
   common_encore.Add(0, kTypeName, QbKey("EndWithDefaultCamera"));
   common_encore.Add(0, kTypeName, QbKey("SyncWithNoteCameras"));
-  if (arena.failed() || !SetGlobal(base, arena, QbKey("imported_venue_menu"), kTypeStruct, menu.address()) ||
+  const uint32_t moments = GlobalArray(base, "default_cameras_moments");
+  if (arena.failed() || !moments ||
+      !SetGlobal(base, arena, QbKey("default_imported_moments"), kTypeArray, moments) ||
+      !SetGlobal(base, arena, QbKey("imported_venue_menu"), kTypeStruct, menu.address()) ||
       !SetGlobal(base, arena, QbKey("imported_common_encore_transition"), kTypeStruct, common_encore.address()) ||
       !SetGlobal(base, arena, QbKey("imported_venue_ids"), kTypeStruct, ids.address()) ||
       !SetGlobal(base, arena, QbKey("imported_venue_crowd_configs"), kTypeStruct, crowd_configs.address()) ||
@@ -491,11 +530,13 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
       !SetGlobal(base, arena, QbKey("imported_venue_selective_bloom"), kTypeStruct, selective_bloom.address()) ||
       !SetGlobal(base, arena, QbKey("imported_bloom_selective"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("imported_venue_jumbotrons"), kTypeStruct, jumbotrons.address()) ||
+      !SetGlobal(base, arena, QbKey("imported_venue_texdicts"), kTypeStruct, texdicts.address()) ||
       !SetGlobal(base, arena, QbKey("imported_screen_fx_applied"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("imported_venue_encore_streams"), kTypeStruct, encore_streams.address()) ||
       !SetGlobal(base, arena, QbKey("imported_encore_banks"), kTypeArray,
                  MakeArray(base, arena, kTypeString, banks, empty_word)) ||
-      !SetGlobal(base, arena, QbKey("imported_encore_banks_loaded"), kTypeInteger, 0) ||
+      !SetGlobal(base, arena, QbKey("imported_encore_bank"), kTypeInteger, uint32_t(-1)) ||
+      !SetGlobal(base, arena, QbKey("imported_encore_fsb"), kTypeInteger, uint32_t(-1)) ||
       !SetGlobal(base, arena, QbKey("imported_venue_encore_intro"), kTypeInteger,
                  ghwor::GetSettings().imported_encore_intro.Get() ? 1 : 0) ||
       !SetGlobal(base, arena, QbKey("imported_venue_own_cameras"), kTypeInteger,
@@ -606,6 +647,27 @@ bool GHWoRParticleSlotHook(PPCRegister& r3) {
   return true;
 }
 
+// A sound bank (FSB) takes the first of the game's free places (sub_823A8DD8: ten, a list whose head is this global)
+// without checking that there is one: with none left it wrote through a null pointer. Two banks are the game's own, up
+// to three a song's, one the song list's previews' and one the imported encores' (kPreloadEncore, imported_scripts.cpp).
+namespace {
+constexpr uint32_t kFreeBankPlaces = 0x8298D6C8;
+std::atomic<uint32_t> g_no_bank_place{0};
+}  // namespace
+
+// [[midasm_hook]] 0x823A9828 (sub_823A9828's entry; every bank is loaded by it): r3 = the bank's name, then the answer.
+// True returns at once with -1, which all its callers take as a bank that did not open (a preview stays silent).
+bool GHWoRNoBankPlaceHook(PPCRegister& r3) {
+  uint8_t* base = guest_qb::GuestBase();
+  if (!base || guest_qb::L32(base, kFreeBankPlaces)) return false;
+  const uint32_t n = g_no_bank_place.fetch_add(1) + 1;
+  if (n <= 4 || n % 1000 == 0) {
+    REXLOG_WARN("[sound banks] no place left for another sound bank: this one is not loaded ({} so far)", n);
+  }
+  r3.s64 = -1;
+  return true;
+}
+
 bool GHWoRCullNoBoundsHook(PPCRegister& r27, PPCRegister& r31) {
   uint8_t* base = guest_qb::GuestBase();
   const uint32_t obj = r31.u32;
@@ -698,6 +760,31 @@ void GHWoRZoneSkeletonHook(PPCRegister& r4, PPCRegister& r5) {
   }
 }
 
+// Anim_AnimExists and Anim_GetAnimLength (sub_824EE940, sub_824EE8E0) find a resource by its name through sub_824EE830
+// and take what comes as an animation: its data's [+4] as a pointer, the length at +8 of it. band_playloop asks them for
+// the animation "none" (an event of the song that names no loop: the member goes back to its set's), looking in every
+// asset context. The game has nothing with that name; World Tour's z_goth and z_military have a texture called none,
+// whose data's [+4] is its own name's key: the length was read at 0x806FFF38 and the game ended (ghwor_2024: Band
+// Hero's Just A Girl in Wilted Orchid, at the song's first such event). What is not an animation is not found now, as
+// in the game's own venues. An animation's class is told by its vtable, as all of them have it (1,130 of 1,130 loaded).
+namespace {
+constexpr uint32_t kAnimationAssetVtable = 0x82001998;
+std::atomic<uint32_t> g_not_animation_logged{0};
+}  // namespace
+
+// [[midasm_hook]] 0x824EE880 (sub_824EE830, after lwz r3,0(r3)): r3 = the resource with the name asked for, or 0.
+void GHWoRAnimationByNameHook(PPCRegister& r3) {
+  uint8_t* base = guest_qb::GuestBase();
+  if (!r3.u32 || !base || guest_qb::L32(base, r3.u32) == kAnimationAssetVtable) {
+    return;
+  }
+  if (g_not_animation_logged.fetch_add(1, std::memory_order_relaxed) < 8) {
+    REXLOG_INFO("[imported venues] an animation {:08X} asked for: the resource with that name in {:08X} is another kind "
+                "(none: the member's own animations)", guest_qb::L32(base, r3.u32 + 8), guest_qb::L32(base, r3.u32 + 12));
+  }
+  r3.u64 = 0;
+}
+
 // --- the venue props' light group (local_docs/184) -------------------------------------------------------------------
 // A venue's own props (Ozzfest's tentacle, Strutter's Farm's Ferris wheel, AT&T Park's balls, ...) are gameobjects lit
 // by the light group of their profile, and most profiles say lightgroup = none. The World Tour-era games' lights of that
@@ -770,39 +857,28 @@ void GHWoRPropLightGroupAgainHook(PPCRegister& r4, PPCRegister& r5, PPCRegister&
 // (ghwor_wt11_frame21447, e630: 0.40 -> 1.0 at the card's composite).
 namespace {
 std::atomic<bool> g_selective_bloom_logged{false};
+}
 
-// A song in one of World Tour's venues (imported_bloom_selective, set by our Venue_ScreenFX).
-bool SelectiveBloom() {
-  if (!ghwor::PlayingSong()) return false;
-  const uint8_t* base = guest_qb::GuestBase();
-  if (!base) return false;
+// [[midasm_hook]] 0x82638190 (sub_82638158, the bloom2 effect's passes: lwz r30,36(r22)): r22 = the effect, a copy made
+// for this frame (sub_82638B58). +25 = its fullscreen field, +36 = its material part, which the next instructions make
+// "is any bloom-flagged object in view?". fullscreen = 0 in a song while the venue is one of World Tour's
+// (imported_bloom_selective, set by our Venue_ScreenFX).
+//
+// It has to be here, before the game asks the effect whether it is active (0x826381EC: material part or fullscreen).
+// Until 2.2.0 only the later test of the fullscreen pass (0x826385E4) was changed: with no bloom-flagged object in view
+// neither pass wrote the bloom's texture, and the blur that follows added it to itself, twice as bright each frame,
+// until the whole picture was white (the encore's intro in Heilm's Keep and Wilted Orchid). Now the game sees an effect with nothing to do and takes the bloom out of the frame's flags too
+// (sub_8252F6C8), as with its own camera profiles without the fullscreen part. An effect without a material part (the
+// visualizers' bloom, materialfilter 0) is not the venue's and stays as it is.
+void GHWoRSelectiveBloomHook(PPCRegister& r22) {
+  uint8_t* base = guest_qb::GuestBase();
+  if (!base || !r22.u32 || !base[r22.u32 + 25] || !guest_qb::L32(base, r22.u32 + 36)) return;
+  if (!ghwor::SongShown()) return;
   static const uint32_t key = guest_qb::QbKey("imported_bloom_selective");
   const uint32_t node = guest_qb::GlobalNode(base, key);
-  return node && guest_qb::L32(base, node + 12) == 1;
-}
-}  // namespace
-
-// [[midasm_hook]] 0x826385E4 (sub_82638158, the bloom2 effect's passes: cmplwi cr6,r25,0 after lbz r25,25(r22), its
-// fullscreen field): r25 = 0 in a song while the venue is one of World Tour's (imported_bloom_selective, set by our
-// Venue_ScreenFX).
-void GHWoRSelectiveBloomHook(PPCRegister& r25) {
-  if (!r25.u32 || !SelectiveBloom()) return;
-  r25.u32 = 0;
+  if (!node || guest_qb::L32(base, node + 12) != 1) return;
+  base[r22.u32 + 25] = 0;
   if (!g_selective_bloom_logged.exchange(true)) {
     REXLOG_INFO("[imported venues] the bloom of World Tour's venue: only the bloom-flagged objects (fullscreen 0)");
   }
-}
-
-// The bloom's source (screen buffer 18, 320x180) is written by the fullscreen part, or by the material part, which
-// without the fullscreen one replaces it instead of adding to it. The material part is skipped when no bloom-flagged
-// object is in view (the effect's +36, and the render list's +80 for stage 20). With both left out nothing wrote the
-// source, and the passes after them, which blur it and add the result to it, took their own picture of the frame
-// before: it grew to white within a second (Will Heilm's Keep's intro, and its shots with no flagged object). The
-// material part with an empty list clears its buffer and copies the black over the source: no bloom, as there is
-// nothing to glow.
-//
-// [[midasm_hook]] 0x82638760 and 0x82638778 (sub_82638158, the two "cmplwi cr6,r11,0" that skip the material part):
-// r11 = whether there is something to draw, r30 = 0 when the fullscreen part did not run.
-void GHWoRSelectiveBloomEmptyHook(PPCRegister& r11, PPCRegister& r30) {
-  if (!r11.u32 && !r30.u32 && SelectiveBloom()) r11.u64 = 1;
 }

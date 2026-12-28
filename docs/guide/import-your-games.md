@@ -16,9 +16,11 @@ all mixed with the game's own. Any band, on any stage, playing any song.
 | Guitar Hero 5 | ✅ | ✅ | ✅ | ✅ | |
 | Band Hero | ✅ | ✅ | ✅ | ✅ | |
 
-Songs come with their band, their motion capture and their camera shots. Guest artists (Ozzy, Kurt Cobain, Johnny Cash,
-Lemmy...) play their own songs. In Van Halen's "(Oh) Pretty Woman" your guitarist picks up Eddie's drill, as in Van
-Halen's own game (import its instruments to have it).
+Songs come with their band, its moves and motion capture, and their camera shots. Guest artists (Ozzy, Kurt Cobain,
+Johnny Cash, Lemmy...) play their own songs. In Van Halen's "(Oh) Pretty Woman" your guitarist picks up Eddie's drill, as in Van
+Halen's own game (import its instruments to have it). Guitar Hero: Metallica's stage in the round is there for its six
+songs (Battery, Creeping Death, For Whom The Bell Tolls, Master of Puppets, Seek & Destroy and The Unforgiven) at the
+Meadowlands and The Forum.
 
 ## 💿 What you need
 
@@ -41,6 +43,14 @@ again** makes it anew.
 When a new launcher improves what it imports, that game says **Update** (with what changed: characters, instruments,
 stages, highways or songs), and the DLC tab shows a dot. Press **Import again** to have it; until then the game keeps
 working with what you imported before.
+
+The launcher also tells you when you press **Play**, with what the new version brings, for your custom songs and the
+GHWT:DE characters too:
+
+- **Convert now** does what is ticked, and then you can play. If the launcher does not find a game's files, **Choose…**
+  asks you for them.
+- **Remind me later** starts the game, and asks again the next time you open the launcher.
+- **Ignore** starts the game, and does not ask again until there is a newer version.
 
 ## 🎵 Finding it in the game
 
@@ -65,7 +75,7 @@ your own rockers.
 
 ## ⚠️ Good to know
 
-- At most 1,024 imported character looks can be on at once.
+- At most 2,048 imported character looks can be on at once. Past that, the launcher marks the ones the game leaves out.
 - Online, a friend without the same imports sees a random rocker instead of your imported one, and imported stages are
   not offered.
 - It is a lot of content from many games: if something looks wrong, [tell us](troubleshooting.md).

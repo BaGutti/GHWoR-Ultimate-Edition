@@ -4,6 +4,7 @@
 
 #include "settings.h"
 
+#include <native_x_renderer/native_x_renderer.h>
 #include <rex/logging/log_category.h>
 #include <rex/platform/file.h>
 #include <rex/settings_registry.h>
@@ -170,6 +171,9 @@ constexpr Default kDefaults[] = {
     // the vocals, which need a microphone. A real guitar or drum kit keeps its own kind. 8 = drum kit, 0 = the
     // SDK default (a gamepad).
     {"hid.gamepad_subtype", "6"},
+    // A Guitar Hero guitar told as Windows tells it (7, with the flag of a touch slider): the game reads World Tour's
+    // slider only then (docs/technical/touch-slider.md). A Rock Band guitar stays 6. 0 = every guitar 6, no slider.
+    {"hid.guitar_subtype", "-1"},
     // A controller plays a song as in Guitar Hero III, which had a layout for one (the menus stay as they are: A, B, the
     // D-pad): the frets on LT (green), LB (red), RB (yellow), RT (blue) and A (orange), no strum (a change of the frets
     // held plays, while one is held: a fret pressed, or one released while another is held), Star Power on the D-pad or
@@ -213,6 +217,11 @@ constexpr Default kDefaults[] = {
     // first test, a condenser microphone at 0 dB: the pitch line jumped). The launcher's Gain row changes it.
     {"apu.usb_microphone_1_gain", "-12"},
     {"apu.usb_microphone_2_gain", "-12"},
+    // A microphone's read ends only once the game has taken the one before it (SDK change next-20). The game keeps two
+    // and always looks at the first one first: with a PC microphone two ended together every 40 ms, it took them the
+    // wrong way round, and the singer's voice crackled in the speakers (docs/technical/microphone.md). false = the SDK
+    // default, as up to 2.2.0.
+    {"apu.usb_microphone_in_turn", "true"},
     // Start pressed on a second controller: the game asks that controller to sign in, and only the first
     // has a profile. The sign-in UI closes as when the player cancels it, and the game shows its "not
     // signed in" message (sign in / continue without saving); the SDK default reported a sign-in change
@@ -330,15 +339,14 @@ constexpr Default kDefaults[] = {
     // meters with it); its width, every player's (50-120: the lanes, gems and buttons at the same height); its length in time in percent (100, 125, 150, 170: the notes seen that much earlier, the console's
     // highway continued in its own perspective, at the same speed at the strike line, for every player); its perspective in
     // percent of the console's (25-150: flatter or steeper), and with ghwor_highway_keep_speed the notes at the console's
-    // speed at the strike line whatever the perspective (the times on the highway shorter below 100, longer above); its
-    // look, "original" or "dark" (the community's black highway); the crowd, false to hide it during songs (the game's
-    // soundcheck cheat). 100, 100, 100, false, "original" and true = as on the console.
+    // speed at the strike line whatever the perspective (the times on the highway shorter below 100, longer above); the
+    // crowd, false to hide it during songs (the game's soundcheck cheat). 100, 100, 100, false and true = as on the
+    // console.
     {"ghwor.highway_scale", "100"},
     {"ghwor.highway_width", "100"},
     {"ghwor.highway_length", "100"},
     {"ghwor.highway_perspective", "100"},
     {"ghwor.highway_keep_speed", "false"},
-    {"ghwor.highway_style", "original"},
     {"ghwor.crowd", "true"},
     // The whammy bar's bend of a held sustain (true, as on the console; false keeps the pitch, the bar still wobbles the
     // note and fills Star Power), and how much of your instrument's track stays on a miss or a strum without a note, in
@@ -370,8 +378,8 @@ constexpr Default kDefaults[] = {
     {"ghwor.strum_miss_overstrum", "false"},
     {"ghwor.anti_ghosting", "false"},
     // Infinite front-end (src/gameplay.cpp), with hit_preset "custom": HOPOs and taps fretted before they reach the hit
-    // window count as they enter it, as in YARG; a miss or an overstrum clears it. false = as on the
-    // console. The other presets set their own.
+    // window count as they enter it, as in YARG. false = only within a third of the window after a fret change. The
+    // other presets set their own.
     {"ghwor.infinite_front_end", "false"},
     // The hit window centered where a note crosses the buttons, with any preset (src/hit_engine.cpp). false = the game's:
     // a note is judged 16 ms after it is drawn there.
@@ -383,6 +391,9 @@ constexpr Default kDefaults[] = {
     // lyrics-only highway, which it never switches on. false = as on the console.
     {"ghwor.show_lyrics", "false"},
     {"ghwor.lyrics_size", "100"},
+    // The minutes and seconds of the song played so far, in a panel over its progress bar (src/imported_scripts.cpp,
+    // docs/technical/song-time.md). false = as on the console.
+    {"ghwor.song_time", "false"},
     // Chords in a tap phrase, and notes on a lower fret than a sustain still held, can be hit
     // (src/clonehero_notes.cpp); false = as on the console, where neither can be hit.
     {"ghwor.clonehero_notes", "true"},
@@ -392,12 +403,12 @@ constexpr Default kDefaults[] = {
     // A song of the player's own with four drum lanes on the four-lane highway with any kit (src/drums.cpp).
     {"ghwor.song_drum_lanes", "true"},
     // Images that replace the game's textures (NativeXRenderer's D176, docs/technical/mods.md): a folder next to the executable, each
-    // image named by the texture's hash (16 hexadecimal digits, then anything; .png, .jpg or .jpeg; subfolders too); the
+    // image named by the texture's hash (16 hexadecimal digits, then anything; .dds, .png, .jpg...; subfolders too); the
     // note highway's is 38E266C86DB5FC0C. native_x_renderer_texture_log = true logs every texture's hash as it loads.
     {"native_x_renderer.texture_replacements", "textures"},
     // The note highway's picture from a folder (src/highway_images.cpp; the launcher's Mods > Highway gallery writes them):
-    // the folder, the picture (a file of it, "<random>" for a random one at each song, empty for the game's own), where a
-    // random one comes from ("all" or "favorites"), the favorites (names separated by |), and how bright pictures are
+    // the folder, the picture (a file of it, "<random>" for a random one at each song, "<dark>" for a black highway, empty
+    // for the game's own), where a random one comes from ("all" or "favorites"), the favorites (names separated by |), and how bright pictures are
     // darkened toward black for all ("off", "auto" or a percent) and for some (name:value separated by |).
     {"ghwor.highway_folder", ""},
     {"ghwor.highway_image", ""},
@@ -596,39 +607,67 @@ std::string PathUtf8(const std::filesystem::path& path) {
 }  // namespace
 
 void ConfigureModPacks(rex::SettingsRegistry& registry, const std::filesystem::path& user_root) {
-  // Given on the command line, the setting is the player's own: the list is not read.
-  rex::Result<rex::SettingBase*> overlays_setting = registry.Find("title.game_overlays");
-  if (overlays_setting && *overlays_setting &&
-      (*overlays_setting)->GetLayer() == rex::SettingLayer::kCommandLine) {
-    return;
-  }
   // Nothing here may stop the game: a failure leaves the setting as it is.
   try {
-    const std::filesystem::path mods = user_root / "Mods";
-    std::ifstream list(mods / "enabled.txt", std::ios::binary);
-    if (!list) {
-      return;
-    }
-    // A folder a line, the launcher's comment lines (#) and blank ones skipped.
-    std::string overlays;
-    std::string line;
-    for (int number = 1; std::getline(list, line); ++number) {
-      if (number == 1 && line.rfind("\xEF\xBB\xBF", 0) == 0) line.erase(0, 3);
-      const size_t begin = line.find_first_not_of(" \t\r");
-      if (begin == std::string::npos || line[begin] == '#') continue;
-      const std::string folder = line.substr(begin, line.find_last_not_of(" \t\r") + 1 - begin);
-      if (!ModPackFolderName(folder)) {
-        REXLOG_WARN("[mods] line {} of Mods\\enabled.txt is not a folder's name: left out", number);
-        continue;
-      }
-      const std::filesystem::path files = mods / rex::string::to_path(folder) / "files";
+    // The imported songs' own files over the game's: the loops of the band's bodies (src/imported_characters.cpp,
+    // kLoopArchives), under names the game does not have. Before the mods: a pack's file wins.
+    std::vector<std::filesystem::path> folders;
+    const std::filesystem::path content = user_root / "0000000000000000" / "41560883" / "00000002";
+    std::error_code content_ec;
+    for (const auto& entry : std::filesystem::directory_iterator(content, content_ec)) {
       std::error_code ec;
-      if (!std::filesystem::is_directory(files, ec)) {
-        REXLOG_WARN("[mods] pack {} is on (Mods\\enabled.txt) but has no files folder: left out", folder);
-        continue;
+      const std::filesystem::path loops = entry.path() / "loops";
+      if (PathUtf8(entry.path().filename()).rfind("imported-songs-", 0) == 0 && std::filesystem::is_directory(loops, ec))
+        folders.push_back(loops);
+    }
+    std::sort(folders.begin(), folders.end());
+    std::string overlays;
+    const auto add = [&](const std::string& path) { overlays += (overlays.empty() ? "" : "|") + path; };
+    for (const std::filesystem::path& folder : folders) add(PathUtf8(folder));
+
+    // Given on the command line, the setting is the player's own: the list is not read. Without a list, it stays too.
+    const std::filesystem::path mods = user_root / "Mods";
+    rex::Result<rex::SettingBase*> setting = registry.Find("title.game_overlays");
+    const bool command_line =
+        setting && *setting && (*setting)->GetLayer() == rex::SettingLayer::kCommandLine;
+    std::ifstream list;
+    if (!command_line) list.open(mods / "enabled.txt", std::ios::binary);
+    if (command_line || !list) {
+      if (folders.empty()) return;
+      if (const std::string theirs = SettingValue<std::string>("title.game_overlays", {}); !theirs.empty()) add(theirs);
+    } else {
+      // A folder a line, the launcher's comment lines (#) and blank ones skipped. A pack's `files` go over the game's
+      // files, and NativeXRenderer draws its `textures` over the game's (images named by a texture's hash).
+      std::vector<native_x_renderer::TexturePack> texture_packs;
+      std::string line;
+      for (int number = 1; std::getline(list, line); ++number) {
+        if (number == 1 && line.rfind("\xEF\xBB\xBF", 0) == 0) line.erase(0, 3);
+        const size_t begin = line.find_first_not_of(" \t\r");
+        if (begin == std::string::npos || line[begin] == '#') continue;
+        const std::string folder = line.substr(begin, line.find_last_not_of(" \t\r") + 1 - begin);
+        if (!ModPackFolderName(folder)) {
+          REXLOG_WARN("[mods] line {} of Mods\\enabled.txt is not a folder's name: left out", number);
+          continue;
+        }
+        const std::filesystem::path pack = mods / rex::string::to_path(folder);
+        const std::filesystem::path files = pack / "files", textures = pack / "textures";
+        std::error_code ec;
+        const bool has_files = std::filesystem::is_directory(files, ec);
+        const bool has_textures = std::filesystem::is_directory(textures, ec);
+        if (!has_files && !has_textures) {
+          REXLOG_WARN("[mods] pack {} is on (Mods\\enabled.txt) but has no files nor textures folder: left out", folder);
+          continue;
+        }
+        if (has_files) {
+          add(PathUtf8(files));
+          REXLOG_INFO("[mods] pack {} on: its files over the game's ({})", folder, PathUtf8(files));
+        }
+        if (has_textures) {
+          texture_packs.push_back({folder, textures});
+          REXLOG_INFO("[mods] pack {} on: its images over the game's textures ({})", folder, PathUtf8(textures));
+        }
       }
-      overlays += (overlays.empty() ? "" : "|") + PathUtf8(files);
-      REXLOG_INFO("[mods] pack {} on: its files over the game's ({})", folder, PathUtf8(files));
+      native_x_renderer::SetTexturePacks(std::move(texture_packs));
     }
     // Locked by the game's code, even empty: the list wins over a game_overlays of a REX_ environment variable and of
     // ghwor.toml (the command line's is kept, above).

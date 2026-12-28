@@ -33,6 +33,14 @@
 //   (OnMiss), and a strum inside its wait is no double strum (0x821813B4). Unlike YARG's it keeps its strum leniency,
 //   so it still hits a note whose frets come, or which enters the window, inside it: cutting that wait (YARG's) made
 //   the bot miss strummed notes it strummed just before their window opened.
+//   Casual, Precise and Custom have a HOPO leniency of their own instead, the game's off (StrumAfterHopo): any strum with
+//   no note open costs nothing for 96 ms from the hit of a HOPO or tap (48 when a strum was waiting for its frets then;
+//   Precise: the first strum until that note's window closes, a third of the window); past it a strum waits for a note
+//   that opens within 48 ms.
+// - A strum after a note hit by its frets. That note stays the first one until its window is over, and the game matches a
+//   strum against it again: such a strum only moves the first note on, and hits the next one a frame later, with its wait
+//   for frets. With Casual, Precise and Custom it passes over the notes already hit and hits in its own frame
+//   (StrumPassesBy, OnStrumHit); from 2.1.0 to 2.4.0 its wait was cut there and the note got no strum.
 // - HOPO and tap chords (YARG's rules, in every preset but Default; src/clonehero_notes.cpp has
 //   the hooks, which read the notes). The game hits a HOPO chord by a strum only in the strum's own frame and with its
 //   exact frets: a chord completed 6 ms after the strum was missed. A strum waiting for its frets hits one now, and a
@@ -380,13 +388,18 @@ bool WasHit(const uint8_t* base, uint32_t player, uint32_t index) {
   return false;
 }
 
+// The first note of the player's not hit yet, in the window or the next to enter it.
+uint32_t FirstNotHit(const uint8_t* base, uint32_t player) {
+  uint32_t first = Load32(base, player + kHeadNote);
+  for (int guard = 0; guard < 16 && WasHit(base, player, first); ++guard) ++first;
+  return first;
+}
+
 // The first note in the player's window not hit yet is a HOPO, or the player is in a tap phrase (no
 // overstrum then while the streak lives).
 bool HeadIsHopoOrTap(GuestCall& call, uint8_t* base, uint32_t player) {
   if (base[player + kInTapPhrase] != 0) return true;
-  uint32_t first = Load32(base, player + kHeadNote);
-  for (int guard = 0; guard < 16 && WasHit(base, player, first); ++guard) ++first;
-  return NoteIsHopo(call, base, Load32(base, player + 24), first);
+  return NoteIsHopo(call, base, Load32(base, player + 24), FirstNotHit(base, player));
 }
 
 // No overstrum before the chart's first note has passed or after its last note is hit, with no sustain held.
@@ -429,6 +442,8 @@ double DynamicWindow(double from_previous, double to_next) {
 }
 
 
+constexpr double kNever = -1e12;
+
 struct PlayerState {
   uint32_t object = 0;
   bool ghosted = false;       // a ghost since the head note was hit or missed
@@ -437,7 +452,8 @@ struct PlayerState {
   bool hopo_strum = false;    // a hit without a strum since the last strum: the HOPO leniency may take one
   bool strum_eaten = false;   // the last strum, and its wait for frets, were the HOPO leniency's
   double strum_ms = 0;        // the player's time at the last strum
-  double hopo_until = 0;      // the player's time (ms) the preset's HOPO leniency lasts to
+  double hopo_until = kNever;  // the player's time (ms) the preset's HOPO leniency lasts to
+  double hopo_ms = kNever;     // the player's time at the hit it counts from
   int ghosts = 0;             // the ghosts since the last hit, miss or overstrum
   uint32_t newly = 0;         // frets pressed this frame, less those let go in the last 25 ms
   std::array<double, 5> released_at{-1e12, -1e12, -1e12, -1e12, -1e12};  // real ms
@@ -506,6 +522,67 @@ bool WaitForNote(uint32_t player, double reference_ms, double note_ms) {
   return true;
 }
 
+// The game's own overstrum, and what it leaves (0x82181DD8).
+void MakeOverstrum(PPCContext& ctx, uint8_t* base, uint32_t player) {
+  {
+    GuestCall call(ctx);
+    call(Overstrum, base, player, 0u, 0u, 0u, g_frame->reference_ms);
+  }
+  Store32(base, player + kLastHit, 0);
+  ghwor::gameplay::DisarmFrontEnd(player);
+  ghwor::hit_engine::OnMiss(player);
+}
+
+std::atomic<int> g_late_logs{0};
+
+// Casual, Precise and Custom, each frame: the HOPO leniency, which lasts only while no note is open, and a strum with
+// none open. True: the leniency took the strum. With the HOPO or tap hit still the window's first note the game judges
+// no such strum (its loop ends at the next note), so it is judged here; else at GHWoRStrumNoNoteHook and
+// GHWoRStrumHopoFretsHook, right after.
+bool StrumAfterHopo(const PPCRegister& r1, uint8_t* base, uint32_t player, PlayerState& p, bool strum) {
+  const double now = g_frame->player_ms;
+  p.strum_eaten = false;
+  if (now < p.hopo_ms) p.hopo_until = p.hopo_ms = kNever;  // the song again
+  if (!strum && now > p.hopo_until) return false;
+  PPCContext* ctx = LiveContext(r1);
+  if (!ctx) return false;
+  int32_t note_ms;
+  {
+    GuestCall call(*ctx);
+    note_ms = NoteTime(call, base, Load32(base, player + 24), FirstNotHit(base, player));
+  }
+  if (note_ms != INT32_MIN && g_frame->reference_ms >= note_ms) {  // a note is open: the strum is for it
+    p.hopo_until = kNever;
+    return false;
+  }
+  if (!strum) return false;
+  const Config& c = Current();
+  if (now <= p.hopo_until) {
+    if (g_eaten_logs.fetch_add(1) < 4) {
+      REXLOG_INFO("[hit engine] a strum {:.0f} ms before the HOPO leniency's end: no overstrum", p.hopo_until - now);
+    }
+    if (!c.hopo_all) p.hopo_until = kNever;  // Precise: the first strum only
+    StoreF(base, player + kPendingStrum, -1.0f);
+    p.strum_eaten = true;
+    return true;
+  }
+  if (!WasHit(base, player, Load32(base, player + kHeadNote))) return false;
+  if (note_ms != INT32_MIN && WaitForNote(player, g_frame->reference_ms, note_ms)) return false;
+  StoreF(base, player + kPendingStrum, -1.0f);
+  if (!c.punish) return false;
+  bool forgiven = false;
+  {
+    GuestCall call(*ctx);
+    forgiven = StrumForgiven(call, base, player, false);
+  }
+  if (forgiven) return false;
+  MakeOverstrum(*ctx, base, player);
+  if (g_late_logs.fetch_add(1) < 4) {
+    REXLOG_INFO("[hit engine] a strum with no note near, past the HOPO leniency: an overstrum");
+  }
+  return false;
+}
+
 }  // namespace
 
 namespace ghwor::hit_engine {
@@ -549,9 +626,22 @@ uint32_t ChordHeld(uint32_t held, uint32_t chord) {
   return (held & ((std::bit_floor(frets) << 1) - 1)) == chord ? chord : held;
 }
 
-void OnInputFrame(uint32_t player, uint32_t held, uint32_t last, bool strum) {
+bool HeadIsHit(uint32_t player) {
+  const uint8_t* base = Base();
+  return base && player && Current().strict && WasHit(base, player, Load32(base, player + kHeadNote));
+}
+
+void OnStrumHit(uint32_t player, uint32_t note) {
   uint8_t* base = Base();
-  if (!base || !player) return;
+  if (!base || !player || !Current().strict) return;
+  const uint32_t head = Load32(base, player + kHeadNote);
+  // The game stores the note as the first one itself when it hits (0x82181B38).
+  if (head != note && WasHit(base, player, head)) Store32(base, player + kHeadNote, note);
+}
+
+bool OnInputFrame(const PPCRegister& r1, uint32_t player, uint32_t held, uint32_t last, bool strum) {
+  uint8_t* base = Base();
+  if (!base || !player) return false;
   PlayerState& p = StateFor(player);
   const uint32_t now = held & kFrets, before = last & kFrets;
   p.held = now;
@@ -566,43 +656,48 @@ void OnInputFrame(uint32_t player, uint32_t held, uint32_t last, bool strum) {
     if ((before & kEach[i]) && !(now & kEach[i])) p.released_at[i] = real;
     if ((now & kEach[i]) && !(before & kEach[i]) && real - p.released_at[i] > 25.0) p.newly |= kEach[i];
   }
-  if (!strum) return;
-  p.strum_ms = g_frame->player_ms;
+  if (strum) p.strum_ms = g_frame->player_ms;
   const Config& c = Current();
+  if (c.strict) return StrumAfterHopo(r1, base, player, p, strum);
+  if (!strum) return false;
   const bool eaten = c.hopo_ms >= 0 && p.hopo_strum && g_frame->player_ms <= p.hopo_until;
-  if (!c.hopo_all) p.hopo_strum = false;  // YARG's and Precise: a HOPO leniency takes one strum
+  p.hopo_strum = false;  // YARG's: a HOPO leniency takes one strum
   p.strum_eaten = eaten;
   if (eaten && g_eaten_logs.fetch_add(1) < 4) {
     REXLOG_INFO("[hit engine] a strum {:.0f} ms before the HOPO leniency's end: no overstrum",
                 p.hopo_until - g_frame->player_ms);
   }
+  return eaten;
 }
 
-void OnHit(uint32_t player, bool fretted, double note_ms, double reference_ms) {
+void OnHit(uint32_t player, bool fretted, bool hopo, double note_ms, double reference_ms) {
   if (!player) return;
   PlayerState& p = StateFor(player);
   p.ghosted = false;
   p.ghosts = 0;
   p.strum_eaten = false;
-  // Any hit ends the strum's wait. The game kept a strum eaten by the HOPO leniency waiting after its hit,
-  // and its expiry made an overstrum (ghwor_1816).
-  if (Current().strict) {
-    if (uint8_t* base = Base()) StoreF(base, player + kPendingStrum, -1.0f);
+  const Config& c = Current();
+  const double now = reference_ms - g_frame->lead_ms;
+  if (c.strict) {
+    uint8_t* base = Base();
+    if (!base) return;
+    // Any hit ends the strum's wait (the game's own hits do, 0x82182150).
+    const bool waiting = LoadF(base, player + kPendingStrum) >= 0.0f;
+    StoreF(base, player + kPendingStrum, -1.0f);
+    p.hopo_until = kNever;
+    if (!hopo) return;
+    p.hopo_ms = now;
+    if (waiting) {
+      p.hopo_until = now + (c.no_note_third ? g_frame->window_ms / 3 : 48.0) * g_frame->speed;
+    } else {
+      // Precise: until the hit note's window closes (song time).
+      p.hopo_until = c.hopo_to_window ? note_ms + g_frame->late_ms : now + c.hopo_ms * g_frame->speed;
+    }
+    return;
   }
   if (fretted) {
-    const Config& c = Current();
     p.hopo_strum = true;
-    if (c.hopo_to_window) {
-      p.hopo_until = note_ms + g_frame->late_ms;  // Precise: until the hit note's window closes (song time)
-    } else {
-      double hopo_ms = c.hopo_ms;
-      // 48 ms instead of 96 when a strum was waiting for its frets as the HOPO was hit.
-      if (c.hopo_all) {
-        const uint8_t* base = Base();
-        if (base && LoadF(base, player + kPendingStrum) >= 0.0f) hopo_ms = 48;
-      }
-      p.hopo_until = std::max(reference_ms - g_frame->lead_ms, note_ms) + hopo_ms * g_frame->speed;
-    }
+    p.hopo_until = std::max(now, note_ms) + c.hopo_ms * g_frame->speed;
   }
 }
 
@@ -724,7 +819,12 @@ void GHWoRHitReferenceHook(PPCRegister& f29) {
 }
 
 void GHWoRStrumExpiredHook(PPCRegister& r1, PPCRegister& r27, PPCRegister& f7, PPCRegister& f9, PPCRegister& f29) {
-  if (!r27.u32 || !(f9.f64 >= 0.0 && f7.f64 < 0.0)) return;
+  if (!r27.u32) return;
+  // Casual, Precise and Custom: the game's HOPO leniency (its timer just went down) off, for theirs (StrumAfterHopo).
+  if (Current().strict) {
+    if (uint8_t* base = Base()) StoreF(base, r27.u32 + kHopoLeniency, -1.0f);
+  }
+  if (!(f9.f64 >= 0.0 && f7.f64 < 0.0)) return;
   PlayerState& player = StateFor(r27.u32);
   // The HOPO leniency's strum. With Casual, Precise and Custom the leniency lasts only while no note is in the window,
   // so an expiring strum, which had a note, is judged as any other.
@@ -748,13 +848,7 @@ void GHWoRStrumExpiredHook(PPCRegister& r1, PPCRegister& r27, PPCRegister& f7, P
     }
     if (forgiven) return;
   }
-  {
-    GuestCall call(*ctx);
-    call(Overstrum, base, r27.u32, 0u, 0u, 0u, f29.f64);
-  }
-  Store32(base, r27.u32 + kLastHit, 0);  // as the game's own overstrum (0x82181DD8)
-  ghwor::gameplay::DisarmFrontEnd(r27.u32);
-  ghwor::hit_engine::OnMiss(r27.u32);
+  MakeOverstrum(*ctx, base, r27.u32);
   if (g_expired_logs.fetch_add(1) < 4) {
     REXLOG_INFO("[hit engine] a strum that hit nothing in its leniency made an overstrum (ghwor.strum_miss_overstrum)");
   }
@@ -821,19 +915,15 @@ bool RefuseFrettedHit(PPCRegister& r20, PPCRegister& r27) {
 // A strum about to hit the note r23 (f30 its time, ms) with r20 notes before it in the window not hit; r27 the player.
 // True = the strum passes it by.
 bool StrumPassesBy(PPCRegister& r1, PPCRegister& r20, PPCRegister& r23, PPCRegister& r27, PPCRegister& f30) {
-  if (int32_t(r20.u32) <= 0 || !r27.u32 || !ghwor::hit_engine::YargRules()) return false;
+  if (!r27.u32 || !ghwor::hit_engine::YargRules()) return false;
   uint8_t* base = Base();
+  // Casual, Precise and Custom: never a note already hit by its frets, still in its window.
+  if (base && Current().strict && WasHit(base, r27.u32, r23.u32)) return true;
+  if (int32_t(r20.u32) <= 0) return false;
   PPCContext* ctx = LiveContext(r1);
   if (!base || !ctx || Load32(base, r27.u32 + kLastHit) == 0) return false;  // the streak broken: as the game does
   // The first note of the window not hit.
-  uint32_t first = Load32(base, r27.u32 + kHeadNote);
-  const auto hit = [&](uint32_t index) {
-    for (uint32_t i = 0; i < 16; ++i) {
-      if (Load32(base, r27.u32 + kHitNotes + 4 * i) == index) return true;
-    }
-    return false;
-  };
-  while (first < r23.u32 && hit(first)) ++first;
+  const uint32_t first = FirstNotHit(base, r27.u32);
   if (first >= r23.u32) return false;
   int32_t first_ms;
   {
@@ -918,13 +1008,8 @@ bool GHWoRDoubleStrumHook(PPCRegister& r1, PPCRegister& r27) {
   {
     GuestCall call(*ctx);
     forgiven = StrumForgiven(call, base, r27.u32, c.hopo_no_overstrum);
-    if (!forgiven) call(Overstrum, base, r27.u32, 0u, 0u, 0u, g_frame->reference_ms);
   }
-  if (!forgiven) {
-    Store32(base, r27.u32 + kLastHit, 0);  // as the game's own overstrum (0x82181DD8)
-    ghwor::gameplay::DisarmFrontEnd(r27.u32);
-    ghwor::hit_engine::OnMiss(r27.u32);
-  }
+  if (!forgiven) MakeOverstrum(*ctx, base, r27.u32);
   if (g_second_logs.fetch_add(1) < 4) {
     REXLOG_INFO("[hit engine] a second strum while the first waited: {}, the note still hittable",
                 forgiven ? "no overstrum" : "an overstrum");

@@ -1,0 +1,10 @@
+# The singer's notes (src/vocals.cpp, docs/technical/custom-song-vocals.md).
+
+# A talkie shorter than the game's least length is made longer, up to where the next note starts. The next note is asked
+# for made longer too, and so on to the end of a run of short ones: thousands of them (a chart whose lyrics are
+# animated) took the thread's whole stack.
+[[midasm_hook]]
+address = 0x821B96B8   # lwz r11,160(r31) in sub_821B9668 (a talkie: the least length)
+name = "GHWoRShortTalkieHook"
+registers = ["r1"]
+jump_address_on_true = 0x821B970C   # the note as it is

@@ -10,12 +10,31 @@ Everything is set up in the launcher's **Controls** tab. Each device you connect
   Microsoft GameInput, which the launcher offers to install if your PC lacks it.
 - Some third-party guitars have a whammy bar that reads pressed at rest, or a tilt that does nothing: both can be
   assigned on the guitar's page.
-- Being tested: Wii guitars through a Raphnet adapter, and PlayStation 4 and 5 Rock Band guitars.
+- **The touch slider** of the Xbox 360 World Tour guitar plays the tap notes. Its switch is in the options of a song's
+  pause.
+- Being tested: the touch slider of the Guitar Hero 5 guitar, Wii guitars through a Raphnet adapter, and PlayStation 4
+  and 5 Rock Band guitars.
 
 ## 🥁 Drums
 
 Set a device's **Instrument** to **Drums**. A kit plays on five or four lanes, as you choose: Guitar Hero kits, Rock
 Band kits, a PlayStation kit through a MIDI Pro Adapter, a controller or the keyboard.
+
+### Electronic (MIDI) drum kits
+
+Being tested. An electronic kit such as the Alesis Nitro plays as a Guitar Hero kit, with the strength of each hit:
+
+1. Connect the kit's module by USB (or through a MIDI interface). It shows in **Controls** by its own name.
+2. Choose it and turn on **Play drums with it**.
+3. Hit each pad: the list goes to its row, and there you choose its color. To begin with, the snare is red, the hi-hat
+   yellow, tom 1 blue, the other toms green, the crashes and the ride orange.
+
+A kit has no buttons for the menus, so **the keyboard goes with it**: the menus and the pause are the keyboard's, and
+both are player 1. Star Power, as on a Guitar Hero kit: hit the two cymbals at once (yellow and orange).
+
+- A pad sounds when you hit the one beside it? Raise **Leave out hits weaker than**.
+- Two pads go to the same row? The module sends the same note for both: change it on the module.
+- "Another program has it": close your music software first; on some PCs only one program can use the kit.
 
 ## 🎮 Controllers
 
@@ -23,6 +42,11 @@ Any controller plays guitar **as in Guitar Hero III** by default: the frets are 
 open note), and pressing a fret plays its note, no strum needed. Star Power is on the D-pad or Back, the whammy bar on
 either stick. A controller's **Play style** can choose a guitar's layout instead (for a guitar Windows sees as a
 controller).
+
+**To strum with buttons of your choice**, turn off **Auto strum** on the controller's page. **In a song** then has two
+more rows, **Strum up** and **Strum down**, and each takes up to two buttons: the D-pad to begin with, or the triggers, the
+bumpers or whatever suits you. The frets become an Xbox 360 guitar's (A, B, Y, X and LB), and can be changed there too.
+A stick counts as one button whichever way it is pushed, so it cannot be both strums. The keyboard has the same switch.
 
 ## ⌨️ The keyboard
 

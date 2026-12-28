@@ -56,6 +56,7 @@ run it, SMAA. Tried on a Radeon RX 9070 XT only (NativeXRenderer's D-next-32).
 | The launcher's updates | Not offered |
 | The drum charts' AI | Not there: the songs get the charts made without it |
 | Xbox One guitars through GameInput | Windows only |
+| MIDI drum kits | Windows only: they are read with WinMM |
 
 ## What had to change in the game
 
@@ -65,8 +66,10 @@ run it, SMAA. Tried on a Radeon RX 9070 XT only (NativeXRenderer's D-next-32).
 - `src/imported_edits.cpp`: `Value` holds pairs of its own type, which libstdc++ needs complete, so its constructors are
   defined after it.
 - `src/project.h`: the programs' names without `.exe`.
+- `src/discord.cpp`: Discord's pipe is a socket outside Windows, `discord-ipc-0` to `9` in `$XDG_RUNTIME_DIR`, or in the
+  folder Flatpak's or Snap's Discord has under it.
 
-NativeXRenderer's part is its D-next-12 to D-next-14, the SDK's its changes next-19 and next-20, the launcher's in its
+NativeXRenderer's part is its D-next-12 to D-next-14, the SDK's its changes next-23 and next-24, the launcher's in its
 changelog.
 
 ## Measured

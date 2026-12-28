@@ -5,16 +5,18 @@
 <h1 align="center">GHWoR: Ultimate Edition</h1>
 
 <p align="center">
-  <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ElGuslml/GHWoR-Ultimate-Edition?style=for-the-badge&label=Latest%20release&color=ff6a1a"></a>
-  <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases"><img alt="Latest beta" src="https://img.shields.io/github/v/release/ElGuslml/GHWoR-Ultimate-Edition?include_prereleases&sort=semver&style=for-the-badge&label=Latest%20beta&color=c2410c"></a>
-  <a href="https://github.com/ElGuslml/NativeXRenderer"><img alt="Powered by NativeXRenderer" src="https://img.shields.io/badge/Powered%20by-NativeXRenderer-AC162C?style=for-the-badge&logo=vulkan&logoColor=white"></a>
+  <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/github/v/release/ElGuslml/GHWoR-Ultimate-Edition?style=for-the-badge&label=Download%20for%20Windows&color=ff6a1a&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0yIDMuOGw4LjYtMS4ydjguNkgyek0xMS44IDIuNEwyMiAxdjEwLjJIMTEuOHpNMiAxMi42aDguNnY4LjZMMiAyMHpNMTEuOCAxMi42SDIyVjIzbC0xMC4yLTEuNHoiLz48L3N2Zz4%3D"></a>
+  <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/tag/macos-v2.3.0-beta.1"><img alt="Download for macOS (beta)" src="https://img.shields.io/badge/Download%20for%20macOS-v2.3.0%20beta%201-c2410c?style=for-the-badge&logo=apple&logoColor=white"></a>
 </p>
 <p align="center">
   <a href="https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/ElGuslml/GHWoR-Ultimate-Edition/total?style=for-the-badge&label=Downloads&color=30363d"></a>
+  <a href="https://github.com/ElGuslml/NativeXRenderer"><img alt="Powered by NativeXRenderer" src="https://img.shields.io/badge/Powered%20by-NativeXRenderer-AC162C?style=for-the-badge&logo=vulkan&logoColor=white"></a>
+  <a href="https://github.com/ElGuslml/ElGusRecomps"><img alt="More games: ElGus Recomps" src="https://img.shields.io/badge/More%20games-ElGus%20Recomps-2f6b45?style=for-the-badge&logo=github"></a>
+</p>
+<p align="center">
   <a href="https://discord.gg/XQtM5TmNs8"><img alt="Discord: join the server" src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
   <a href="https://ko-fi.com/elguslml"><img alt="Ko-fi: support me" src="https://img.shields.io/badge/Ko--fi-Support%20me-FF5E5B?style=for-the-badge&logo=kofi&logoColor=white"></a>
   <a href="https://x.com/ElGuslml"><img alt="X: follow @ElGuslml" src="https://img.shields.io/badge/X-Follow%20%40ElGuslml-000000?style=for-the-badge&logo=x&logoColor=white"></a>
-  <a href="https://github.com/ElGuslml/ElGusRecomps"><img alt="More games: ElGus Recomps" src="https://img.shields.io/badge/More%20games-ElGus%20Recomps-2f6b45?style=for-the-badge&logo=github"></a>
 </p>
 
 <p align="center">
@@ -22,11 +24,9 @@
 </p>
 
 <p align="center">
-  🎸 <b>Play Guitar Hero: Warriors of Rock on your PC, natively.</b><br>
-  The Xbox 360 game (2010), recompiled to run directly on Windows. No emulator to set up.<br>
-  Sharp graphics, wide screens, high frame rates, your instruments, and the songs, bands and stages of the other
-  Guitar Hero games.<br>
-  And it's <a href="#-open-source-make-it-yours"><b>open source</b></a>: make it yours. 🛠️
+  🎸 <b>Play Guitar Hero: Warriors of Rock on your PC or Mac, natively.</b><br>
+  The Xbox 360 game (2010), recompiled: no emulator to set up. Sharp graphics, wide screens, high frame rates, your
+  instruments, and the songs, bands and stages of the other Guitar Hero games.
 </p>
 
 <p align="center">
@@ -44,22 +44,21 @@
 
 ## 🎮 Start playing in 4 steps
 
-1. **Download the latest version** from [Releases](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/latest). Pick one:
-   - the **installer** (`GHWoR-Ultimate-Edition-...-setup.exe`): no administrator rights needed, adds a Start menu shortcut;
-   - the **zip** (`GHWoR-Ultimate-Edition-...-win64.zip`): extract it into any folder you can write to (not `Program Files`).
-2. **Open GH Warriors of Rock Launcher.** The first time, it asks for your ISO, checks it and installs the game
-   (about 5.9 GB). Then it asks you to create your profile. You only do this once.
+1. **Download it for your computer:**
+
+   | | 🪟 Windows | 🍎 macOS (beta) |
+   |---|---|---|
+   | **Download** | [**Latest release**](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/latest): the installer (`setup.exe`) or the zip. Also on [RecompLauncher](https://recomplauncher.com/game/ghworrecomp) | [**2.3.0 beta 1**](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/tag/macos-v2.3.0-beta.1): the zip |
+   | **You need** | Windows 10 or 11, 64-bit, and a graphics card with Vulkan (almost any from the last ten years) | An Apple silicon Mac (M1 or newer) with macOS 14 or newer |
+   | **Good to know** | Extract the zip anywhere but `Program Files` | Keep the whole folder: your saves are in it. [What is missing in the beta](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/releases/tag/macos-v2.3.0-beta.1) |
+
+2. **Open the launcher.** The first time, it asks for your ISO, checks it and installs the game (about 5.9 GB). Then it
+   asks you to create your profile. If Windows or macOS blocks it, see the [tips](#-tips).
 3. **Press PLAY.** 🎉
 4. **Calibrate once.** In the game's options, calibrate the audio and video lag, so the notes match what you hear.
 
-**What you need:**
-
-- 🪟 Windows 10 or 11, 64-bit.
-- 🖥️ A graphics card with up-to-date drivers that support Vulkan (almost any card from the last ten years).
-- 📦 The [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) (most PCs already
-  have it).
-- 🎸 Something to play with: an Xbox 360 or Xbox One guitar, a drum kit, any controller, or the keyboard.
-- 🎤 To sing: any microphone on your PC.
+🎸 **Play with** an Xbox 360 or Xbox One guitar, a drum kit, any controller, or the keyboard. 🎤 **Sing with** any
+microphone on your computer.
 
 ## 🤘 Every Guitar Hero in one game
 
@@ -94,7 +93,7 @@ stages and songs join Warriors of Rock. Mix them as you like: any band, on any s
 </table>
 
 **From Guitar Hero III, Aerosmith, World Tour, Metallica, Smash Hits, Van Halen, Guitar Hero 5 and Band Hero:**
-- 🎵 **Their songs**, with their band, their motion capture and their camera shots, in the song list by game.
+- 🎵 **Their songs**, with their band, its moves and motion capture, and their camera shots, in the song list by game.
 - 🧑‍🎤 **Their characters and guest artists**, in **Choose a rocker** and the Rocker Creator, sorted by game.
 - 🏟️ **Their stages**, with their lights, crowds and encores, in the lobby's venue menu, sorted by game.
 - 🎸 **Their instruments** for your rocker, and **their note highways** for the highway gallery.
@@ -116,11 +115,13 @@ comes with this project.
   audio, Rock Band's Xbox 360 packages, and Definitive Edition's songs with their own animations
   ([how to add them](docs/guide/custom-songs.md)).
 - 📂 **Your playlists** as in Clone Hero, a **song search** in the game, and thousands of songs in one list.
+- 💽 **Whole albums** as one song, played to their last note.
 - 🟣 **Open notes, taps and four-lane drums** as their charts have them, and **vocals** with their lyrics, to sing with
   a microphone.
 - 🔊 **Every song at the same loudness** as the game's own, so none is too quiet or too loud.
 - 🧑‍🎤 **Community characters** from Guitar Hero World Tour: Definitive Edition's mods, with a 3D preview in the
-  launcher ([what to expect](docs/guide/custom-characters.md)).
+  launcher, each at the size its author gave it and with long hair that moves
+  ([what to expect](docs/guide/custom-characters.md)).
 
 **🎬 A full show for every song.** A Clone Hero song is only notes and audio, so the launcher builds the rest, the way
 the game's own songs have it:
@@ -159,8 +160,9 @@ the game's own songs have it:
 
 **🎸 It plays your way**
 - 🥁 **Your instruments:** Xbox 360 and Xbox One guitars, drum kits on five or four lanes, any controller (as in
-  Guitar Hero III), the keyboard, and any microphone. Every button can be reassigned.
-- 🛣️ **Your note highway:** your own pictures, its size, width, length and perspective, its look, even changed in the
+  Guitar Hero III), the keyboard, and any microphone. Every button can be reassigned. The touch slider of World Tour's
+  Xbox 360 guitar works too.
+- 🛣️ **Your note highway:** your own pictures, its size, width, length, perspective and opacity, even changed in the
   middle of a song (press **Back** in the pause menu).
 - 🎨 **Your notes' colors:** make your own profiles, with every note, button, flame and spark in the color you like.
 - 👥 **Everyone plays their way:** the players join on the main menu, and each one has their own hit window, note colors
@@ -170,7 +172,8 @@ the game's own songs have it:
 - 🎛️ **Custom Settings for each song:** modifiers for one player or the whole band (All Taps, All Strums, Mirror,
   Hyperspeed...), and the song's speed from 50 % to 500 % with its pitch kept.
 - 🛠️ **The settings, without leaving the game:** hold **Start + Back** for a second.
-- 🎤 **Lyrics on screen** while you play guitar, bass or drums, karaoke style.
+- 🎤 **Lyrics on screen** while you play guitar, bass or drums, karaoke style, in the font, color and outline you like.
+- ⏱️ **The song's time**, over its progress bar.
 
 <table>
   <tr>
@@ -204,7 +207,8 @@ the game's own songs have it:
 - 🏆 **All 50 achievements**, 👤 **profiles** shared by all the ElGus Recomps launchers, and 💾 **automatic backups**
   of your saves.
 - 🎥 **Streamer mode:** the song you are playing in a text file for OBS.
-- 📦 **Mod packs** from the community, each with its own switch.
+- 💬 **Discord:** the song you are playing on your profile. It has its switch in the launcher.
+- 📦 **Mod packs** from the community, with new textures or files, each with its own switch.
 - 🌍 **Five languages:** English, French, German, Italian and Spanish, in the game and the launcher.
 - 🔄 **Automatic updates.**
 
@@ -226,7 +230,7 @@ them, and the launcher comes back when you quit the game.
 | 🎶 **DLC** | **Official DLC:** your folder of Xbox 360 packages. **Import:** your other Guitar Hero games. **Custom:** community characters and your Clone Hero, Rock Band and GHWT: Definitive Edition songs. **Setlist Manager:** your downloaded songs sorted by the game they come from. |
 | 🎨 **Customize** | **Highway:** pictures, shape, look and the notes' colors, with a preview. **Gameplay:** lyrics on screen, sustain leniency, sounds. **Hit window:** presets and values. **Stage:** the crowd. **Packs:** mod packs. |
 | 🎮 **Controls** | Your guitars, drum kits, controllers, keyboard and microphone: what each button does, and what each one plays. |
-| ⚙️ **Settings** | **General:** languages, the intro, online play. **Display**, **Graphics** and **Effects:** your screen, frame rate, renderer, upscaling, antialiasing, shadows, ambient occlusion and screen effects. **Audio**, **Saves** (backups) and **Updates**. |
+| ⚙️ **Settings** | **General:** languages, the launcher's background, the intro, online play. **Display**, **Graphics** and **Effects:** your screen, frame rate, renderer, upscaling, antialiasing, shadows, ambient occlusion and screen effects. **Audio**, **Saves** (backups) and **Updates**. |
 | 👤 **Profile** | Your picture at the top right: hours played, streaks, your games and favorite achievements. |
 
 <table>
@@ -263,9 +267,11 @@ Let's take GHWoR: Ultimate Edition to its full potential! 🤘
 - 💬 **Share what you make** on [Discord](https://discord.gg/XQtM5TmNs8).
 
 **Under the hood:** GHWoR: Ultimate Edition is a *static recompilation*: the game's original Xbox 360 code is
-translated to C++ and compiled for Windows, on top of the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). It is
+translated to C++ and compiled for Windows and macOS, on top of the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). It is
 drawn by [NativeXRenderer](https://github.com/ElGuslml/NativeXRenderer), which draws the game's graphics natively with
-Vulkan. To build it yourself, see [Building and developing](docs/technical/development.md).
+Vulkan (on a Mac, on top of Metal through MoltenVK). To build it yourself, see
+[Building and developing](docs/technical/development.md). The Mac version's code is in the
+[`feat/macos`](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/feat/macos) branch for now.
 
 ## 💡 Tips
 
@@ -273,9 +279,13 @@ Vulkan. To build it yourself, see [Building and developing](docs/technical/devel
   should reach the yellow without touching the red (change **Gain** if not). Then set the singer's controller to
   **Vocals**.
 - 🚪 **To quit:** in the main menu, press **B** (the red fret).
-- 🎮 **Steam Big Picture:** add `GH Warriors of Rock Launcher.exe` as a non-Steam game.
+- 🎮 **Steam Big Picture (Windows):** add `GH Warriors of Rock Launcher.exe` as a non-Steam game.
 - 🛡️ **"Windows protected your PC"?** The programs are not signed by a company. Click **More info**, then
   **Run anyway**.
+- 📦 **Windows says a file such as `VCRUNTIME140.dll` is missing?** Install the
+  [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+- 🍎 **macOS blocks the game?** It is not signed with an Apple certificate. Click **Done**, open **System Settings →
+  Privacy & Security**, scroll down and click **Open Anyway**. Only the first time.
 
 ## 🐞 Found a problem?
 
@@ -308,7 +318,8 @@ More Xbox 360 classics running natively: [ElGus Recomps](https://github.com/ElGu
   much for everything you shared! 🔍
 - 🔥 **shreddingvegeta:** thank you for your contributions! You taught me to think even harder and squeeze every last
   drop out of the game. And thank you for your help with Eddie Van Halen's drill in (Oh) Pretty Woman: your fix showed
-  the way to have it in the guitarist's hand at the right moments. Infinite thanks! 🤘
+  the way to have it in the guitarist's hand at the right moments. And thank you for the whole albums, which now play to
+  their last note without closing the game. Infinite thanks! 🤘
 - 💛 **LaCuevaDelZen:** thank you for your support, for testing the game and for encouraging me to keep going. Without
   your words and your community, this recompilation would not exist. A huge hug! 🫂
 - 🎶 **Jazzverso:** thank you for testing the game for hours and hours! Your huge library of custom songs uncovered
@@ -324,6 +335,8 @@ More Xbox 360 classics running natively: [ElGus Recomps](https://github.com/ElGu
 - ⚡ [LuisText](https://github.com/LuisText), for contributions that made the game run faster.
 - 🧑‍🎤 [KleitonMustaine](https://github.com/KleitonMustaine/Guitar-Hero-WoR-Character-conversion), whose research into
   the character formats the GHWT:DE importer rests on.
+- 📏 **aleximberdata**, for the GHWT:DE characters' own size: they found what was missing and where the game takes it
+  ([#53](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/issues/53)).
 - 🎸 [PlasticBand](https://github.com/TheNathannator/PlasticBand) (TheNathannator) and Rosalie Wanders' work on the
   Linux kernel's `hid-sony`, whose descriptions of the PS4 Rock Band guitars' reports told where their whammy bar and
   tilt are ([#23](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/issues/23)).

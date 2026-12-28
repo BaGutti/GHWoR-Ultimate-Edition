@@ -8,17 +8,20 @@
 //   what setup_highway places only when it makes an element): nothing destroyed, so the gems, the HUD and its meters
 //   stay as they are;
 // - the look (style, opacity): the values, and each highway's color set again (action 3); the C's copy of the colors
-//   read again (src/mods.cpp's kHighwayColorsRead);
+//   read again (src/mods.cpp's kHighwayColorsRead), and the venue's cut-out under the highway (UpdateHighwayCutout);
 // - the picture and its darkening: NativeXRenderer's texture replacement chosen again (src/highway_images.cpp);
-// - the lyrics' size: the lyrics highway's position and scale (action 2).
+// - the lyrics on screen: shown or not, their size (action 2, the lyrics highway's alpha, position and scale), and how
+//   they and a singer's look (src/lyrics_look.cpp, the lines on screen made again).
 // What changes is written into the launcher's options file at once, each key's line in place, under the launcher's
 // names (ghwor_highway_scale, ...), so the launcher shows it after the game (it reads the file again then).
 
 #include "ingame_menu.h"
 
 #include "gem_colors.h"
+#include "guest_call.h"
 #include "guest_qb.h"
 #include "highway_images.h"
+#include "hit_window_band.h"
 #include "lyrics.h"
 #include "mods.h"
 #include "player_choices.h"
@@ -27,10 +30,8 @@
 #include <native_x_renderer/native_x_renderer.h>
 #include <rex/kernel/title_runtime.h>
 #include <rex/logging/log_category.h>
-#include <rex/ppc/call.h>
 #include <rex/ppc/context.h>
 #include <rex/ppc/hook.h>
-#include <rex/kernel/thread_state.h>
 #include <rex/ui/game_menu.h>
 #include <rex/ui/ui_system.h>
 
@@ -97,6 +98,7 @@ struct Texts {
   const char* picture;
   const char* original;
   const char* random;
+  const char* dark;
   const char* dim;
   const char* dim_as_all;
   const char* dim_off;
@@ -106,39 +108,58 @@ struct Texts {
   const char* length;
   const char* perspective;
   const char* keep_speed;
-  const char* style;
-  const char* style_dark;
   const char* opacity;
+  const char* lyrics_shown;
   const char* lyrics_size;
+  const char* lyrics_font;
+  std::array<const char*, 4> fonts;  // kLyricsFonts' order
+  const char* lyrics_color;
+  std::array<const char*, 8> colors;  // kLyricsColors'
+  const char* lyrics_outline;
+  std::array<const char*, 3> outlines;  // kLyricsOutlines'
   const char* console;
 };
 
 const Texts& TextsFor(uint32_t language) {
   static const Texts kEnglish = {
       "PAUSE  ·  LIVE", "Highway", "The changes show at once behind.", "BACKGROUND", "SHAPE", "LOOK", "LYRICS",
-      "Picture", "Original", "Random", "Darken this picture", "As the others", "Off", "Automatic", "Scale", "Width",
-      "Length", "Perspective", "Notes at the console's speed", "Style", "Dark", "Opacity", "Lyrics size",
+      "Picture", "Original", "Random", "Dark", "Darken this picture", "As the others", "Off", "Automatic", "Scale", "Width",
+      "Length", "Perspective", "Notes at the console's speed", "Opacity", "Lyrics on screen",
+      "Lyrics size", "Lyrics font", {"Original", "Clean", "Slanted", "Titles"}, "Fill color",
+      {"Original", "Light blue", "Green", "Yellow", "Orange", "Red", "Pink", "Purple"}, "Lyrics outline",
+      {"Original", "Border", "Background"},
       "Back to the console's values"};
   static const Texts kGerman = {
       "PAUSE  ·  LIVE", "Highway", "Änderungen sind sofort dahinter zu sehen.", "HINTERGRUND", "FORM", "AUSSEHEN",
-      "SONGTEXT", "Bild", "Original", "Zufällig", "Dieses Bild abdunkeln", "Wie die anderen", "Aus", "Automatisch",
-      "Größe", "Breite", "Länge", "Perspektive", "Noten im Tempo der Konsole", "Stil", "Dunkel", "Deckkraft",
-      "Textgröße", "Zurück zu den Werten der Konsole"};
+      "SONGTEXT", "Bild", "Original", "Zufällig", "Dunkel", "Dieses Bild abdunkeln", "Wie die anderen", "Aus", "Automatisch",
+      "Größe", "Breite", "Länge", "Perspektive", "Noten im Tempo der Konsole", "Deckkraft",
+      "Songtext auf dem Bildschirm", "Textgröße", "Schrift des Textes", {"Original", "Klar", "Schräg", "Titel"},
+      "Füllfarbe", {"Original", "Hellblau", "Grün", "Gelb", "Orange", "Rot", "Rosa", "Lila"}, "Kontur des Textes",
+      {"Original", "Rand", "Hintergrund"}, "Zurück zu den Werten der Konsole"};
   static const Texts kFrench = {
       "PAUSE  ·  EN DIRECT", "Highway", "Les changements se voient aussitôt derrière.", "FOND", "FORME", "ASPECT",
-      "PAROLES", "Image", "Originale", "Aléatoire", "Assombrir cette image", "Comme les autres", "Non", "Automatique",
-      "Échelle", "Largeur", "Longueur", "Perspective", "Notes à la vitesse de la console", "Style", "Sombre",
-      "Opacité", "Taille des paroles", "Revenir aux valeurs de la console"};
+      "PAROLES", "Image", "Originale", "Aléatoire", "Sombre", "Assombrir cette image", "Comme les autres", "Non", "Automatique",
+      "Échelle", "Largeur", "Longueur", "Perspective", "Notes à la vitesse de la console",
+      "Opacité", "Paroles à l'écran", "Taille des paroles", "Police des paroles",
+      {"Originale", "Nette", "Inclinée", "Titres"}, "Couleur de remplissage",
+      {"Originale", "Bleu clair", "Vert", "Jaune", "Orange", "Rouge", "Rose", "Violet"}, "Contour des paroles",
+      {"Original", "Bordure", "Fond"},
+      "Revenir aux valeurs de la console"};
   static const Texts kSpanish = {
       "PAUSA  ·  EN VIVO", "Highway", "Los cambios se ven al momento detrás.", "FONDO", "FORMA", "ASPECTO", "LETRA",
-      "Imagen", "Original", "Aleatoria", "Oscurecer esta imagen", "Como las demás", "Desactivado", "Automático",
-      "Escala", "Ancho", "Largo", "Perspectiva", "Notas a la velocidad de la consola", "Estilo", "Oscuro", "Opacidad",
-      "Tamaño de la letra", "Volver a los valores de la consola"};
+      "Imagen", "Original", "Aleatoria", "Oscuro", "Oscurecer esta imagen", "Como las demás", "Desactivado", "Automático",
+      "Escala", "Ancho", "Largo", "Perspectiva", "Notas a la velocidad de la consola", "Opacidad",
+      "Letra en pantalla", "Tamaño de la letra", "Fuente de la letra", {"Original", "Limpia", "Inclinada", "Títulos"},
+      "Color de llenado", {"Original", "Celeste", "Verde", "Amarillo", "Naranja", "Rojo", "Rosa", "Morado"},
+      "Contorno de la letra", {"Original", "Borde", "Fondo"}, "Volver a los valores de la consola"};
   static const Texts kItalian = {
       "PAUSA  ·  DAL VIVO", "Highway", "Le modifiche si vedono subito dietro.", "SFONDO", "FORMA", "ASPETTO", "TESTO",
-      "Immagine", "Originale", "Casuale", "Scurisci questa immagine", "Come le altre", "No", "Automatico", "Scala",
-      "Larghezza", "Lunghezza", "Prospettiva", "Note alla velocità della console", "Stile", "Scuro", "Opacità",
-      "Dimensione del testo", "Torna ai valori della console"};
+      "Immagine", "Originale", "Casuale", "Scuro", "Scurisci questa immagine", "Come le altre", "No", "Automatico", "Scala",
+      "Larghezza", "Lunghezza", "Prospettiva", "Note alla velocità della console", "Opacità",
+      "Testo sullo schermo", "Dimensione del testo", "Carattere del testo",
+      {"Originale", "Pulito", "Inclinato", "Titoli"}, "Colore di riempimento",
+      {"Originale", "Azzurro", "Verde", "Giallo", "Arancione", "Rosso", "Rosa", "Viola"}, "Contorno del testo",
+      {"Originale", "Bordo", "Sfondo"}, "Torna ai valori della console"};
   switch (language) {
     case 3:
       return kGerman;
@@ -159,11 +180,16 @@ constexpr std::array<int32_t, 17> kScales = {40, 45, 50, 55, 60, 65, 70, 75, 80,
 constexpr std::array<int32_t, 15> kWidths = {50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120};
 constexpr std::array<int32_t, 4> kLengths = {100, 125, 150, 170};
 constexpr std::array<int32_t, 6> kPerspectives = {25, 50, 75, 100, 125, 150};
-constexpr std::array<int32_t, 8> kOpacities = {30, 40, 50, 60, 70, 80, 90, 100};
+constexpr std::array<int32_t, 11> kOpacities = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
 constexpr std::array<int32_t, 4> kLyricsSizes = {50, 75, 100, 125};
+constexpr std::array<const char*, 4> kLyricsFonts = {"original", "clean", "slanted", "titles"};
+constexpr std::array<const char*, 8> kLyricsColors = {"original", "light_blue", "green", "yellow",
+                                                      "orange",   "red",        "pink",  "purple"};
+constexpr std::array<const char*, 3> kLyricsOutlines = {"original", "border", "background"};
 // A picture's own darkening (ghwor_highway_image_dims): "" as the others (ghwor_highway_dim), then the launcher's.
 constexpr std::array<const char*, 9> kDims = {"", "off", "auto", "90", "80", "70", "60", "50", "40"};
-constexpr const char* kRandom = "<random>";
+using player_choices::kDark;
+using player_choices::kRandom;
 
 // --- State (UI thread, but the condition: the input thread).
 
@@ -232,6 +258,11 @@ void WriteOptions(std::map<std::string, std::string> changed) {
     lines.push_back(std::move(line));
     at = end + 1;
   }
+  // The style's row of 2.3.0 and before, which src/mods.cpp and the launcher read as the picture "<dark>": a picture
+  // chosen now takes it out of the file.
+  if (changed.contains("ghwor_highway_image")) {
+    std::erase_if(lines, [](const std::string& line) { return LineSets(line, "ghwor_highway_style"); });
+  }
   std::string summary;
   for (const auto& [key, value] : changed) {
     const std::string sdk_name =
@@ -293,6 +324,7 @@ void SaveChanges() { WriteOptions(std::exchange(g_changed, {})); }
 std::atomic<int64_t> g_apply_due{0};  // steady-clock nanoseconds of the last step, 0 none
 std::atomic<bool> g_apply_remake{false};  // a step of the shape among them: the highways made again
 std::atomic<uint32_t> g_relane{0};  // a bit a player: the gems on its highway to put on the new lanes (GHWoRMenuGemLanesHook)
+std::atomic<bool> g_gems_wait{false};  // a highway was reshaped with gems on it (GHWoRMenuGemWaitsHook)
 
 bool g_targets_old = false;  // the game's main thread
 
@@ -307,15 +339,19 @@ void ApplyShape() {
   ApplyLater();
 }
 
-// The look (style, opacity): the values and the highway's color only.
+// The look (the opacity): the values and the highway's color only.
 void ApplyLook() { ApplyLater(); }
 
-void ApplyLyricsSize() {
+// The lyrics on screen shown or not, and their size: at once in a pause, for the next song outside one.
+void ApplyLyrics() {
   double x = 0, y = 0, scale = 1;
-  lyrics::SizeProps(GetSettings().lyrics_size.Get(), x, y, scale);
+  lyrics::SizeProps(x, y, scale);
   SetFloat("ghwor_menu_lyrics_x", float(x));
   SetFloat("ghwor_menu_lyrics_y", float(y));
   SetFloat("ghwor_menu_lyrics_scale", float(scale));
+  const bool shown = GetSettings().show_lyrics.Get();
+  SetInt("ghwor_menu_lyrics_on", shown ? 1 : 0);
+  if (shown) SetInt("g_backup_vocals_enabled", 1);
   if (GetInt("ghwor_menu_paused") == 1) RequestAction(2);
 }
 
@@ -327,6 +363,26 @@ bool Change(rex::Setting<T>& setting, const T& value, const char* launcher_name,
   }
   g_changed[launcher_name] = std::move(text);
   return true;
+}
+
+// A row of a setting that is one of some names (the lyrics' font, color and outline).
+template <size_t N>
+Row LyricsLookRow(const char* label, const std::array<const char*, N>& shown, const std::array<const char*, N>& names,
+                  rex::Setting<std::string>& setting, const char* launcher_name) {
+  Row row;
+  row.kind = Row::Kind::kChoice;
+  row.label = label;
+  for (const char* name : shown) row.values.push_back(name);
+  row.default_index = 0;
+  row.get = [&names, &setting] {
+    const auto at = std::find(names.begin(), names.end(), setting.Get());
+    return at == names.end() ? 0 : rex::i32(at - names.begin());
+  };
+  row.set = [&names, &setting, launcher_name](rex::i32 index) {
+    const std::string value = names[size_t(std::clamp<rex::i32>(index, 0, rex::i32(N) - 1))];
+    if (Change(setting, value, launcher_name, Quoted(value))) lyrics::LookChanged();
+  };
+  return row;
 }
 
 Row Group(const char* label) {
@@ -386,7 +442,8 @@ void SetOwnDim(const std::string& picture, const std::string& value) {
 }
 
 // The picture on the highway of the player who opened the menu: with ghwor.player_slots a player's own
-// (src/player_choices.cpp), else everyone's. Empty for the game's, kRandom for everyone's random one.
+// (src/player_choices.cpp), else everyone's. Empty for the game's, kRandom for everyone's random one, kDark for the
+// black one.
 std::string ShownPicture() {
   return player_choices::On() ? highway::PictureOf(g_opener) : GetSettings().highway_image.Get();
 }
@@ -401,22 +458,24 @@ Row EveryonesPicture(const Texts& t) {
   Row picture;
   picture.kind = Row::Kind::kChoice;
   picture.label = t.picture;
-  picture.values = {t.original, t.random};
+  picture.values = {t.original, t.random, t.dark};
   for (const std::string& file : g_pictures) picture.values.push_back(PictureName(file));
   picture.default_index = 0;
   picture.get = [] {
     const std::string image = GetSettings().highway_image.Get();
     if (image.empty()) return 0;
     if (image == kRandom) return 1;
+    if (image == kDark) return 2;
     for (size_t i = 0; i < g_pictures.size(); ++i) {
-      if (Lower(g_pictures[i]) == Lower(image)) return int(i) + 2;
+      if (Lower(g_pictures[i]) == Lower(image)) return int(i) + 3;
     }
     return 0;
   };
   picture.set = [](rex::i32 index) {
     const std::string value = index <= 0                              ? std::string()
                               : index == 1                            ? std::string(kRandom)
-                              : size_t(index - 2) < g_pictures.size() ? g_pictures[size_t(index - 2)]
+                              : index == 2                            ? std::string(kDark)
+                              : size_t(index - 3) < g_pictures.size() ? g_pictures[size_t(index - 3)]
                                                                       : std::string();
     if (Change(GetSettings().highway_image, value, "ghwor_highway_image", Quoted(value))) highway::Reconfigure();
   };
@@ -444,7 +503,7 @@ Row Darkening(const Texts& t, std::string (*shown)()) {
   };
   dim.shown = [shown] {
     const std::string image = shown();
-    return !image.empty() && image != kRandom;
+    return !image.empty() && image != kRandom && image != kDark;
   };
   return dim;
 }
@@ -501,24 +560,19 @@ rex::ui::GameMenuPage BuildPage(uint32_t language) {
   if (player_choices::On() && player_gem_colors::Ready()) {
     page.rows.push_back(player_choices::NoteColorsRow(g_opener, language));
   }
-  {
-    Row style;
-    style.kind = Row::Kind::kChoice;
-    style.label = t.style;
-    style.values = {t.original, t.style_dark};
-    style.default_index = 0;
-    style.get = [] { return GetSettings().highway_style.Get() == "dark" ? 1 : 0; };
-    style.set = [](rex::i32 index) {
-      const std::string value = index ? "dark" : "original";
-      if (Change(GetSettings().highway_style, value, "ghwor_highway_style", Quoted(value))) ApplyLook();
-    };
-    page.rows.push_back(std::move(style));
-  }
   page.rows.push_back(ShapeRow(t.opacity, kOpacities, s.highway_opacity, "ghwor_highway_opacity", 100, true));
 
   {
     page.rows.push_back(Group(t.group_lyrics));
-    page.rows.back().shown = [] { return GetSettings().show_lyrics.Get(); };
+    Row on;
+    on.kind = Row::Kind::kSwitch;
+    on.label = t.lyrics_shown;
+    on.default_index = 0;
+    on.get = [] { return GetSettings().show_lyrics.Get() ? 1 : 0; };
+    on.set = [](rex::i32 value) {
+      if (Change(GetSettings().show_lyrics, value != 0, "ghwor_show_lyrics", value ? "true" : "false")) ApplyLyrics();
+    };
+    page.rows.push_back(std::move(on));
     Row size;
     size.kind = Row::Kind::kChoice;
     size.label = t.lyrics_size;
@@ -527,10 +581,15 @@ rex::ui::GameMenuPage BuildPage(uint32_t language) {
     size.get = [] { return NearestIndex(kLyricsSizes, GetSettings().lyrics_size.Get()); };
     size.set = [](rex::i32 index) {
       const int32_t value = kLyricsSizes[size_t(std::clamp<rex::i32>(index, 0, int(kLyricsSizes.size()) - 1))];
-      if (Change(GetSettings().lyrics_size, value, "ghwor_lyrics_size", std::to_string(value))) ApplyLyricsSize();
+      if (Change(GetSettings().lyrics_size, value, "ghwor_lyrics_size", std::to_string(value))) ApplyLyrics();
     };
     size.shown = [] { return GetSettings().show_lyrics.Get(); };
     page.rows.push_back(std::move(size));
+    // A singer's lyrics too, so shown whatever the switch.
+    page.rows.push_back(LyricsLookRow(t.lyrics_font, t.fonts, kLyricsFonts, s.lyrics_font, "ghwor_lyrics_font"));
+    page.rows.push_back(LyricsLookRow(t.lyrics_color, t.colors, kLyricsColors, s.lyrics_color, "ghwor_lyrics_color"));
+    page.rows.push_back(
+        LyricsLookRow(t.lyrics_outline, t.outlines, kLyricsOutlines, s.lyrics_outline, "ghwor_lyrics_outline"));
   }
 
   {
@@ -545,8 +604,7 @@ rex::ui::GameMenuPage BuildPage(uint32_t language) {
       shape |= Change(s.highway_length, 100, "ghwor_highway_length", "100");
       shape |= Change(s.highway_perspective, 100, "ghwor_highway_perspective", "100");
       shape |= Change(s.highway_keep_speed, false, "ghwor_highway_keep_speed", "false");
-      const bool look = Change(s.highway_style, std::string("original"), "ghwor_highway_style", "\"original\"") |
-                        Change(s.highway_opacity, 100, "ghwor_highway_opacity", "100");
+      const bool look = Change(s.highway_opacity, 100, "ghwor_highway_opacity", "100");
       if (shape) {
         ApplyShape();
       } else if (look) {
@@ -558,7 +616,14 @@ rex::ui::GameMenuPage BuildPage(uint32_t language) {
       } else if (Change(s.highway_image, std::string(), "ghwor_highway_image", "\"\"")) {
         highway::Reconfigure();
       }
-      if (s.show_lyrics.Get() && Change(s.lyrics_size, 100, "ghwor_lyrics_size", "100")) ApplyLyricsSize();
+      bool lyrics_changed = Change(s.show_lyrics, false, "ghwor_show_lyrics", "false");
+      lyrics_changed |= Change(s.lyrics_size, 100, "ghwor_lyrics_size", "100");
+      if (lyrics_changed) ApplyLyrics();
+      const std::string original = "original";
+      bool look_changed = Change(s.lyrics_font, original, "ghwor_lyrics_font", Quoted(original));
+      look_changed |= Change(s.lyrics_color, original, "ghwor_lyrics_color", Quoted(original));
+      look_changed |= Change(s.lyrics_outline, original, "ghwor_lyrics_outline", Quoted(original));
+      if (look_changed) lyrics::LookChanged();
     };
     page.rows.push_back(std::move(console));
   }
@@ -610,6 +675,8 @@ Lanes g_old_lanes[4];
 constexpr uint32_t kGemCount = 56;
 constexpr uint32_t kGemStartX = 0x403C, kGemStartY = 0x503C, kGemEndX = 0x603C, kGemEndY = 0x703C;
 constexpr uint32_t kGemStartScaleX = 0x803C, kGemStartScaleY = 0x903C, kGemEndScaleX = 0xA03C, kGemEndScaleY = 0xB03C;
+constexpr uint32_t kGemStart = 0xC03C;  // when it is at the highway's far end, s (its note less the time on the highway)
+constexpr uint32_t kGemMade = 0x1103C;  // when it was made, s
 constexpr uint32_t kGemsMax = 1024;
 
 float LoadF(const uint8_t* base, uint32_t a) {
@@ -673,14 +740,14 @@ void ApplyHighway(Highway what) {
     case Highway::kLook:
       return ApplyLook();
     case Highway::kLyrics:
-      return ApplyLyricsSize();
+      return ApplyLyrics();
   }
 }
 
 std::vector<rex::ui::GameMenuRow> PictureRows(uint32_t language) {
   std::vector<Row> rows;
   g_pictures = highway::FolderPictures();
-  if (!native_x_renderer::Renders() || g_pictures.empty()) return rows;
+  if (!native_x_renderer::Renders()) return rows;
   const Texts& t = TextsFor(language);
   rows.push_back(EveryonesPicture(t));
   rows.push_back(Darkening(t, [] { return GetSettings().highway_image.Get(); }));
@@ -716,7 +783,7 @@ std::map<std::string, std::string> ReadOptions() {
 
 void SaveOptions(std::map<std::string, std::string> values) { WriteOptions(std::move(values)); }
 
-void OnMainFrame() {
+void OnMainFrame(PPCRegister& r1) {
   // The shape changed with no highway paused (the settings menu): the next song's highways are made with it, and the
   // targets the game works out once a session (init_morph_targets) again then.
   if (g_targets_old && GetInt("playing_song") == 0) {
@@ -737,6 +804,7 @@ void OnMainFrame() {
     }
   }
   if (mods::ReapplyHighway()) {
+    mods::UpdateHighwayCutout(r1);
     if (GetInt("ghwor_menu_paused") == 1) {
       if (remake) g_relane.store(0xF, std::memory_order_release);
       RequestAction(remake ? 1 : 3);
@@ -776,83 +844,101 @@ REX_IMPORT(__imp__sub_82184E18, PlaceGem, uint32_t(uint32_t, uint32_t, uint32_t,
 
 namespace {
 
-constexpr uint32_t kCallFrame = 0x80;
 constexpr uint32_t kPlaceGemSlot = 0x40;          // slot 16 of the highway object's table
 constexpr uint32_t kPlaceGemFunction = 0x82184E18;
 constexpr uint32_t kNotesClock = 0x82993A58;      // the notes' time, a double (sub_823D1168)
-constexpr uint32_t kGemFlagFloat = 0x828B12AC;    // sub_8219F240: the flag is 0 while this is above 0
+constexpr uint32_t kGemFlagFloat = 0x828B12AC;    // $pause_grace_period's copy: sub_8219F240's flag is 0 while above 0
 
-// sub_8219F240's loop, on the hook's thread's own guest context (the hook's r1 is that context's r1 above the red
-// zone, SDK change 144): the game's code is called on it below the live frames, the context handed back as it was
-// after (as src/star_power_reverb.cpp's GuestCall); the index and the time in the free space above the callee's frame.
-bool PlaceGems(PPCRegister& r1, uint32_t highway, uint32_t count) {
-  rex::kernel::ThreadState* thread = rex::kernel::ThreadState::Get();
-  PPCContext* live = thread ? thread->GetContext() : nullptr;
-  if (!live || live->r1.u32 + rex::ppc::kRedZone != r1.u32 || r1.u32 <= 2 * kCallFrame) return false;
-  rex::kernel::GuestAddressSpace* memory = thread->GetAddressSpace();
-  uint8_t* base = guest_qb::GuestBase();
-  if (!memory || !base) return false;
+// sub_8219F240's loop, on the hook's thread's own guest context (src/guest_call.h). Placing a gem past the highway's
+// end can remove it: the last gem takes its index, which the function then hands back one lower.
+bool PlaceGems(PPCRegister& r1, uint8_t* base, uint32_t highway) {
   const uint32_t table = guest_qb::L32(base, highway);
   if (!table || guest_qb::L32(base, table + kPlaceGemSlot) != kPlaceGemFunction) return false;
+  ghwor::GuestCall call(r1);
+  if (!call) return false;
   uint64_t clock_bits = (uint64_t(guest_qb::L32(base, kNotesClock)) << 32) | guest_qb::L32(base, kNotesClock + 4);
   double clock;
   std::memcpy(&clock, &clock_bits, 8);
   const uint32_t flag = ghwor::ingame_menu::LoadF(base, kGemFlagFloat) > 0.0f ? 0u : 1u;
-  const PPCContext saved = *live;
-  const uint32_t index = saved.r1.u32 - 0x10;
-  const uint32_t time = saved.r1.u32 - 0x0C;
-  ghwor::ingame_menu::StoreF(base, time, float(clock));
-  for (uint32_t i = 0; i < count; ++i) {
-    guest_qb::S32(base, index, i);
-    live->r1.u64 = saved.r1.u32 - kCallFrame;
-    PlaceGem(*live, memory->GetVirtualMembase(), highway, index, time, flag);
+  const uint32_t index = call.Scratch(0x10);
+  const uint32_t time = call.Scratch(0x0C);
+  for (int32_t i = 0; i < int32_t(guest_qb::L32(base, highway + ghwor::ingame_menu::kGemCount));
+       i = int32_t(guest_qb::L32(base, index)) + 1) {
+    guest_qb::S32(base, index, uint32_t(i));
+    ghwor::ingame_menu::StoreF(base, time, float(clock));
+    call(PlaceGem, highway, index, time, flag);
   }
-  *live = saved;
-  live->fpscr.RestoreGuestBits(saved.fpscr.csr);
   return true;
 }
 
 }  // namespace
 
-// [[midasm_hook]] 0x8219B518 (hooks/ingame_menu.toml; the entry of UpdateGemPositions' work, r3 = a player's highway
-// object, +4 its player): the gems on it put on the lanes of the panel's new shape, once after each reshape (the
-// reshape calls updategempositions after generate_pos_table).
-void GHWoRMenuGemLanesHook(PPCRegister& r1, PPCRegister& r3) {
+// [[midasm_hook]] 0x8219B69C (hooks/ingame_menu.toml; the end of UpdateGemPositions' work, r26 = a player's highway
+// object, +4 its player): the gems on it put on the lanes of the panel's new shape, once after each reshape
+// (morph_scroll_speed calls updategempositions after generate_pos_table and set_highway_speed). At the end, since the
+// function has just worked out each gem's start again from its note and the new time on the highway: placed at the entry,
+// a gem kept the start of the time before (a note half a second away went past the strike line when the time got shorter).
+void GHWoRMenuGemLanesHook(PPCRegister& r1, PPCRegister& r26) {
   using namespace ghwor::ingame_menu;
   const uint32_t mask = g_relane.load(std::memory_order_acquire);
-  if (!mask || !r3.u32) return;
+  if (!mask || !r26.u32) return;
   uint8_t* base = guest_qb::GuestBase();
   if (!base) return;
-  const uint32_t hw = r3.u32;
+  const uint32_t hw = r26.u32;
   const uint32_t player = guest_qb::L32(base, hw + 4);
   if (player < 1 || player > 4 || !(mask & (1u << (player - 1)))) return;
   g_relane.fetch_and(~(1u << (player - 1)), std::memory_order_acq_rel);
+  g_gems_wait.store(true, std::memory_order_relaxed);
+  const uint32_t count = std::min(guest_qb::L32(base, hw + kGemCount), kGemsMax);
   const Lanes before = g_old_lanes[player - 1];
   const Lanes after = PosTableLanes(base, player);
-  if (!before.valid() || !after.valid()) return;
-  const float top = after.top / before.top;
-  // The strike line's lanes by the buttons' places (generate_pos_table's SetButtonData), where the strings end.
-  const float bottom = before.button > 0 && after.button > 0 ? after.button / before.button : after.bottom / before.bottom;
-  const float height = after.height / before.height;
-  if (top == 1.0f && bottom == 1.0f && height == 1.0f && after.playline == before.playline) return;
-  const uint32_t count = std::min(guest_qb::L32(base, hw + kGemCount), kGemsMax);
-  for (uint32_t i = 0; i < count; ++i) {
-    const uint32_t at = hw + 4 * i;
-    StoreF(base, at + kGemStartX, LoadF(base, at + kGemStartX) * top);
-    StoreF(base, at + kGemEndX, LoadF(base, at + kGemEndX) * bottom);
-    for (const uint32_t y : {kGemStartY, kGemEndY}) {
-      StoreF(base, at + y, after.playline + (LoadF(base, at + y) - before.playline) * height);
+  float top = 1, bottom = 1, height = 1;
+  if (before.valid() && after.valid()) {
+    top = after.top / before.top;
+    // The strike line's lanes by the buttons' places (generate_pos_table's SetButtonData), where the strings end.
+    bottom = before.button > 0 && after.button > 0 ? after.button / before.button : after.bottom / before.bottom;
+    height = after.height / before.height;
+    for (uint32_t i = 0; i < count; ++i) {
+      const uint32_t at = hw + 4 * i;
+      StoreF(base, at + kGemStartX, LoadF(base, at + kGemStartX) * top);
+      StoreF(base, at + kGemEndX, LoadF(base, at + kGemEndX) * bottom);
+      for (const uint32_t y : {kGemStartY, kGemEndY}) {
+        StoreF(base, at + y, after.playline + (LoadF(base, at + y) - before.playline) * height);
+      }
+      StoreF(base, at + kGemStartScaleX, LoadF(base, at + kGemStartScaleX) * top);
+      StoreF(base, at + kGemStartScaleY, LoadF(base, at + kGemStartScaleY) * top);
+      StoreF(base, at + kGemEndScaleX, LoadF(base, at + kGemEndScaleX) * bottom);
+      StoreF(base, at + kGemEndScaleY, LoadF(base, at + kGemEndScaleY) * bottom);
     }
-    StoreF(base, at + kGemStartScaleX, LoadF(base, at + kGemStartScaleX) * top);
-    StoreF(base, at + kGemStartScaleY, LoadF(base, at + kGemStartScaleY) * top);
-    StoreF(base, at + kGemEndScaleX, LoadF(base, at + kGemEndScaleX) * bottom);
-    StoreF(base, at + kGemEndScaleY, LoadF(base, at + kGemEndScaleY) * bottom);
   }
-  // Their elements placed at once: the game places them every game frame (the object's slot 16, a gem by its
-  // index), and none passes in the pause.
-  const bool placed = PlaceGems(r1, hw, count);
+  uint32_t waiting = 0;
+  uint64_t clock_bits = (uint64_t(guest_qb::L32(base, kNotesClock)) << 32) | guest_qb::L32(base, kNotesClock + 4);
+  double clock;
+  std::memcpy(&clock, &clock_bits, 8);
+  for (uint32_t i = 0; i < count; ++i) waiting += LoadF(base, hw + 4 * i + kGemStart) > float(clock);
+  // Their elements placed at once, and the hit window's band: the game places them every game frame (the object's slot
+  // 16, a gem by its index), and none passes in the pause.
+  const bool placed = PlaceGems(r1, base, hw);
+  ghwor::hit_window_band::Place(r1, hw);
   REXLOG_INFO("[ingame menu] player {}: {} gems on the highway put on the new lanes (top x {:.3f}, bottom x {:.3f}, "
-              "heights x {:.3f}, strike line {:.0f} -> {:.0f}){}",
-              player, count, top, bottom, height, before.playline, after.playline,
+              "heights x {:.3f}, strike line {:.0f} -> {:.0f}), {} of them not on it yet{}",
+              player, count, top, bottom, height, before.playline, after.playline, waiting,
               placed ? ", placed" : ", placed at the next game frame (no live context, or another highway class)");
+}
+
+// [[midasm_hook]] 0x821854A4 (hooks/ingame_menu.toml; sub_82184E18, a gem or beat line outside the highway's time,
+// hidden): r31 = the highway object, r24 -> the gem's index, r22 -> the time, r30 = the frames it has been so. After ten
+// the game removes it: a note played, or one of a song taken back. After a reshape to a shorter time on the highway
+// there is a third kind, the gems made for the longer one whose new start is still to come: nothing makes them again
+// (the song's stepper is past them), so they stay hidden until then, when the game shows them. Else no note was seen for as
+// long as the two times differ. The game makes no gem before its start, so a start after the making tells them.
+void GHWoRMenuGemWaitsHook(PPCRegister& r22, PPCRegister& r24, PPCRegister& r30, PPCRegister& r31) {
+  using namespace ghwor::ingame_menu;
+  if (!g_gems_wait.load(std::memory_order_relaxed)) return;
+  const uint8_t* base = guest_qb::GuestBase();
+  if (!base) return;
+  const uint32_t at = r31.u32 + 4 * guest_qb::L32(base, r24.u32);
+  const float now = LoadF(base, r22.u32), start = LoadF(base, at + kGemStart), made = LoadF(base, at + kGemMade);
+  constexpr float kBack = 0.25f;  // a song taken back further than this before the making: the game's own removal
+  if (now < start && start > made + 0.001f && now > made - kBack) r30.s64 = std::min<int64_t>(r30.s32, 8);
 }

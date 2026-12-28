@@ -931,10 +931,19 @@ else)qb";
 // skipped and the band played its loops. imported_clip_from_old turns one into WoR's format when its animations are
 // loaded (the importer puts them in the song pak, as the community's GH Van Halen export does: the game finds a
 // downloaded song's files only by what its manifest names, so a pak of their own was never found); without them the
-// clip is skipped as before.
+// clip is skipped as before. Told by its anims or its startnodes: some clips are a camera alone, without anims
+// (Battery's S_Slowplay_SwirlyCam), and some have no startnodes (Beat It's G_Solo10_BeatIt), which leaves each member at
+// his own (local_docs/203).
 constexpr std::string_view kOldClip = R"qb(// Imported songs (local_docs/108): an old-format clip (GH Metallica's, GH Van Halen's) in WoR's format.
 if NOT StructureContains struct{structure=element,characters}
+    imported_old_clip = 0
     if StructureContains struct{structure=element,anims}
+        imported_old_clip = 1
+    endif
+    if StructureContains struct{structure=element,startnodes}
+        imported_old_clip = 1
+    endif
+    if ( <imported_old_clip> = 1 )
         imported_clip_from_old element = <element>
         if GotParam struct{imported_converted}
             element = <imported_converted>
@@ -963,6 +972,29 @@ if StructureContains struct{structure=element,imported_drummer_cameras}
     imported_play_drummer_cameras anims = ( <element> . imported_drummer_cameras )
 endif)qb";
 
+// A clip's moment cameras without an animation: the importer writes `none` for the ones whose animation is on no file of
+// their disc (local_docs/203). Band_PlayClip makes every camera's slot valid without looking, so the cut that asked for
+// that slot showed a camera nothing moves. Its slot is made invalid: the song's own cut stays, as for a clip that is not
+// played. WoR's own clips never have one.
+constexpr std::string_view kLostCameras = R"qb(// Imported songs (local_docs/203): the clip's cameras without an animation are not cut to.
+if StructureContains struct{structure=element,cameras}
+    imported_clip_lost_cameras cameras = ( <element> . cameras )
+endif)qb";
+
+// The members an old-format clip does not name (`none` is a name: that one goes on as he was). In the games of that format
+// (GH World Tour's, GH Metallica's, GH Van Halen's and GH Smash Hits' Band_PlayClip_CFunc and Band_PlayClip_Finish_CFunc) a
+// clip sends them back to their idle and their start node; WoR's touches the members it moves only, so one stayed in the
+// clip before for as long as its anim lasted: Beat It's guitarist, put under the stage while the singer dances, was still
+// there at his solo (local_docs/203).
+constexpr std::string_view kOthersIdle = R"qb(// Imported songs (local_docs/203): the members the clip does not name go back to their idle ...
+if StructureContains struct{structure=element,imported_others}
+    imported_clip_others_idle members = ( <element> . imported_others )
+endif)qb";
+constexpr std::string_view kOthersMove = R"qb(// ... and to their place.
+if StructureContains struct{structure=element,imported_others}
+    imported_clip_others_move members = ( <element> . imported_others )
+endif)qb";
+
 bool g_song_mocap = true;
 
 void PatchBandPlayClip(Text& t) {
@@ -975,8 +1007,15 @@ void PatchBandPlayClip(Text& t) {
   const size_t event_time = Need(t.Find(kEventTime, get + 1), kEventTime);
   const size_t dropped = Need(t.Find(kDropped, event_time + 1), kDropped);
   const size_t dropped_end = Need(t.Find("endif", dropped + 1), "endif");
+  if (g_song_mocap) {
+    constexpr std::string_view kPlay = "Band_PlayClip_New_CFunc", kFinish = "Band_PlayClip_Finish_New_CFunc";
+    const size_t play = Need(t.Find(kPlay, dropped_end + 1), kPlay);
+    t.Insert(Need(t.Find(kFinish, play + 1), kFinish) + 1, kOthersMove);
+    t.Insert(play + 1, kOthersIdle);
+  }
   t.Insert(dropped_end + 1, kMarkCapture);
   if (g_song_mocap) t.Insert(dropped_end + 1, kDrummerCameras);
+  t.Insert(dropped, kLostCameras);
   if (g_song_mocap) t.Insert(event_time, kOldClip);
   t.Insert(event_time, "imported_capture_clip = 0");
   t.Insert(get + 1, "endif");
@@ -1008,6 +1047,31 @@ void PatchDownloadsEnum(Text& t) {
   }
   if (const auto at = t.Find("Downloads_PostEnumContent")) {
     t.Insert(*at + 1, "if ( $g_skip_social_networks = 999999 )\n    ghwor_boot_mark = 3\nendif");
+  }
+}
+
+// will_scan_dlc: whether the song list (and a save's load) searches the downloadable content again first, "Checking for
+// downloadable content...". The game keeps who is signed in on each controller and searches again when that changes: on
+// the console a profile brings its own content. Here the others are guests of the one profile (the SDK's
+// kernel.signin_guests), signed in while their controller is connected: one that joined, went off or came back after
+// the start cost the whole search, 4 s with 145 packages and 15 with 622 (local_docs/222). A guest counts as nobody now
+// in what is kept and in what is compared, as in the game's own should_scan_dlc; the songs' tags are set for the four places
+// at the first search (scan_globaltag_downloads).
+void PatchWillScanDlc(Text& t) {
+  constexpr std::string_view kSignedIn = "if CheckForSignIn local controller_index = <player>";
+  size_t at = 0;
+  for (int loop = 0; loop < 2; ++loop) {  // the comparison's, then the one that keeps them
+    at = Need(t.Find(kSignedIn, at), kSignedIn);
+    t[at] = "if ( <ghwor_has_profile> = 1 )";
+    constexpr std::string_view kHasProfile =
+        "ghwor_has_profile = 0\n"
+        "if CheckForSignIn local controller_index = <player>\n"
+        "if NOT NetSessionFunc func = xenonisguest params = { controller_index = <player> }\n"
+        "<ghwor_has_profile> = 1\n"
+        "endif\n"
+        "endif";
+    t.Insert(at, kHasProfile);
+    at += 7;  // past the block and the line it stands before
   }
 }
 
@@ -1051,6 +1115,15 @@ void PatchCreateJumbotron(Text& t) {
            "FormatText checksumname = imported_zone \"%s\" s = <pakname>\n"
            "if StructureContains structure = $imported_venue_jumbotrons <imported_zone>\n"
            "    textureasset = ( $imported_venue_jumbotrons . <imported_zone> )\n"
+           "endif");
+  // Berlin imported by launchers up to 4.4.0 has its textures under a key made with forward slashes, which no name of
+  // the game's gives (issue #64): asked for by that key when the zone's own is not there.
+  constexpr std::string_view kNotLoaded = "if NOT IsAssetLoaded name = <texdict>";
+  t.Insert(Need(t.Find(kNotLoaded), kNotLoaded),
+           "if NOT IsAssetLoaded name = <texdict>\n"
+           "    if StructureContains structure = $imported_venue_texdicts <imported_zone>\n"
+           "        texdict = ( $imported_venue_texdicts . <imported_zone> )\n"
+           "    endif\n"
            "endif");
 }
 
@@ -1201,27 +1274,33 @@ void PatchBgViewport(Text& t) {
 // The encore's sound (local_docs/95, "The encores' sounds"). GH5's and Band Hero's Preload_Encore_Event_Stream
 // preloads the zone's "<zone>_encore" stream (5.1) and Start_Preloaded_Encore_Event_Stream (our common encore steps,
 // at 100 ms) plays it on the Encore_Events buss; WoR's preloads its rocker's transformation stream instead, so an
-// imported encore was silent. For a zone of imported_venue_encore_streams: the pack's banks loaded the first time
-// (LoadFSB, as guitar_startup_spawned loads the game's own), then GH5's preload, its wait bounded (a stream that never
-// comes must not hold the transition).
+// imported encore was silent. For a zone of imported_venue_encore_streams: its game's bank loaded (LoadFSB, as
+// guitar_startup_spawned loads the game's own) in place of the last encore's, then GH5's preload, its wait bounded (a
+// stream that never comes must not hold the transition). One bank at a time: the game has ten places for banks and
+// takes the eleventh without looking (GHWoRNoBankPlaceHook, src/imported_venues.cpp), and with six games' banks kept
+// loaded a song's own three and the songs' previews had none left.
 constexpr std::string_view kPreloadEncore = R"qb(// Imported venues (src/imported_venues.cpp): the encore's sound of the venue's own game.
 GetPakManCurrentName struct{map=zones}
 FormatText checksumname = imported_zone "%s" s = <pakname>
 if StructureContains structure = $imported_venue_encore_streams <imported_zone>
-    if ( $imported_encore_banks_loaded = 0 )
-        Change struct{imported_encore_banks_loaded=1}
-        GetArraySize struct{$imported_encore_banks}
-        if ( <array_size> > 0 )
-            imported_bank = 0
-            begin
-                LoadFSB filename = ( $imported_encore_banks [ <imported_bank> ] ) numstreams = 1
-                imported_bank = ( <imported_bank> + 1 )
-            repeat <array_size>
-        endif
-    endif
     if NOT ( $encore_event_stream_id = none )
         StopSound unique_id = ( $encore_event_stream_id )
         Change struct{encore_event_stream_id=none}
+    endif
+    imported_bank = ( $imported_venue_encore_streams . <imported_zone> )
+    if NOT ( $imported_encore_bank = <imported_bank> )
+        if NOT ( $imported_encore_fsb = -1 )
+            UnLoadFSB fsb_index = ( $imported_encore_fsb )
+            Change imported_encore_fsb = -1
+        endif
+        Change imported_encore_bank = <imported_bank>
+        if NOT ( <imported_bank> = -1 )
+            LoadFSB filename = ( $imported_encore_banks [ <imported_bank> ] ) numstreams = 1
+            Change imported_encore_fsb = <fsb_index>
+            if ( <fsb_index> = -1 )
+                Change imported_encore_bank = -1
+            endif
+        endif
     endif
     FormatText checksumname = encore_stream_name "%s_encore" s = <pakname> AddToStringLookup = true
     PreLoadStream <encore_stream_name>
@@ -1318,6 +1397,18 @@ void PatchCameraPrefix(Text& t) {
   t.Insert(Need(t.Find(kAlt), kAlt) + 1,
            "// Imported venues (src/imported_venues.cpp): the venue's own cameras for what it lacks.\n"
            "imported_camera_request prefix = <prefix> type = <type> name = <name>");
+}
+
+// GH Metallica's songs in the round (local_docs/226): the importer writes the cuts to the round stage's own cameras as
+// notes the game has nothing for (128 to 147). Ours (imported_round_camera, kSongScripts) plays that camera, or gives the
+// note of a fixed shot for a venue without a round stage.
+void PatchCameraIterator(Text& t) {
+  constexpr std::string_view kMapping = "if GetNoteMapping section = cameras note_value = <note_value>";
+  t.Insert(Need(t.Find(kMapping), kMapping),
+           "// Imported songs (src/imported_scripts.cpp): GH Metallica's round stage's own cameras.\n"
+           "if ( <note_value> >= 128 )\n"
+           "    imported_round_camera note_value = <note_value> Length = <Length>\n"
+           "endif");
 }
 
 // --- a song's prop in a band member's hand (local_docs/182; our scripts imported_song_prop_* in kBandScripts) ---------
@@ -1492,9 +1583,13 @@ void PatchSingerRefresh(Text& t) {
 // was a camera locked to nothing. imported_remap_mocap_lock (kVenueScripts) gives the member's WoR lock target.
 void PatchCameraStart(Text& t) {
   constexpr std::string_view kRemap = "CameraCut_RemapBandMemberLookAts";
-  t.Insert(Need(t.Find(kRemap), kRemap) + 1,
+  const size_t remap = Need(t.Find(kRemap), kRemap);
+  t.Insert(remap + 1,
            "// Imported venues (local_docs/108 section 17): their games' mocap lock targets are WoR's.\n"
            "imported_remap_mocap_lock camparams = <camparams>");
+  t.Insert(remap,
+           "// Imported songs (local_docs/203): the shot of the singer's own instrument.\n"
+           "imported_singer_solo_lock camparams = <camparams>");
 }
 
 // setup_character_anims: the singer with a guitar takes the song's `rhythm` loops (GH Metallica's band songs give James,
@@ -1516,6 +1611,16 @@ void PatchSingerAnimMember(Text& t) {
            "<loading_into_song>\n"
            "    endif\n"
            "endif");
+}
+
+// band_load_single_anim_pak: a member's loops are loaded by the same part, so the singer with a guitar's (the song's
+// `rhythm`) came only when another member had them or they are WoR's permanent ones. An imported song's are its game's,
+// and a guest's song (Lemmy in Overkill) does not know when it is made that its singer will play (local_docs/203).
+void PatchSingerAnimLoad(Text& t) {
+  constexpr std::string_view kStruct = "anim_struct = ( $ <info_struct> . anim_struct )";
+  t.Insert(Need(t.Find(kStruct), kStruct) + 1,
+           "// Imported songs (local_docs/203): the singer with a guitar's loops are the song's rhythm.\n"
+           "imported_singer_load_loops name = <name> part = <part> anim_struct = <anim_struct> song = <song>");
 }
 
 // determine_if_moments_should_play: a song whose props name a band of its own (get_band_configuration; WoR's disc
@@ -1773,13 +1878,13 @@ void PatchOptionsDestroy(Text& t) {
 }
 
 // --- backup_vocals_create_highway: the lyrics on screen (src/lyrics.cpp) ----------------------------------------------
-// Their size chosen: the display scaled and placed again, before anything is put in it.
+// Their size chosen (src/lyrics.cpp's SizeProps, written by the C++ into our globals): the display scaled and placed
+// again, before anything is put in it.
 //
 // start_gem_scroller makes the display before the band's intro, and it shows the first phrase at once: the phrase sat
 // on screen through the intro (Gustavo, 2026-12-21). Made before the music starts, it is made hidden;
 // begin_song_after_intro brings it in when the music starts (PatchMusicStart).
 void PatchLyricsSize(Text& t) {
-  const std::string line = ghwor::lyrics::SizeLine();
   constexpr std::string_view kAlias =
       "<backup_vocals_highway_id> : Desc_ResolveAlias name = alias_note_scale param = lyrics_container";
   const size_t at = Need(t.Find(kAlias), kAlias);
@@ -1787,9 +1892,10 @@ void PatchLyricsSize(Text& t) {
                "if ( $ghwor_music_started = 0 )\n"
                "    <backup_vocals_highway_id> : SE_SetProps alpha = 0\n"
                "endif");
-  // Its id kept for the in-game menu (ghwor_menu_pause_watch's action 2: the size changed in a song).
+  // Its id kept for the in-game menu (ghwor_menu_pause_watch's action 2: shown, hidden or another size in a song).
   t.Insert(at, "Change ghwor_lyrics_highway_id = <backup_vocals_highway_id>");
-  if (!line.empty()) t.Insert(at, line);
+  t.Insert(at, "<lyrics_pos> = ( ( (1.0,0.0) * $ghwor_menu_lyrics_x ) + ( (0.0,1.0) * $ghwor_menu_lyrics_y ) )\n"
+               "<backup_vocals_highway_id> : SE_SetProps pos = <lyrics_pos> scale = ( $ghwor_menu_lyrics_scale )");
 }
 
 // begin_song_after_intro: the music has started (SongAudioPlay); the lyrics' display fades in over a second.
@@ -1804,15 +1910,117 @@ void PatchMusicStart(Text& t) {
            "endif");
 }
 
+// HUD_update_progress_meter, the loop that moves the song's progress bar twelve times a second: the song's time over it
+// (ghwor_song_time_update, docs/technical/song-time.md).
+void PatchProgressMeter(Text& t) {
+  constexpr std::string_view kDims = "SE_SetProps progress_bar_dims = <dims>", kLoop = "begin";
+  t.Insert(Need(t.Find(kDims), kDims) + 1,
+           "// The song's time over its bar (docs/technical/song-time.md).\n"
+           "ghwor_song_time_update time = <song_time_ms> shown = <time_shown>");
+  t.Insert(Need(t.Find(kLoop), kLoop), "<time_shown> = -1");
+}
+
+// The songs that do not load (src/broken_songs.cpp, docs/technical/broken-songs.md).
+bool g_broken_songs = true;
+
+// load_songqpak: the song told to the host as it starts loading and when its pak fails. Loaded at once (async = 0: a
+// practice's, before the section is chosen), nothing is loading after it; else the song goes on to its music.
+void PatchLoadSongPak(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kLock = "Change struct{load_songqpak_lock=1}", kLost = "SpawnScriptNow struct{downloadcontentlost}",
+                             kDone = "printf struct{\"load_songqpak - DONE!\"}";
+  t.Insert(Need(t.Find(kLock), kLock) + 1, "ghwor_song_note song = <song_name> what = 1");
+  t.Insert(Need(t.Find(kLost), kLost), "ghwor_song_note song = <song_name> what = 3");
+  t.Insert(Need(t.Find(kDone), kDone),
+           "if ( <async> = 0 )\n"
+           "    ghwor_song_note what = 2\n"
+           "endif");
+}
+
+// unload_songqpak: the song was left.
+void PatchUnloadSongPak(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kLoaded = "if NOT ( $current_song_qpak = none )";
+  t.Insert(Need(t.Find(kLoaded), kLoaded), "ghwor_song_note what = 2");
+}
+
+// SongAudioLoad: the song's audio failed.
+void PatchSongAudioLoad(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kFailed = "if ( <song_command_success> = 0 )";
+  t.Insert(Need(t.Find(kFailed), kFailed) + 1, "ghwor_song_note song = <song_name> what = 4");
+}
+
+// get_random_song: a song of the list passed over, until the game's own thousand tries are spent.
+void PatchRandomSong(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kStart = "<iterations> = 0", kAccept = "accept_song = true",
+                             kSpent = "if ( <iterations> > 1000 )";
+  t.Insert(Need(t.Find(kSpent), kSpent) + 1, "skip_broken = 0");
+  t.Insert(Need(t.Find(kAccept), kAccept) + 1,
+           "if ( <skip_broken> = 1 )\n"
+           "    Change ghwor_song_note_song = <song_checksum>\n"
+           "    broken = $ghwor_song_broken\n"
+           "    if ( <broken> = 1 )\n"
+           "        accept_song = false\n"
+           "    endif\n"
+           "endif");
+  t.Insert(Need(t.Find(kStart), kStart) + 1, "skip_broken = 1");
+}
+
+// downloadcontentlost: every failure's way out, and the only one of a downloadable song whose file cannot be opened (the
+// engine runs file_media_lost_event, and what was loading the song is ended). The host knows which song was loading.
+void PatchDownloadLost(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kReset = "reset_dlc_signin_state";
+  t.Insert(Need(t.Find(kReset), kReset), "Change ghwor_song_note_what = 5\nlost = $ghwor_song_note_done");
+}
+
+// The "content lost" message: the song that failed, by its name, under the game's own text. A qs"..." is a key of the
+// game's own texts: the three here are texts it has.
+void PatchContentLost(Text& t) {
+  if (!g_broken_songs) return;
+  constexpr std::string_view kDialog = "create_dialog_box {";
+  t.Insert(Need(t.Find(kDialog), kDialog),
+           "failed_song = ( $ghwor_song_failed )\n"
+           "if NOT ( <failed_song> = none )\n"
+           "    if FastStructureContains structure = $gh_songlist_props name = <failed_song>\n"
+           "        get_song_title song = <failed_song>\n"
+           "        get_song_artist song = <failed_song> with_year = 0\n"
+           "        FormatText textname = failed_text qs\"%a, %y\" a = <song_title> y = <song_artist>\n"
+           "        FormatText textname = damaged_dlc_text qs\"%a %b\" a = <damaged_dlc_text> b = qs\"\\\\n\"\n"
+           "        FormatText textname = damaged_dlc_text qs\"%a %b\" a = <damaged_dlc_text> b = <failed_text>\n"
+           "    endif\n"
+           "    Change ghwor_song_failed = none\n"
+           "endif");
+}
+
+// ghwor_song_note: 1 the song starts loading, 2 it was given up (or nothing is loading), 3 its pak failed, 4 its audio.
+// (5, the content was lost, is PatchDownloadLost's: which song it was is the host's to say.)
+constexpr std::string_view kBrokenSongScripts = R"qb(
+script ghwor_song_note
+struct{song=none,what=0}
+Change ghwor_song_note_song = <song>
+Change ghwor_song_note_what = <what>
+if ( <what> > 2 )
+    Change ghwor_song_failed = <song>
+elseif ( <what> = 1 )
+    Change ghwor_song_failed = none
+endif
+done = $ghwor_song_note_done
+endscript
+)qb";
+
 // setup_highway: the player's own notes' colours (src/player_gem_colors.cpp) before anything is made with them, and the
-// hit window's band (src/hit_window_band.cpp), made with the highway's picture, when it is on.
+// hit window's band (src/hit_window_band.cpp), made with the highway's picture, when it is on: in the beat lines'
+// container, which the game narrows with the highway when several play (update_highway_scale).
 void PatchSetupHighway(Text& t) {
   if (ghwor::player_gem_colors::Ready()) t.Insert(1, "ghwor_gem_copies player = <player>");
   if (!ghwor::hit_window_band::Enabled()) return;
   constexpr std::string_view kSpeed = "Set2DHighwaySpeed speed = <highway_speed> id = <highway_name> player = <player>";
   t.Insert(Need(t.Find(kSpeed), kSpeed) + 1,
            "if ( <jam_room_highway> = 0 )\n"
-           "ghwor_hit_window_make player = <player> parent = <container_id>\n"
+           "ghwor_hit_window_make player = <player> parent = <fretbar_id>\n"
            "endif");
 }
 
@@ -2059,7 +2267,14 @@ struct Patcher {
 constexpr Patcher kPatchers[] = {
     {"backup_vocals_create_highway", PatchLyricsSize, true},
     {"begin_song_after_intro", PatchMusicStart, true},
+    {"HUD_update_progress_meter", PatchProgressMeter, true},
     {"ui_create_pausemenu", PatchPauseMenu, true},
+    {"load_songqpak", PatchLoadSongPak, true},
+    {"unload_songqpak", PatchUnloadSongPak, true},
+    {"SongAudioLoad", PatchSongAudioLoad, true},
+    {"get_random_song", PatchRandomSong, true},
+    {"downloadcontentlost", PatchDownloadLost, true},
+    {"create_downloadcontentlost_menu", PatchContentLost, true},
     {"setup_highway", PatchSetupHighway, true},
     {"scene_swap_do", PatchSceneSwap, true},
     {"play_special_facial_anim", PatchSpecialFace, true},
@@ -2080,6 +2295,7 @@ constexpr Patcher kPatchers[] = {
     {"persistent_band_refresh_changed_character", PatchSingerRefreshChanged, true},
     {"persistent_band_refresh_character", PatchSingerRefresh, true},
     {"setup_character_anims", PatchSingerAnimMember, true},
+    {"band_load_single_anim_pak", PatchSingerAnimLoad, true},
     {"register_initial_character_profiles", PatchRegister},
     {"band_lobby_build_select_rocker_submenu", PatchRockerMenu},
     {"change_band_for_song", PatchChangeBand},
@@ -2124,6 +2340,7 @@ constexpr Patcher kPatchers[] = {
     {"hold_drumkit_piece", PatchHoldDrumkitPiece, true},
     {"Default_Kit_anims", PatchDefaultKitAnims, true},
     {"Downloads_EnumContent", PatchDownloadsEnum, true},
+    {"will_scan_dlc", PatchWillScanDlc, true},
     {"is_song_downloaded", PatchSongDownloaded, true},
     {"guitar_support_init_players", PatchInitPlayers, true},
     {"create_main_menu_elements", PatchMainMenu, true},
@@ -2138,6 +2355,8 @@ constexpr Patcher kPatchers[] = {
     {"lightshow_remove_mood_override_reason", PatchMoodOverride},
     {"CameraCuts_SetArrayPrefix", PatchCameraPrefix},
     {"CameraCuts_StartCallback", PatchCameraStart},
+    // With or without imported venues: the songs' notes are the same.
+    {"cameracuts_iterator", PatchCameraIterator, true},
     // The song list's lists (local_docs/150): with or without anything imported.
     {"songlist_update_sticky_header", PatchStickyHeader, true},
     {"songlist_options_create_menu_options", PatchOptionsMenu, true},
@@ -3357,6 +3576,27 @@ get_musician_mocap_lock_target name = <imported_role> camera = <imported_cam>
 return camparams = { <camparams> LockTo = <lock_target> }
 endscript
 
+// The guitarist's shot of the instrument, on the singer's ($imported_singer_solo, imported_camera_request).
+script imported_singer_solo_lock
+if ( $imported_singer_solo = 0 )
+    return
+endif
+if NOT GotParam struct{camparams}
+    return
+endif
+if NOT StructureContains structure = <camparams> params
+    return
+endif
+imported_params = ( <camparams> . params )
+if NOT StructureContains structure = <imported_params> LockTo
+    return
+endif
+if NOT ( ( <imported_params> . LockTo ) = guitarist )
+    return
+endif
+return camparams = { <camparams> params = { <imported_params> LockTo = vocalist } }
+endscript
+
 // Playing online with someone else: the imported venues are left out then (every player would need them). Not
 // InInternetMode alone: with online play on, every band lobby is an internet session (band_lobby_net_setup ->
 // net_init: the party friends can join), a player alone in it too. A remote player in the game, or in the party.
@@ -3591,11 +3831,36 @@ endscript
 //     Halen's and GH Metallica's), which go to the venue's own camera of that name (local_docs/107 section 5).
 //   - An array the venue lacks becomes its nearest own array and shot (the game took WoR's default_<prefix>);
 //     Cameras_NonStandardCloseups (a member at another instrument) stays WoR's, as in WoR's own venues.
+//   - A clip's own camera (Moment01-10) the venue lacks is WoR's (default_imported_moments, the same array as
+//     default_cameras_moments): GH World Tour's venues have the first four, and the songs of the others ask the ten;
+//     a shot of another clip's camera came instead (local_docs/203).
 //   - A name the array lacks: a camera of that type, else the nearest shot.
 //   - A type the array lacks: a camera of that name (the stage shots, which the other games name and WoR asks by type;
 //     its own type when it has one, so the game picks among them), else the next nearer type, else any of the array
 //     (the game took the array's first camera).
+//   - The singer's solo (solo_vocal, the camera note 34), in WoR's own venues too: GH Metallica's is his guitar's body
+//     or neck, the guitarist's two shots on him (Lemmy's bass in Ace of Spades). GH World Tour's and GH Van Halen's
+//     venues have a camera nobody placed under that name, and WoR's have none (the game took the guitarist's). A
+//     singer without an instrument has his close-up. No song of WoR's asks it (local_docs/203).
 script imported_camera_request
+Change imported_singer_solo = 0
+imported_solo = 0
+if ( <name> = solo_vocal )
+    imported_solo = 1
+    name = none
+    prefix = "cameras_singer"
+    type = singer_closeup
+    GetArraySize ( $g_persistent_band_data )
+    imported_i = 0
+    begin
+        if imported_singer_with_guitar index = <imported_i>
+            Change imported_singer_solo = 1
+            prefix = "cameras_solo"
+            type = solo_guitar
+        endif
+        imported_i = ( <imported_i> + 1 )
+    repeat <array_size>
+endif
 if NOT GetPakManCurrentName struct{map=zones}
     return
 endif
@@ -3617,6 +3882,9 @@ if NOT StructureContains structure = $imported_venue_zones <imported_zone>
         endif
         imported_camera_member_shot member = <imported_member> pick = <imported_pick>
         return prefix = <imported_prefix> type = <imported_type> name = none
+    endif
+    if ( <imported_solo> = 1 )
+        return prefix = <prefix> type = <type> name = none
     endif
     return
 endif
@@ -3678,6 +3946,8 @@ if NOT ( <imported_name> = none )
         if ( <found> = 1 )
             imported_type = <imported_name>
             imported_name = none
+        elseif ( <imported_key> = cameras_moments )
+            return prefix = "imported_moments" type = none name = <imported_name>
         else
             imported_camera_missing_name missing = <imported_name>
             FormatText checksumname = imported_array "%s_%p" s = <pakname> p = <imported_prefix>
@@ -4072,7 +4342,7 @@ begin
         endif
     endif
     // An action the panel asks for (src/ingame_menu.cpp): 1 the highways reshaped with the values changed, 2
-    // the lyrics' size, 3 the highways' color only.
+    // the lyrics on screen shown or not, and their size, 3 the highways' color only.
     if NOT ( $ghwor_menu_action = 0 )
         <action> = ( $ghwor_menu_action )
         Change ghwor_menu_action = 0
@@ -4096,16 +4366,36 @@ begin
             repeat 4
         endif
         if ( <action> = 2 )
-            // The lyrics' size (src/lyrics.cpp's SizeProps, written by the C++).
+            // The lyrics' size (src/lyrics.cpp's SizeProps, written by the C++) and whether they show.
             <lyrics_id> = ( $ghwor_lyrics_highway_id )
             if ScreenElementExists id = <lyrics_id>
                 <lyrics_pos> = ( ( (1.0,0.0) * $ghwor_menu_lyrics_x ) + ( (0.0,1.0) * $ghwor_menu_lyrics_y ) )
                 <lyrics_id> : SE_SetProps pos = <lyrics_pos> scale = ( $ghwor_menu_lyrics_scale )
+                if ( $ghwor_menu_lyrics_on = 1 )
+                    <lyrics_id> : SE_SetProps alpha = 1
+                else
+                    <lyrics_id> : SE_SetProps alpha = 0
+                endif
+            elseif ( $ghwor_menu_lyrics_on = 1 )
+                ghwor_lyrics_make
             endif
         endif
     endif
     wait struct{1,frame}
 repeat
+endscript
+
+// The lyrics on screen for a song that began without them (src/lyrics.cpp): start_gem_scroller's own lines. The C++
+// leaves them out where the song cannot have them (GHWoRLyricsAddHook), and the song's end takes them down as ever
+// (g_backup_vocals_enabled).
+script ghwor_lyrics_make
+GetNumPlayersInGame out = lyrics_players
+if ( <lyrics_players> <= 3 )
+    Change g_backup_vocals_enabled = 1
+    GetFirstPlayer out = lyrics_player
+    GetPlayerInfo <lyrics_player> server_id
+    AddBackupVocalsHighway id = <server_id>
+endif
 endscript
 
 // Every player's highway reshaped in place from the globals as they are now (highway_guitar1, the projection, the
@@ -4116,12 +4406,14 @@ endscript
 // Party Play's highways change when a player comes in; then what setup_highway sets only when it makes an element (the
 // sprite's width, the fade, the sidebars' sprites, the buttons, their strings and glows, the prepass), and the times
 // (morph_scroll_speed: scroll_time, the texture's speed, the gems' places). local_docs/155.
+// jam_room_highway = 0, as setup_highway gives it: without it get_highway_struct takes the jam room's highway for that many
+// players (highway_guitar2 to 4, which our settings do not touch); with one player that is highway_guitar1 all the same.
 script ghwor_menu_reshape_highways
 <player> = 1
 begin
     FormatText checksumname = container "highway_containerp%p" p = <player>
     if ScreenElementExists id = <container>
-        generate_pos_table player = <player>
+        generate_pos_table player = <player> jam_room_highway = 0
     endif
     <player> = ( <player> + 1 )
 repeat 4
@@ -5674,6 +5966,55 @@ endif
 ChangeNodeFlag <flag> <value>
 endscript
 
+// A cut to a camera of GH Metallica's round stage (cameracuts_iterator, PatchCameraIterator; local_docs/226): its songs
+// in the round have cuts to five fixed cameras of each of the stage's four sides, which the importer numbers 128 + 5 x
+// side + shot. While the round stage is up, that camera of the venue's own (<zone>_cameras_Side_A to _D). Anywhere else a
+// fixed shot, the middle one or the audience's: the members' close-ups of every venue are placed from where a member
+// starts, and in these songs all four start at the drums and the capture takes them to their places, so the camera ended
+// on the member (Kirk's neck over the whole screen). note_value: the note for the game's own map, 255 for none.
+script imported_round_camera
+if ( <note_value> > 147 )
+    return
+endif
+imported_shot = ( <note_value> - 128 )
+imported_prefix = "cameras_Side_A"
+if ( <imported_shot> >= 15 )
+    imported_prefix = "cameras_Side_D"
+    imported_shot = ( <imported_shot> - 15 )
+elseif ( <imported_shot> >= 10 )
+    imported_prefix = "cameras_Side_C"
+    imported_shot = ( <imported_shot> - 10 )
+elseif ( <imported_shot> >= 5 )
+    imported_prefix = "cameras_Side_B"
+    imported_shot = ( <imported_shot> - 5 )
+endif
+if ( $imported_round_now = 1 )
+    if GetPakManCurrentName struct{map=zones}
+        FormatText checksumname = imported_array "%s_%p" s = <pakname> p = <imported_prefix>
+        if GlobalExists name = <imported_array> type = array
+            imported_name = Singer_CU
+            imported_crowd = 0
+            if ( <imported_shot> = 1 )
+                imported_name = Guitarist_CU
+            elseif ( <imported_shot> = 2 )
+                imported_name = Bassist_CU
+            elseif ( <imported_shot> = 3 )
+                imported_name = mid
+            elseif ( <imported_shot> = 4 )
+                imported_name = audience
+                imported_crowd = 1
+            endif
+            SpawnScriptNow CameraCuts_SetArrayPrefix params = { prefix = <imported_prefix> name = <imported_name> in_crowd = <imported_crowd> changenow sync Length = <Length> }
+            return note_value = 255
+        endif
+    endif
+endif
+if ( <imported_shot> = 4 )
+    return note_value = 43
+endif
+return note_value = 29
+endscript
+
 // A kit note of GH Metallica's (a scriptevent of an imported GH Metallica song: what Lars hits in the capture, its
 // <song>_drums_notes 78-85; local_docs/114) on every drummer's kit.
 script imported_kit_note
@@ -5758,6 +6099,7 @@ endscript
 script imported_clip_from_old
 RequireParams struct{[n:element],all}
 characters = [ ]
+imported_others = [ ]
 members = [ guitarist bassist vocalist ]
 // The drummer's capture too ($imported_drummer_mocap, ghwor_imported_song_drummer_mocap; its anims made for WoR's
 // drummer skeleton by the converter, local_docs/108 section 15). WoR's own songs never give the drummer a clip.
@@ -5767,13 +6109,32 @@ endif
 GetArraySize <members>
 member_count = <array_size>
 member_i = 0
+// A clip that moves nobody (no anims, or none for each member) is a camera alone: it is played for its cameras.
+imported_moves = 0
+if StructureContains struct{structure=element,anims}
+    imported_anims = ( <element> . anims )
+else
+    imported_anims = { }
+endif
+if StructureContains structure = <imported_anims> drummer
+    if NOT ( ( <imported_anims> . drummer ) = none )
+        imported_moves = 1
+    endif
+endif
 begin
     member = ( <members> [ <member_i> ] )
     anim = none
-    if StructureContains structure = ( <element> . anims ) <member>
-        anim = ( <element> . anims . <member> )
+    if StructureContains structure = <imported_anims> <member>
+        anim = ( <imported_anims> . <member> )
+    elseif NOT ( <member> = drummer )
+        // Not the drummer: he never leaves his kit, and his captures go on under the band's clips.
+        if StructureContains struct{structure=element,anims}
+            AddArrayElement array = <imported_others> element = <member>
+            imported_others = <array>
+        endif
     endif
     if NOT ( <anim> = none )
+        imported_moves = 1
         SetSearchAllAssetContexts
         if anim_animexists anim = <anim>
             anim_getanimlength anim = <anim>
@@ -5834,7 +6195,9 @@ begin
 repeat <member_count>
 GetArraySize <characters>
 if ( <array_size> = 0 )
-    return
+    if ( <imported_moves> = 1 )
+        return
+    endif
 endif
 // The moment cameras' slots as GH Metallica's Band_PlayClip_CFunc gave them (local_docs/108 section 16): cameras and
 // vocalist_cameras from 0, bassist_cameras from 3, guitarist_cameras from 6, secondary_cameras 9 (the camera notes 3-6
@@ -5875,7 +6238,65 @@ if ( $imported_drummer_mocap = 1 )
         endif
     endif
 endif
-return imported_converted = { characters = <characters> cameras = <cameras> Commands = [ ] imported_drummer_cameras = <drummer_cameras> }
+// Without members the game's scripts and functions look for no `characters` at all (an empty array they would read).
+if ( <imported_moves> = 0 )
+    return imported_converted = { cameras = <cameras> Commands = [ ] imported_drummer_cameras = <drummer_cameras> }
+endif
+return imported_converted = { characters = <characters> cameras = <cameras> Commands = [ ] imported_drummer_cameras = <drummer_cameras> imported_others = <imported_others> }
+endscript
+
+// The members a converted clip does not name (kOthersIdle): what the end of their own clip does
+// (return_characters_to_idle_at_song_time), now, in its two steps. One already idle is left as he is.
+script imported_clip_others_idle
+RequireParams struct{[n:members],all}
+GetArraySize <members>
+if ( <array_size> = 0 )
+    return
+endif
+imported_i = 0
+begin
+    imported_member = ( <members> [ <imported_i> ] )
+    if CompositeObjectExists name = <imported_member>
+        get_musician_id name = <imported_member>
+        <name> : obj_killspawnedscript name = return_characters_to_idle_at_song_time
+        Band_ForceToIdle name = <imported_member>
+    endif
+    imported_i = ( <imported_i> + 1 )
+repeat <array_size>
+endscript
+
+script imported_clip_others_move
+RequireParams struct{[n:members],all}
+GetArraySize <members>
+if ( <array_size> = 0 )
+    return
+endif
+imported_i = 0
+begin
+    imported_member = ( <members> [ <imported_i> ] )
+    if CompositeObjectExists name = <imported_member>
+        Band_MoveToStartNode name = <imported_member>
+    endif
+    imported_i = ( <imported_i> + 1 )
+repeat <array_size>
+endscript
+
+// The slots of a clip's cameras without an animation (Band_PlayClip's kLostCameras) not valid.
+script imported_clip_lost_cameras
+RequireParams struct{[n:cameras],all}
+GetArraySize <cameras>
+camera_count = <array_size>
+if ( <camera_count> > 0 )
+    camera_i = 0
+    begin
+        if StructureContains structure = ( <cameras> [ <camera_i> ] ) anim
+            if ( ( <cameras> [ <camera_i> ] . anim ) = none )
+                SetArrayElement ArrayName = g_moment_cameras_valid GlobalArray index = ( <cameras> [ <camera_i> ] . slot ) newvalue = 0
+            endif
+        endif
+        camera_i = ( <camera_i> + 1 )
+    repeat <camera_count>
+endif
 endscript
 
 // A camera list of an old-format clip added to <cameras> from slot <offset> (slots past 9 left out).
@@ -5998,6 +6419,27 @@ if get_anim_struct_member anim_struct = <anim_struct> loading_into_song = <loadi
 endif
 endscript
 
+// The loops of the singer with a guitar, loaded with the band's (PatchSingerAnimLoad): the song's rhythm member's.
+script imported_singer_load_loops
+if NOT ( ( <part> = guitar ) OR ( <part> = bass ) )
+    return
+endif
+imported_singer_anim_member name = <name> anim_struct = <anim_struct> loading_into_song = <song>
+if NOT GotParam struct{imported_anim_member}
+    return
+endif
+if NOT get_anim_struct_member anim_struct = <anim_struct> loading_into_song = <song> member = rhythm
+    return
+endif
+if NOT StructureContains structure = <anim_struct_member> pak
+    return
+endif
+imported_pak = ( <anim_struct_member> . pak )
+if StructureContains structure = $g_gh5_anim_sets <imported_pak>
+    queue_gh5_anim_loops pak_name = <imported_pak> group = loop_anims
+endif
+endscript
+
 // Band member <index> is the singer with a guitar: stored as a guitar while its player sings.
 script imported_singer_with_guitar
 RequireParams struct{[n:index],all}
@@ -6102,6 +6544,10 @@ void SetSongMocap(bool on) {
   g_song_mocap = on;
 }
 
+void SetBrokenSongs(bool on) {
+  g_broken_songs = on;
+}
+
 std::vector<std::string_view> PatchedScripts(bool with_imports) {
   g_with_imports = with_imports;  // create_band_member's imported characters' part (PatchCreateBandMember)
   std::vector<std::string_view> names;
@@ -6184,6 +6630,130 @@ done = $ghwor_gem_done
 endscript
 )qb";
 
+// The song's time over its progress bar (ghwor_song_time, docs/technical/song-time.md), run by the star meter in play:
+// Quickplay's (NewElement1), or the career's and the power challenges' (HUD_career_meter). `shown` is the second on the
+// panel, handed back as time_shown (-1 none), so the texts are written only when it changes.
+constexpr std::string_view kSongTimeScripts = R"qb(
+script ghwor_song_time_update
+if ( $ghwor_song_time = 0 )
+    if ScreenElementExists id = ghwor_song_time_panel
+        DestroyScreenElement id = ghwor_song_time_panel
+    endif
+    return time_shown = -1
+endif
+if NOT ScreenElementExists id = ghwor_song_time_panel
+    ghwor_song_time_create
+    <shown> = -1
+    if NOT ScreenElementExists id = ghwor_song_time_panel
+        return time_shown = -1
+    endif
+endif
+// The clock counts up to 0 before the song.
+<seconds> = 0
+if ( <time> > 0 )
+    <seconds> = ( <time> / 1000.0 )
+    CastToInteger struct{seconds}
+endif
+if ( <seconds> = <shown> )
+    return time_shown = <shown>
+endif
+mod a = <seconds> b = 60
+<minutes> = ( ( <seconds> - <mod> ) / 60 )
+if ( <mod> < 10 )
+    FormatText textname = seconds_text qs"0%i" i = <mod>
+else
+    FormatText textname = seconds_text qs"%i" i = <mod>
+endif
+FormatText textname = minutes_text qs"%i" i = <minutes>
+ghwor_song_time_seconds : SE_SetProps text = <seconds_text>
+ghwor_song_time_minutes : SE_SetProps text = <minutes_text>
+return time_shown = <seconds>
+endscript
+
+// The panel: the note streak's (its two pictures, its numbers and their place on it), over the progress bar as the streak's
+// is under the score, their right ends together. The numbers' font has no colon: two of its points, one raised. The places
+// are from the middle of the progress bar's container. In the Quest's last battle the meter is a guitar whose horn covers
+// the bar's end: the panel ends where the horn begins.
+script ghwor_song_time_create
+Obj_GetID
+if NOT ResolveScreenElementID id = { <objid> child = 0 } param = meter_root
+    return
+endif
+if NOT ResolveScreenElementID id = { <meter_root> child = progress_container } param = progress_bar_id
+    return
+endif
+<panel_pos> = (153.8,-18.5)
+<panel_scale> = 0.63
+if ResolveScreenElementID id = { <objid> child = HUD_career_meter }
+    <panel_pos> = (164.9,-9.5)
+    if ( $is_ampzilla_battle = 1 )
+        <panel_pos> = (106.0,-9.5)
+    endif
+    <panel_scale> = 0.54
+endif
+CreateScreenElement {
+    type = ContainerElement
+    id = ghwor_song_time_panel
+    parent = <progress_bar_id>
+    dims = (256.0,64.0)
+    just = [ center center ]
+    pos_anchor = [ center center ]
+    pos = <panel_pos>
+    scale = <panel_scale>
+    // Over the last battle's guitar (1), under the bar and the career's sun (2).
+    z_priority = 1.4
+}
+CreateScreenElement {
+    type = SpriteElement
+    parent = ghwor_song_time_panel
+    texture = streak
+    dims = (256.0,64.0)
+    just = [ center center ]
+    pos_anchor = [ center center ]
+    pos = (0.0,0.0)
+    z_priority = 0
+}
+ghwor_song_time_text id = ghwor_song_time_seconds pos = (10.5,9.3)
+ghwor_song_time_text id = ghwor_song_time_point pos = (-53.9,4.3)
+ghwor_song_time_text id = ghwor_song_time_point_2 pos = (-53.9,-8.1)
+ghwor_song_time_text id = ghwor_song_time_minutes pos = (-65.1,9.3)
+ghwor_song_time_point : SE_SetProps text = qs"."
+ghwor_song_time_point_2 : SE_SetProps text = qs"."
+CreateScreenElement {
+    type = SpriteElement
+    parent = ghwor_song_time_panel
+    texture = streak_front
+    dims = (256.0,64.0)
+    just = [ center center ]
+    pos_anchor = [ center center ]
+    pos = (3.3,2.8)
+    z_priority = 0.2
+}
+endscript
+
+// A text of the panel's, its right end 84 to the right of `pos`.
+script ghwor_song_time_text
+CreateScreenElement {
+    type = TextBlockElement
+    id = <id>
+    parent = ghwor_song_time_panel
+    font = fontgrid_numeral_A1
+    text = qs"0"
+    rgba = [ 235 235 235 255 ]
+    dims = (300.0,100.0)
+    scale = 0.56
+    just = [ center center ]
+    pos_anchor = [ center center ]
+    internal_just = [ right top ]
+    fit_width = wrap
+    fit_height = #044F94FB
+    scale_mode = proportional
+    pos = <pos>
+    z_priority = 0.1
+}
+endscript
+)qb";
+
 bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_imports) {
   if (!qb::CompileFile(kMenuScripts, out, error)) return false;
   if (!qb::CompileFile(kOnlineScripts, out, error)) return false;
@@ -6194,6 +6764,8 @@ bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_impo
   if (!qb::CompileFile(kVenueDrawScripts, out, error)) return false;
   if (!qb::CompileFile(kPlayerSlotScripts, out, error)) return false;
   if (!qb::CompileFile(kGemColorScripts, out, error)) return false;
+  if (!qb::CompileFile(kSongTimeScripts, out, error)) return false;
+  if (g_broken_songs && !qb::CompileFile(kBrokenSongScripts, out, error)) return false;
   if (!with_imports) return true;
   return qb::CompileFile(kOwnScripts, out, error) && qb::CompileFile(kBandScripts, out, error) &&
          qb::CompileFile(kVenueScripts, out, error);

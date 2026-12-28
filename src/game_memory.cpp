@@ -23,6 +23,26 @@
 // base lies elsewhere works as any other. Only the region object's own base is freed through the parent
 // (sub_82567AE8): that free is skipped for ours, and the block is kept for the next heap of the same name (heap_song
 // is made again after the career's ending).
+//
+// The animations' memories of a frame (sub_82439790, once at the boot; InitAnimSystem's animjqsize, 1,255 KB) are three,
+// emptied at the start of every frame (sub_82439960): 0x829DACF8, the animation trees' nodes (two halves of 109,200
+// bytes, one a frame); 0x829DACFC, the jobs (160 bytes each, 52,480 in all); 0x829DAD00, the poses (6 KB each,
+// 1,007,088 in all, 163 poses). Nothing checks for a full one. On the console two of the band's members are posed in the
+// even frames and two in the odd ones; with the scene and the band whole in every frame (src/split_render.cpp) a busy
+// venue filled the poses' memory a few seconds after a jump into a song: a node got no pose, and the game closed in
+// sub_8243A930, which writes to the pose's field +4872 (guest 0x1308). The three are twice as large here, so what an
+// even and an odd frame take together fits; only the CPU reads them, so they go to the guest's virtual memory as well
+// (local_docs/238).
+//
+// The engine asks in one place whether a pointer is its own, by the block's bounds alone (sub_823914D8): the queue of
+// what is deleted a few frames later (sub_824335C0, once a frame), for the queue's element and for what it deletes.
+// An element outside the block was taken off the queue with nothing deleted. With songs of the player's own the small
+// pools lie outside (src/clonehero_songs.cpp), the elements with them, so no model's pieces were ever freed: the
+// 5,000 material blocks of sub_8266A648, whose list has no check, ran out after some 200 changes in the Rocker
+// Creator, and the game wrote over other memory and crashed. AddEngineMemory names every block of ours, and
+// GHWoREngineMemoryHook answers for them.
+
+#include "game_memory.h"
 
 #include "guest_qb.h"
 
@@ -39,8 +59,7 @@
 #include <mutex>
 #include <string>
 #include <string_view>
-
-
+#include <vector>
 
 namespace {
 
@@ -50,9 +69,13 @@ constexpr uint32_t kMiB = 1024 * 1024;
 
 // The heaps moved out of the block: the CPU reads them only (see the header). heap_win_lose_anim is cut from
 // heap_musician_anim and the anim pools from heap_animnode, so they follow their parents. heap_ghwor_colors is ours, the
-// players' copies of the notes' materials (src/player_gem_colors.cpp).
+// players' copies of the notes' materials (src/player_gem_colors.cpp); animation_frame is no heap's name but the
+// animations' memories of a frame (GHWoRAnimationMemoryHook).
 constexpr std::string_view kVirtualHeaps[] = {"heap_song", "heap_musician_anim", "heap_animnode", "heap_skeleton",
-                                              "heap_ghwor_colors"};
+                                              "heap_ghwor_colors", "animation_frame"};
+// InitAnimSystem's size as the engine rounds it (sub_82439790: & ~0x1FFF): added once more, each memory doubles.
+constexpr uint32_t kAnimationRound = 0x1FFF;
+bool g_animation_doubled = false;  // the boot's thread
 
 struct Block {
   std::string name;
@@ -118,13 +141,51 @@ uint32_t TakeBlock(int index, uint32_t size) {
     return 0;
   }
   if (b.address) {
+    ghwor::RemoveEngineMemory(b.address);
     heap->Release(b.address);  // the old one was smaller
   }
+  ghwor::AddEngineMemory(address, rounded);
   b = {std::string(kVirtualHeaps[index]), address, rounded, true};
   return address;
 }
 
 }  // namespace
+
+namespace ghwor {
+namespace {
+
+struct Range {
+  uint32_t begin, end;
+};
+std::mutex g_engine_memory_lock;
+std::vector<Range> g_engine_memory;  // a handful
+
+}  // namespace
+
+void AddEngineMemory(uint32_t address, uint32_t size) {
+  std::lock_guard lock(g_engine_memory_lock);
+  g_engine_memory.push_back({address, address + size});
+}
+
+void RemoveEngineMemory(uint32_t address) {
+  std::lock_guard lock(g_engine_memory_lock);
+  std::erase_if(g_engine_memory, [address](const Range& range) { return range.begin == address; });
+}
+
+}  // namespace ghwor
+
+// [[midasm_hook]] 0x823914FC (sub_823914D8, "is this pointer the engine's", at its `li r3,0`: r4, the pointer, is outside
+// the block). One in memory of ours is the engine's too: 1, and return.
+bool GHWoREngineMemoryHook(PPCRegister& r3, PPCRegister& r4) {
+  std::lock_guard lock(ghwor::g_engine_memory_lock);
+  for (const ghwor::Range& range : ghwor::g_engine_memory) {
+    if (r4.u32 >= range.begin && r4.u32 < range.end) {
+      r3.u64 = 1;
+      return true;
+    }
+  }
+  return false;
+}
 
 // [[midasm_hook]] 0x82392AA0, after `addis r29,r3,-192` (sub_82392A08: r29 = the block's size, 372 MiB - 12 MiB,
 // before XPhysicalAlloc).
@@ -233,4 +294,23 @@ bool GHWoRHeapBaseFreeHook(PPCRegister& r31) {
     }
   }
   return false;
+}
+
+// [[midasm_hook]] 0x8250BF58 (InitAnimSystem, sub_8250BEE8, at `bl sub_82439790`: r3 = the size of the animations'
+// memories of a frame). Twice as large, in the guest's virtual memory (the region object's allocation that follows).
+void GHWoRAnimationMemoryHook(PPCRegister& r3) {
+  g_animation_doubled = false;
+  if (!ghwor::GetSettings().memory_virtual_heaps.Get() || r3.u32 <= kAnimationRound) {
+    return;
+  }
+  r3.u32 += r3.u32 & ~kAnimationRound;
+  t_pending = VirtualIndex("animation_frame");
+  t_pending_size = r3.u32;
+  g_animation_doubled = true;
+}
+
+// [[midasm_hook]] 0x8243983C, 0x824398A0, after the instruction (sub_82439790: r31 = the size of the jobs' memory,
+// 52,480, and of the poses', 1,007,080; the nodes' two halves get the rest).
+void GHWoRAnimationPoolHook(PPCRegister& r31) {
+  if (g_animation_doubled) r31.u32 *= 2;
 }

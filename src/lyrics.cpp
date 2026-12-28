@@ -15,6 +15,9 @@
 //   player: those two left out for it;
 // - it is made before the band's intro and shows the first phrase at once: made hidden, it fades in when the music
 //   starts (the scripts' ghwor_music_started; src/imported_scripts.cpp, PatchLyricsSize and PatchMusicStart).
+//
+// It can be switched on and off in a song (the pause's panel, START + BACK): our ghwor_menu_pause_watch hides and shows
+// it, and makes it when the song began without it (ghwor_lyrics_make). How it looks: src/lyrics_look.cpp.
 
 #include "lyrics.h"
 
@@ -28,9 +31,9 @@
 #include <rex/ppc/context.h>
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <cstring>
-#include <format>
 
 namespace ghwor::lyrics {
 
@@ -49,28 +52,20 @@ int Size() { return std::clamp(ghwor::GetSettings().lyrics_size.Get(), 50, 125);
 }  // namespace
 
 void Configure() {
+  LookChanged();
+  // Where the display goes, whatever the switch: only the script that makes it reads it.
+  ghwor::script::Set("g_backup_vocals_highway_offset[1]", kOffsetY);
   if (!ghwor::GetSettings().show_lyrics.Get()) {
     return;
   }
   ghwor::script::Set("g_backup_vocals_enabled", 1);
-  ghwor::script::Set("g_backup_vocals_highway_offset[1]", kOffsetY);
   REXLOG_INFO("[lyrics] the lyrics on screen while playing (ghwor_show_lyrics), size {} %", Size());
 }
 
-void SizeProps(int size, double& x, double& y, double& scale) {
-  scale = std::clamp(size, 50, 125) / 100.0;
+void SizeProps(double& x, double& y, double& scale) {
+  scale = Size() / 100.0;
   x = kCenterX * (1 - scale);
   y = kOffsetY + kTextTop * (1 - scale);
-}
-
-std::string SizeLine() {
-  const int size = Size();
-  if (size == 100) {
-    return {};
-  }
-  const double s = size / 100.0;
-  return std::format("<backup_vocals_highway_id> : SE_SetProps pos = ({:.2f},{:.2f}) scale = {:.2f}",
-                     kCenterX * (1 - s), kOffsetY + kTextTop * (1 - s), s);
 }
 
 }  // namespace ghwor::lyrics
@@ -88,6 +83,9 @@ constexpr uint32_t kPlayerSong = 336;  // current_song_name, set as its notes ar
 // The vocals highway's player number, and the messages its handler takes through that player.
 constexpr uint32_t kHighwayPlayer = 4;
 constexpr uint32_t kNoPlayer = 0xFFFFFFFF;
+// Its lyrics' "of no player", and an element's scale.
+constexpr uint32_t kLyricsOfNoPlayer = 569;
+constexpr uint32_t kElementScale = 196;
 constexpr uint32_t kKillObjectsAndSwitchPlayer = 0xCCD7F3C8;  // kill_objects_and_switch_player_non_interactive
 constexpr uint32_t kFreeformHealth = 0x380AF660;              // vocals_freeform_health
 
@@ -104,6 +102,9 @@ uint32_t Load32(const uint8_t* base, uint32_t address) {
 
 // Why this song gets no lyrics highway; null = it does.
 const char* LeftOut(const uint8_t* base) {
+  if (!ghwor::GetSettings().show_lyrics.Get()) {  // switched off since a song that had them
+    return "switched off";
+  }
   static const uint32_t vocals = ghwor::script::QbKey("vocals");
   // The calibration screen plays its highway through start_gem_scroller too (calibrate_lag_enabled = 1), with the
   // calibration song's notes: its lyrics ran there as if a song played (Gustavo, 2026-12-20).
@@ -169,4 +170,13 @@ bool GHWoRLyricsMessageHook(PPCRegister& r3, PPCRegister& r4) {
     return false;
   }
   return r4.u32 == kKillObjectsAndSwitchPlayer || r4.u32 == kFreeformHealth;
+}
+
+// [[midasm_hook]] 0x821BFC60 (sub_821BF8A8, the fill's next step: f29 = the word's scale on the screen, r11 = the word,
+// r30 = the lyrics): the place the fill goes to is in the line's own units, so with the display at another size
+// (ghwor_lyrics_size) it stopped short of a word's end, or went past it. The word's own scale for the highway of no
+// player.
+void GHWoRLyricsFillHook(PPCRegister& f29, PPCRegister& r11, PPCRegister& r30) {
+  const uint8_t* base = GuestBase();
+  if (base && base[r30.u32 + kLyricsOfNoPlayer]) f29.f64 = std::bit_cast<float>(Load32(base, r11.u32 + kElementScale));
 }
