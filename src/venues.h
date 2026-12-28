@@ -18,4 +18,8 @@ uint32_t GlobalsBytes();
 // venue: all of them stay, with a warning). After imported_venues::Register.
 bool SetGlobals(uint8_t* base, guest_qb::Arena& arena);
 
+// The venue on screen, written to the log as a song's music starts (its zone's name, of the game's own venues and the
+// imported ones alike), so that the frame rates logged after it can be told apart by venue.
+void LogCurrent(const uint8_t* base);
+
 }  // namespace wor_venues

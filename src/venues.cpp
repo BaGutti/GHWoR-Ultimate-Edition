@@ -101,4 +101,21 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
   return true;
 }
 
+void LogCurrent(const uint8_t* base) {
+  static const uint32_t current_level = QbKey("current_level");
+  const uint32_t node = GlobalNode(base, current_level);
+  const uint32_t zones = GlobalStruct(base, "LevelZones");
+  if (!node || !zones) return;
+  const uint32_t level = L32(base, node + 12);
+  const uint32_t entry = Component(base, zones, level);
+  const uint32_t name = entry ? Component(base, L32(base, entry + 8), QbKey("name")) : 0;
+  const uint32_t text = name && base[name + 2] == kTypeString ? L32(base, name + 8) : 0;
+  if (!text) {
+    REXLOG_INFO("[venues] the song's venue: level {:08X}, without a name in LevelZones", level);
+    return;
+  }
+  const char* zone = reinterpret_cast<const char*>(base + text);
+  REXLOG_INFO("[venues] the song's venue: {}", std::string_view(zone, strnlen(zone, 64)));
+}
+
 }  // namespace wor_venues

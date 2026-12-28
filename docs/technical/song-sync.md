@@ -48,6 +48,9 @@ Each song's start is written to the log, for example `[song sync] the music star
 +0.1 ms from it; its reset to +140.0 ms was moved (rule A)`. The line is written with the fix off too, so a log shows
 whether a song started late.
 
+The line after it names the song's venue, `[venues] the song's venue: Z_GreatWall`: the zone's name in `LevelZones`, for
+the game's own venues and the imported ones alike. The frame rates logged after it can then be told apart by venue.
+
 Measured with the bot at 160 FPS. The figure is the notes' clock less the music's position; the game's own steady
 value is about +5 to +20 ms, and the same value right after a pause, when the game itself puts the music at the clock.
 

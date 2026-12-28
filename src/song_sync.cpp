@@ -47,6 +47,7 @@
 #include "framerate.h"
 #include "song_clock.h"
 #include "streamer.h"
+#include "venues.h"
 
 #include "settings.h"
 #include <rex/logging/log_category.h>
@@ -176,6 +177,7 @@ void GHWoRSongPlayHook() {
                                  : std::string(),
               set_back ? "; the clock set back to the start (rule B)" : "",
               on ? "" : " (ghwor_song_start_sync off)");
+  wor_venues::LogCurrent(base);
 }
 
 // The stream no longer waits: stopped, unloaded, the song player shut down, or played by unpausing it. The music's
