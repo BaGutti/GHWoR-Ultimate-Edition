@@ -5,9 +5,10 @@
 // pressed within mnk_tap_window_ms of each other making one chord; gamepad_tap_target and gamepad_tap_sources do the
 // same for a controller playing guitar (its switch on the controller's page), under the same gate. The menus move
 // their cursor with the D-pad, so every fret pressed to confirm (green) or go back (red) would move it too: the strum
-// is allowed only while a song runs. A player's update in a song (sub_82180BA0, every frame for each player that
-// plays, the "interactive" ones, +128 of the player info, called by sub_821403C8) marks the time; the gate is open
-// while that mark is recent.
+// is allowed only while a song runs. A player's update in a song (sub_82180BA0 for a guitar or a bass, sub_82173010 for
+// drums, every frame for each player that plays, the "interactive" ones, +128 of the player info) marks the time; the
+// gate is open while that mark is recent. The buttons for songs of every instrument (hid.song_binds_every_instrument)
+// are under this gate too: without the drums' mark a drummer alone played on the menus' keys.
 
 #include "keyboard.h"
 #include "widescreen.h"
@@ -39,7 +40,8 @@ bool InSong() {
 
 }  // namespace
 
-// [[midasm_hook]] 0x82180BA0: the entry of sub_82180BA0, a player's update in a song.
+// [[midasm_hook]] 0x82180BA0 and 0x82173010: the entries of sub_82180BA0 (a guitar's or a bass's) and sub_82173010
+// (drums'), a player's update in a song.
 void GHWoRSongFrameHook() {
   g_song_frame.store(Clock::now().time_since_epoch().count(), std::memory_order_relaxed);
 }

@@ -15,8 +15,9 @@ a kit on):
     low byte of the left stick's Y, red B and its high byte, yellow Y and the right stick's X (low), blue X (high), orange
     RB and the right stick's Y (low), the pedal LB (high). The left stick's click held is the kit's sign.
   - A module sends a note's end at once, so a hit is held 20 ms and its button is up at least 17 ms before the lane's next
-    one: a frame at 60 FPS sees both. Two hits of a lane within 30 ms are one, and a hit weaker than `least` (10) is left
-    out.
+    one: a frame at 60 FPS sees both. Its strength stays until the lane's next hit, 100 ms at most: the SDK keeps a press
+    for a game that reads late, not a strength, and below 50 FPS some were lost. Two hits of a lane within 30 ms are one,
+    and a hit weaker than `least` (10) is left out.
   - An input is looked for once a second, on a thread of its own: a kit may be connected, or come back, at any time.
 - **The kit plays with the keyboard.** It has no D-pad, Start or Back, and its pads cannot stand for them: blue and yellow
   have functions of their own in the menus. The kit takes user 0 as it connects (the controller there takes its place), the
@@ -43,6 +44,20 @@ The launcher writes only what differs: `midi_drums = "Alesis Nitro:45=blue,least
 **The log** has what a report needs: the MIDI inputs connected, the kit opened or why not, each note the first time it is
 heard with what it plays, and each note's count and greatest strength when the kit goes away or the game ends (lines with
 `[midi]`).
+
+## The strength of yellow and blue
+
+**Symptom:** hitting blue is always an accent and hitting yellow never is, however hard (up to 2.4.0, any drum kit of
+player 1's, a Guitar Hero one too).
+
+**Cause:** a guitar has its whammy bar where a kit has the strength of those two pads, the right stick's X. The SDK always
+has a pad nobody plays for player 1, and the keyboard's; both are told as guitars here (`gamepad_subtype = 6`), so each
+put a bar at rest there, -32768: 0 for yellow and 128 for blue at every read. A MIDI kit also read 255 on green, red,
+orange and the pedal until the first hit of each stick.
+
+**Fix** (SDK change next-22): with a drum kit in the player's hands no bar is put on that axis, and a MIDI kit's sticks
+start without a strength. The game takes 75 or more as an accent. Checked with a pretend MIDI kit in a song, 8 soft and
+8 hard hits on each of the six: all 96 with their own strength, at 60 and at 30 FPS.
 
 **Checked** with a pretend MIDI input (a test's `winmm.dll`), in the game and in the launcher: each piece on its lane in a
 song, Star Power with the two cymbals at once, the pause, the kit taken out and put back, a controller connected first, an

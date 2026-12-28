@@ -79,10 +79,12 @@
 //   imported_venue_no_tone_map  {<zone> = 1, ...}: our Venue_ScreenFX turns the tone map off (Tone_Map on = 0: no LUT);
 //                        imported_tone_map_off: 1 while it is off, so the next venue with a LUT turns it on again (WoR's
 //                        own scripts never pass `on`, and the effect keeps what it was given last)
-//   imported_venue_encore_streams  {<zone> = 1, ...}: our Preload_Encore_Event_Stream preloads "<zone>_encore" (GH5's
-//                        and Band Hero's name) for it; WoR's preloads its rocker's transformation
-//   imported_encore_banks  ["streams/imported_encores_<game>", ...]: the banks there are, loaded (LoadFSB) the first
-//                        time one is needed (imported_encore_banks_loaded: 0, then 1)
+//   imported_venue_encore_streams  {<zone> = <its game's bank in imported_encore_banks, -1 for none>, ...}: our
+//                        Preload_Encore_Event_Stream preloads "<zone>_encore" (GH5's and Band Hero's name) for it;
+//                        WoR's preloads its rocker's transformation
+//   imported_encore_banks  ["streams/imported_encores_<game>", ...]: the banks there are, one loaded at a time (LoadFSB
+//                        when an encore needs it, UnLoadFSB when the next needs another): imported_encore_bank is its
+//                        index here and imported_encore_fsb what LoadFSB gave, -1 for none
 //   imported_venue_own_cameras  1 (ghwor_imported_venue_own_cameras): our CameraCuts_SetArrayPrefix gives the songs'
 //                        animated cameras (mocap, moments) the venue's own shots too; a camera the venue lacks is
 //                        its nearest own shot either way, never WoR's default_cameras_* (local_docs/107)
@@ -309,7 +311,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
   StructBuilder member_camera_zones(base, arena);
   StructBuilder jumbotrons(base, arena);
   StructBuilder texdicts(base, arena);
-  StructBuilder encore_streams(base, arena);
+  std::vector<std::pair<uint32_t, std::string>> encore_stream_zones;  // the zones with an encore's sound, their game
   // The 2D crowd's peds by name (crowd1 .. crowd16) for our create_crowd_models' rebuild of g_crowd_members
   // (imported_crowd_members_update): crowd_control animates the members of that list, WoR's 4 2D peds (crowd1..crowd4)
   // and its 3D crowd's; a config of 8 (GH5's) left crowd5..crowd8 in their bind pose. (g_crowd_members itself is not
@@ -397,7 +399,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
     if (const std::string& game = v.Get("game"); game == "ghwt" || game == "ghm" || game == "ghvh" || game == "ghsh") {
       g_none_group_levels[QbKey(id)] = g_none_group_levels[QbKey(id + "_encore")] = QbKey(zone + "_cameras");
     }
-    if (v.Get("encore_stream") == "1") encore_streams.Add(QbKey(zone), kTypeInteger, 1);
+    if (v.Get("encore_stream") == "1") encore_stream_zones.emplace_back(QbKey(zone), v.Get("game"));
     if (v.Get("tone_map") == "none") {
       no_tone_map.Add(QbKey(zone), kTypeInteger, 1);
     } else if (!v.Get("tone_map").empty()) {
@@ -435,13 +437,20 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
   // The encores' sounds' banks there are (the converter's files\data\streams\imported_encores_<game>), for our
   // Preload_Encore_Event_Stream's LoadFSB (as guitar_startup_spawned loads the game's own: "streams/sixchannelfiles").
   std::vector<uint32_t> banks;
+  std::map<std::string, uint32_t> bank_of_game;
   for (const auto& [game, text] : kGames) {
     const std::string bank = std::string("imported_encores_") + game;
     if (by_game.count(game) && fs->Stat(std::string(kStreamsFolder) + bank + ".fsb.xen") &&
         fs->Stat(std::string(kStreamsFolder) + bank + ".dat.xen")) {
+      bank_of_game[game] = uint32_t(banks.size());
       banks.push_back(GuestString(base, arena, "streams/" + bank));
       REXLOG_INFO("[imported venues] the encores' sounds of {}: streams\\{}", text, bank);
     }
+  }
+  StructBuilder encore_streams(base, arena);
+  for (const auto& [zone, game] : encore_stream_zones) {
+    const auto bank = bank_of_game.find(game);
+    encore_streams.Add(zone, kTypeInteger, bank == bank_of_game.end() ? uint32_t(-1) : bank->second);
   }
   // The menu's data: games in kGames' order.
   std::vector<uint32_t> game_structs;
@@ -526,7 +535,8 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
       !SetGlobal(base, arena, QbKey("imported_venue_encore_streams"), kTypeStruct, encore_streams.address()) ||
       !SetGlobal(base, arena, QbKey("imported_encore_banks"), kTypeArray,
                  MakeArray(base, arena, kTypeString, banks, empty_word)) ||
-      !SetGlobal(base, arena, QbKey("imported_encore_banks_loaded"), kTypeInteger, 0) ||
+      !SetGlobal(base, arena, QbKey("imported_encore_bank"), kTypeInteger, uint32_t(-1)) ||
+      !SetGlobal(base, arena, QbKey("imported_encore_fsb"), kTypeInteger, uint32_t(-1)) ||
       !SetGlobal(base, arena, QbKey("imported_venue_encore_intro"), kTypeInteger,
                  ghwor::GetSettings().imported_encore_intro.Get() ? 1 : 0) ||
       !SetGlobal(base, arena, QbKey("imported_venue_own_cameras"), kTypeInteger,
@@ -634,6 +644,27 @@ bool GHWoRParticleSlotHook(PPCRegister& r3) {
     REXLOG_WARN("[imported venues] particles: a flexible system's pool gave no particle; its emission stops for this "
                 "update ({} so far)", n);
   }
+  return true;
+}
+
+// A sound bank (FSB) takes the first of the game's free places (sub_823A8DD8: ten, a list whose head is this global)
+// without checking that there is one: with none left it wrote through a null pointer. Two banks are the game's own, up
+// to three a song's, one the song list's previews' and one the imported encores' (kPreloadEncore, imported_scripts.cpp).
+namespace {
+constexpr uint32_t kFreeBankPlaces = 0x8298D6C8;
+std::atomic<uint32_t> g_no_bank_place{0};
+}  // namespace
+
+// [[midasm_hook]] 0x823A9828 (sub_823A9828's entry; every bank is loaded by it): r3 = the bank's name, then the answer.
+// True returns at once with -1, which all its callers take as a bank that did not open (a preview stays silent).
+bool GHWoRNoBankPlaceHook(PPCRegister& r3) {
+  uint8_t* base = guest_qb::GuestBase();
+  if (!base || guest_qb::L32(base, kFreeBankPlaces)) return false;
+  const uint32_t n = g_no_bank_place.fetch_add(1) + 1;
+  if (n <= 4 || n % 1000 == 0) {
+    REXLOG_WARN("[sound banks] no place left for another sound bank: this one is not loaded ({} so far)", n);
+  }
+  r3.s64 = -1;
   return true;
 }
 

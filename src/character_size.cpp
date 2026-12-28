@@ -17,8 +17,9 @@
 //   takes their own bone: to the hand, or to the same place on the body. A hand on the neck stays on it, since it
 //   moves along it towards that bone;
 // - the microphone's stand is scaled with the body, as a singer sets it to their height.
-// The model's matrix is then left without the size (GHWoRModelScaleHook). Until a member's first pose with it, the
-// whole model is scaled as the game does.
+// The model's matrix is then left without the size (GHWoRModelScaleHook), and so are the bones' places the game works
+// out from the pose and multiplies by the size itself: the strings' ends, the cameras and the objects held to a bone
+// (GHWoRBoneOf*Hook). Until a member's first pose with it, the whole model is scaled as the game does.
 //
 // Only a band member's skeleton is taken (128 bones, the guitar's at 112): any other object that a script scales is as
 // before. A drummer's skeleton has the sticks at 112 and 113, children of the palms; a guitarist's or a singer's has
@@ -54,6 +55,9 @@ constexpr uint32_t kJobRecords = 92;
 constexpr uint32_t kJobMatrices = 108;
 // The model's instance: +48 its size (three floats).
 constexpr uint32_t kInstanceScale = 48;
+// A skeleton's component: +32 the skeleton. An object held to a bone: +116 that component.
+constexpr uint32_t kComponentSkeleton = 32;
+constexpr uint32_t kHeldObjectSkeleton = 116;
 
 constexpr uint32_t kMemberBones = 128;
 constexpr uint32_t kGuitarBodyName = 0x3BB7EE74;  // bone_guitar_body
@@ -198,6 +202,17 @@ SizedMember* Add(const uint8_t* base, uint32_t skeleton, uint32_t records, const
   return slot;
 }
 
+// The skeleton's pose already has the member's size.
+bool PosedWithSize(const uint8_t* base, uint32_t skeleton) {
+  if (!skeleton || ReadU32(base + skeleton + kSkeletonBones) != kMemberBones) return false;
+  const uint32_t records = ReadU32(base + skeleton + kSkeletonRecords);
+  if (!records || !Find(records)) return false;
+  const uint32_t resource = ReadU32(base + skeleton + kSkeletonResource);
+  std::lock_guard lock(g_members_mutex);
+  const SizedMember* member = Find(records);
+  return member && member->posed && resource && member->ske == ReadU32(base + resource + 4);
+}
+
 }  // namespace
 
 // [[midasm_hook]] 0x826066C8 and 0x826066D8 (sub_82606658, the pose's job, after its two ways to work the matrices
@@ -253,4 +268,30 @@ void GHWoRModelScaleHook(PPCRegister& r10, PPCRegister& r25, PPCRegister& r30) {
   if (!member) return;
   member->used = g_draws;
   if (member->posed) r10.u64 = 0;
+}
+
+// The three below come before the game multiplies a bone's place by the model's size, if `size` is not zero: at zero it
+// is left as the pose has it.
+
+// [[midasm_hook]] 0x8240DB74 (sub_8240DAF0, the strings' ends) and 0x82478424 (sub_824783A0, a bone's matrix):
+// component = the skeleton's component.
+void GHWoRBoneOfComponentHook(PPCRegister& size, PPCRegister& component) {
+  if (!g_member_count.load(std::memory_order_relaxed) || !size.u32 || !component.u32) return;
+  const uint8_t* base = GuestBase();
+  if (base && PosedWithSize(base, ReadU32(base + component.u32 + kComponentSkeleton))) size.u64 = 0;
+}
+
+// [[midasm_hook]] 0x8244AD04 (sub_8244AB20, a camera held to a bone).
+void GHWoRBoneOfSkeletonHook(PPCRegister& size, PPCRegister& skeleton) {
+  if (!g_member_count.load(std::memory_order_relaxed) || !size.u32) return;
+  const uint8_t* base = GuestBase();
+  if (base && PosedWithSize(base, skeleton.u32)) size.u64 = 0;
+}
+
+// [[midasm_hook]] 0x8245A8CC (sub_8245A710, an object held to a bone): its place each frame.
+void GHWoRBoneOfHeldObjectHook(PPCRegister& size, PPCRegister& object) {
+  if (!g_member_count.load(std::memory_order_relaxed) || !size.u32) return;
+  const uint8_t* base = GuestBase();
+  const uint32_t component = base ? ReadU32(base + object.u32 + kHeldObjectSkeleton) : 0;
+  if (component && PosedWithSize(base, ReadU32(base + component + kComponentSkeleton))) size.u64 = 0;
 }
