@@ -205,6 +205,7 @@ constexpr const char* kRaysKey = "native_x_renderer_ao_rays";
 constexpr const char* kReflectionsKey = "native_x_renderer_reflections";
 constexpr const char* kBouncedLightKey = "native_x_renderer_bounced_light";
 constexpr const char* kShadowsKey = "native_x_renderer_ray_shadows";
+constexpr const char* kRayQualityKey = "native_x_renderer_ray_quality";
 constexpr const char* kDustKey = "native_x_renderer_dust";
 constexpr const char* kSmokeKey = "native_x_renderer_smoke";
 constexpr const char* kLensBlurKey = "native_x_renderer_depth_of_field";
@@ -552,6 +553,16 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
   section.rows.push_back(b.Choice(kShadowsKey, {"0", "1"}, {l.off, l.on}, "0", false, l.ray_shadows,
                                   l.ray_shadows_hint, l.ray_shadows_help,
                                   RaysReady(kShadowsKey) ? When::kNow : When::kRestart));
+  Row ray_quality = b.Choice(kRayQualityKey, {"low", "medium", "high", "ultra"},
+                             {l.sharpness_low, l.sharpness_medium, l.sharpness_high, "Ultra"}, "ultra", true,
+                             l.ray_quality, l.ray_quality_hint, l.ray_quality_help, When::kNow);
+  ray_quality.shown = [] {
+    for (const char* key : {kReflectionsKey, kBouncedLightKey, kShadowsKey}) {
+      if (!SameValue(Value(key, "0"), "0")) return true;
+    }
+    return !SameValue(Value(kRaysKey, "0"), "0") && Value("native_x_renderer_ao", "off") != "off";
+  };
+  section.rows.push_back(std::move(ray_quality));
   section.rows.push_back(b.Choice(kDustKey, {"0", "1", "2"}, {l.off, l.sharpness_low, l.sharpness_high}, "0", false,
                                   l.dust, l.dust_hint, l.dust_help,
                                   native_x_renderer::DustReady() ? When::kNow : When::kRestart));
