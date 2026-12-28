@@ -49,7 +49,7 @@ As GH5's: GH Warriors of Rock Launcher's Low latency audio (`audio_wasapi_exclus
 As GH5's: a gamepad reported as a guitar (`gamepad_subtype = 6`), the whammy bar at rest settings, the keyboard as a
 guitar (frets D F J K L, strum the arrows, Star Power Space, Start Enter), the strum on each fret only in a song
 (`src/keyboard.cpp`, a hook at `sub_82180BA0`, a player's update in a song, which this game too runs only for the
-players who play).
+players who play; a drummer's is `sub_82173010`).
 
 ## A second controller
 

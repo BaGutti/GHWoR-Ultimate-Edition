@@ -291,6 +291,9 @@ jump_address_on_true = 0x822D4EEC
 [[midasm_hook]]
 address = 0x82180BA0   # mflr r12 (sub_82180BA0: a player's update in a song, every frame; src/keyboard.cpp)
 name = "GHWoRSongFrameHook"
+[[midasm_hook]]
+address = 0x82173010   # mflr r12 (sub_82173010: a drummer's update in a song, every frame; src/keyboard.cpp)
+name = "GHWoRSongFrameHook"
 # A controller on Guitar Hero III's layout (gamepad_guitar_layout = "gh3"): the gameplay's functions take it for a
 # controller, not a guitar, so the game's own controller code plays it (src/controller_layout.cpp). Each right after
 # `bl sub_8217F110` (its answer in r3, the port still in r4).
