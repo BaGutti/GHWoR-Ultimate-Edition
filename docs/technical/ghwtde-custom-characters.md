@@ -27,6 +27,26 @@ own skeleton. Folders may be nested; the launcher remembers the chosen one.
 - A character is fitted to the game's limits (1200 KB of model, 7850 KB of textures) by simplifying its triangles
   (meshoptimizer) and reducing its textures.
 
+## Hair that moves
+
+The mods carry no cloth, and their hair has no bones of its own. The import makes the game's own cloth (a `.clt`) from the
+model:
+
+- **Finding it** (`hair_find.cpp` in the launcher). The crown's color against the skin's, then every piece of the mesh of
+  that color, and the ones that touch them. A piece that stands between the neck and the eyes is a head, not hair (Homer).
+- **The cloth** (`hair_cloth.cpp`). Points along the hair, joined by the mesh's own edges and by links that resist bending.
+  Those within 3 cm of the scalp or above the eyes stay with the head. No walls at the torso: they threw long hair about and
+  stretched it. At most 800 points and 320 KB, the room the game gives a body's cloth.
+- With fewer than 20 free points or less than 5 cm to swing, none is made, and the character is as before.
+
+Measured on 28 characters: 5 have hair that moves (100 to 200 KB each), the other 23 are byte for byte the same. Two of
+them in the lobby cost no CPU time that could be measured.
+
+**Turn it off**, for a character: X on it in **Custom > Characters**, or its id in `imported_characters_still` (separated by
+`|`); it needs no new import. Characters imported before this have to be imported again to have it.
+
+## The pack
+
 The result is one pack, `Mods/imported-ghwtde`. A mod that cannot be converted is left out and shows **Not compatible**
 with the reason (the pack's `left_out.txt`).
 
@@ -37,7 +57,7 @@ Creator, after the games. A character in none is under **GHWT:DE**. The game rea
 
 ## Limits
 
-- No hair or cloth physics.
+- Clothes do not move, nor does hair the import could not tell apart; the launcher's preview shows the hair still.
 - On a very wide body (SpongeBob's) part of the guitar is inside it.
 - Characters with very different proportions may animate oddly, and their drumsticks may sit a little off.
 - Online, a player without the character sees a random rocker.
