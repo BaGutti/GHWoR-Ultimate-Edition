@@ -24,7 +24,8 @@ pictures show it). Those thirteen runs are one venue, and tell how much a run va
 - On one paused shot of Las Vegas (6.31 ms): occlusion high instead of ultra 6.23, its rays 2 instead of 4 6.14,
   shadow maps 2x instead of 4x 6.27, no reflections 5.94, lighter rays 5.90, SMAA 5.66, FSR 4 Quality 5.92, no ray at
   all 4.99.
-- The renderer's thread takes 4 to 5 ms of each frame with FSR, so there the processor is close behind the card.
+- The "Renderer CPU" column includes a wait FSR had for the recording thread, since removed (D-next-31): with FSR 4
+  Quality the Great Wall's start now takes about 3 ms of the renderer's thread. The card is the limit, not the CPU.
 
 ## Held at 165 FPS
 
