@@ -375,8 +375,8 @@ constexpr Default kDefaults[] = {
     {"ghwor.strum_miss_overstrum", "false"},
     {"ghwor.anti_ghosting", "false"},
     // Infinite front-end (src/gameplay.cpp), with hit_preset "custom": HOPOs and taps fretted before they reach the hit
-    // window count as they enter it, as in YARG; a miss or an overstrum clears it. false = as on the
-    // console. The other presets set their own.
+    // window count as they enter it, as in YARG. false = only within a third of the window after a fret change. The
+    // other presets set their own.
     {"ghwor.infinite_front_end", "false"},
     // The hit window centered where a note crosses the buttons, with any preset (src/hit_engine.cpp). false = the game's:
     // a note is judged 16 ms after it is drawn there.
