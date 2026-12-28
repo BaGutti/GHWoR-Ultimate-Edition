@@ -41,7 +41,7 @@ Creator, after the games. A character in none is under **GHWT:DE**. The game rea
 - On a very wide body (SpongeBob's) part of the guitar is inside it.
 - Characters with very different proportions may animate oddly, and their drumsticks may sit a little off.
 - Online, a player without the character sees a random rocker.
-- At most 1,024 imported looks on at once, counting every source ([the room](imported-characters-room.md)).
+- At most 2,048 imported looks on at once, counting every source ([the room](imported-characters-room.md)).
 
 ## Turning it off
 

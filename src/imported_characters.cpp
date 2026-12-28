@@ -2526,12 +2526,25 @@ void GHWoRImportedArchiveHook(PPCRegister& r1, PPCRegister& r3, PPCRegister& r4,
   }
   // At most kMaxLooks looks on at once (local_docs/112: the room the engine's tables were measured and sized for); the
   // ones past it, in the packs' order, are left out. The launcher's Mods > Characters counts them against it.
-  if (characters.size() > imported_scripts::kMaxLooks) {
-    REXLOG_WARN("[imported characters] {} looks switched on, {} at most: the last {} left out (from '{}'); switch "
-                "some off in the launcher's Mods > Characters",
-                characters.size(), imported_scripts::kMaxLooks, characters.size() - imported_scripts::kMaxLooks,
-                characters[imported_scripts::kMaxLooks].Get("id"));
-    characters.resize(imported_scripts::kMaxLooks);
+  // What only songs play (song_only, in no menu) is not counted: it has room among the arrays' other places.
+  {
+    std::vector<Character> kept;
+    kept.reserve(characters.size());
+    size_t looks = 0;
+    std::string first;
+    for (Character& c : characters) {
+      if (c.Get("song_only") == "1" || ++looks <= imported_scripts::kMaxLooks) {
+        kept.push_back(std::move(c));
+      } else if (first.empty()) {
+        first = c.Get("id");
+      }
+    }
+    if (looks > imported_scripts::kMaxLooks) {
+      REXLOG_WARN("[imported characters] {} looks switched on, {} at most: the last {} left out (from '{}'); switch "
+                  "some off in the launcher (DLC > Import and DLC > Custom)",
+                  looks, imported_scripts::kMaxLooks, looks - imported_scripts::kMaxLooks, first);
+    }
+    characters = std::move(kept);
   }
   // The songs' guitarists with a guitar of the song's, and the looks with a kit of their own (hidden profiles, before
   // the characters are added).
@@ -2584,7 +2597,7 @@ void GHWoRImportedArchiveHook(PPCRegister& r1, PPCRegister& r3, PPCRegister& r4,
 constexpr uint32_t kMinOurFiles = 2048;
 constexpr uint32_t kSpareFiles = 512;
 // When no index can be read: room for kMaxLooks looks at ~5 files each.
-constexpr uint32_t kUnreadOurFiles = 6144;
+constexpr uint32_t kUnreadOurFiles = 11264;
 
 // The files the indexes of `names` list (pak\archive\<name>.pak.xen: 32-byte entries keyed by the file's kind, up to
 // one of kind ".last"), added to `files`, and how many of them could be read, to `archives`.

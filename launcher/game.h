@@ -438,7 +438,7 @@ inline constexpr bool kModPackTextures = true;
 inline constexpr bool kCharacterImport = true;
 // The game's cap on looks switched on at once (src/imported_scripts.h, kMaxLooks; local_docs/112): Mods > Characters
 // counts against it.
-inline constexpr int kCharacterImportMaxLooks = 1024;
+inline constexpr int kCharacterImportMaxLooks = 2048;
 
 // Settings > General's streamer mode (src/streamer.cpp, docs/technical/streamer-mode.md): <user data>\streamer\
 // currentsong.txt, by default the song, the artist and the charter, a line each.

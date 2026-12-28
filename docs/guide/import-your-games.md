@@ -75,7 +75,7 @@ your own rockers.
 
 ## ⚠️ Good to know
 
-- At most 1,024 imported character looks can be on at once.
+- At most 2,048 imported character looks can be on at once. Past that, the launcher marks the ones the game leaves out.
 - Online, a friend without the same imports sees a random rocker instead of your imported one, and imported stages are
   not offered.
 - It is a lot of content from many games: if something looks wrong, [tell us](troubleshooting.md).
