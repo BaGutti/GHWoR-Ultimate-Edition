@@ -203,6 +203,9 @@ class Settings final : public rex::SettingOwner {
   REX_SETTING(std::string, imported_characters_off, "",
               "The imported characters left out of the game (the launcher's Mods > Characters): their ids in "
               "the definitions (GH3_Axel_1, ...), separated by |");
+  REX_SETTING(std::string, imported_characters_still, "",
+              "The imported characters whose hair and clothes keep still, though their import made them move (the "
+              "launcher's Custom > Characters): their ids in the definitions (GHWTDE_Monika_1, ...), separated by |");
   REX_SETTING(std::string, imported_character_lists, "",
               "The player's lists of GHWT:DE custom characters (the launcher's Custom > Characters): each list "
               "\"name=group,group\", separated by |, in the player's order; each is a group of its own in "

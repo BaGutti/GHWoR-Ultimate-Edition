@@ -2500,6 +2500,19 @@ void GHWoRImportedArchiveHook(PPCRegister& r1, PPCRegister& r3, PPCRegister& r4,
     }
   }
   std::erase_if(characters, [](const Character& c) { return c.section != "character"; });
+  // The ones whose hair and clothes the player keeps still (imported_characters_still): their cloth not read at all. A
+  // look only its songs play goes as the look it is of.
+  {
+    const std::vector<std::string> ids = SplitText(ghwor::GetSettings().imported_characters_still.Get(), '|');
+    const auto kept = [&](const std::string& id) { return !id.empty() && std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    int count = 0;
+    for (Character& c : characters) {
+      if (c.Get("cloth").empty() || (!kept(c.Get("id")) && !kept(c.Get("look_of")))) continue;
+      c.fields.erase("cloth");
+      ++count;
+    }
+    if (count) REXLOG_INFO("[imported characters] {} with their hair kept still (imported_characters_still)", count);
+  }
   const std::vector<Character> definitions = characters;   // before the switched-off ones leave
   const std::map<std::string, InstrumentPreset> presets =
       AddInstruments(base, memory, instrument_parts, instrument_presets, instrument_parents, instrument_globals);
