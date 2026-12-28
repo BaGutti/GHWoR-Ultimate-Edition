@@ -88,6 +88,10 @@ close the game. The entry is hidden while you play online with someone.
 
 In **Customize → Gameplay**:
 - **Lyrics on screen (karaoke):** the song's lyrics at the top while you play guitar, bass or drums, in four sizes.
+- **Lyrics font, fill color and outline:** four of the game's own fonts, eight colors for the words as they are sung, and
+  a black border or a dark background to read them over any venue. For the lyrics on screen and for a singer's.
+
+  All of it can be changed in a song too, from the pause (BACK) or START + BACK: the lines on screen change at once.
 - **Song time:** the minutes and seconds you have played, in a small panel over the song's progress bar.
 - **Sustain drop leniency:** a long note's fret let go a moment early doesn't drop the sustain.
 - **Sounds:** the whammy's sound effect, World Tour's Star Power echo, and how much of your instrument you still hear

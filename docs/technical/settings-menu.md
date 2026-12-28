@@ -11,7 +11,7 @@ included, but not over a song being played. Its button fills while the two are h
 | Section | What it has | When a change applies |
 |---|---|---|
 | Highway | picture and its darkening, scale, width, length, perspective, opacity, note effects. **Not in a song:** its pause has [the highway's own menu](ingame-menu.md) (BACK) | from the next song |
-| Gameplay | the hit window's preset and Custom's values, the hit window drawn, sustain leniency, lyrics, [the song's time](song-time.md) | at once; the band drawn and the lyrics' switch at the next start |
+| Gameplay | the hit window's preset and Custom's values, the hit window drawn, sustain leniency, lyrics, [the song's time](song-time.md) | at once (the lyrics' switch and size, outside a pause, at the next song); the band drawn at the next start |
 | Songs' bands | Custom Settings' Special Characters | from the next song |
 | Graphics | bloom, color, grain, vignette, depth of field, motion blur; the venue's frame rate, antialiasing, shadows, ambient occlusion, texture detail, anisotropic filtering | the effects at once, the rest at the next start |
 

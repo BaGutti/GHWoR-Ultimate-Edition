@@ -10,7 +10,8 @@
 // - the look (style, opacity): the values, and each highway's color set again (action 3); the C's copy of the colors
 //   read again (src/mods.cpp's kHighwayColorsRead), and the venue's cut-out under the highway (UpdateHighwayCutout);
 // - the picture and its darkening: NativeXRenderer's texture replacement chosen again (src/highway_images.cpp);
-// - the lyrics' size: the lyrics highway's position and scale (action 2).
+// - the lyrics on screen: shown or not, their size (action 2, the lyrics highway's alpha, position and scale), and how
+//   they and a singer's look (src/lyrics_look.cpp, the lines on screen made again).
 // What changes is written into the launcher's options file at once, each key's line in place, under the launcher's
 // names (ghwor_highway_scale, ...), so the launcher shows it after the game (it reads the file again then).
 
@@ -108,7 +109,14 @@ struct Texts {
   const char* perspective;
   const char* keep_speed;
   const char* opacity;
+  const char* lyrics_shown;
   const char* lyrics_size;
+  const char* lyrics_font;
+  std::array<const char*, 4> fonts;  // kLyricsFonts' order
+  const char* lyrics_color;
+  std::array<const char*, 8> colors;  // kLyricsColors'
+  const char* lyrics_outline;
+  std::array<const char*, 3> outlines;  // kLyricsOutlines'
   const char* console;
 };
 
@@ -116,28 +124,42 @@ const Texts& TextsFor(uint32_t language) {
   static const Texts kEnglish = {
       "PAUSE  ·  LIVE", "Highway", "The changes show at once behind.", "BACKGROUND", "SHAPE", "LOOK", "LYRICS",
       "Picture", "Original", "Random", "Dark", "Darken this picture", "As the others", "Off", "Automatic", "Scale", "Width",
-      "Length", "Perspective", "Notes at the console's speed", "Opacity", "Lyrics size",
+      "Length", "Perspective", "Notes at the console's speed", "Opacity", "Lyrics on screen",
+      "Lyrics size", "Lyrics font", {"Original", "Clean", "Slanted", "Titles"}, "Fill color",
+      {"Original", "Light blue", "Green", "Yellow", "Orange", "Red", "Pink", "Purple"}, "Lyrics outline",
+      {"Original", "Border", "Background"},
       "Back to the console's values"};
   static const Texts kGerman = {
       "PAUSE  ·  LIVE", "Highway", "Änderungen sind sofort dahinter zu sehen.", "HINTERGRUND", "FORM", "AUSSEHEN",
       "SONGTEXT", "Bild", "Original", "Zufällig", "Dunkel", "Dieses Bild abdunkeln", "Wie die anderen", "Aus", "Automatisch",
       "Größe", "Breite", "Länge", "Perspektive", "Noten im Tempo der Konsole", "Deckkraft",
-      "Textgröße", "Zurück zu den Werten der Konsole"};
+      "Songtext auf dem Bildschirm", "Textgröße", "Schrift des Textes", {"Original", "Klar", "Schräg", "Titel"},
+      "Füllfarbe", {"Original", "Hellblau", "Grün", "Gelb", "Orange", "Rot", "Rosa", "Lila"}, "Kontur des Textes",
+      {"Original", "Rand", "Hintergrund"}, "Zurück zu den Werten der Konsole"};
   static const Texts kFrench = {
       "PAUSE  ·  EN DIRECT", "Highway", "Les changements se voient aussitôt derrière.", "FOND", "FORME", "ASPECT",
       "PAROLES", "Image", "Originale", "Aléatoire", "Sombre", "Assombrir cette image", "Comme les autres", "Non", "Automatique",
       "Échelle", "Largeur", "Longueur", "Perspective", "Notes à la vitesse de la console",
-      "Opacité", "Taille des paroles", "Revenir aux valeurs de la console"};
+      "Opacité", "Paroles à l'écran", "Taille des paroles", "Police des paroles",
+      {"Originale", "Nette", "Inclinée", "Titres"}, "Couleur de remplissage",
+      {"Originale", "Bleu clair", "Vert", "Jaune", "Orange", "Rouge", "Rose", "Violet"}, "Contour des paroles",
+      {"Original", "Bordure", "Fond"},
+      "Revenir aux valeurs de la console"};
   static const Texts kSpanish = {
       "PAUSA  ·  EN VIVO", "Highway", "Los cambios se ven al momento detrás.", "FONDO", "FORMA", "ASPECTO", "LETRA",
       "Imagen", "Original", "Aleatoria", "Oscuro", "Oscurecer esta imagen", "Como las demás", "Desactivado", "Automático",
       "Escala", "Ancho", "Largo", "Perspectiva", "Notas a la velocidad de la consola", "Opacidad",
-      "Tamaño de la letra", "Volver a los valores de la consola"};
+      "Letra en pantalla", "Tamaño de la letra", "Fuente de la letra", {"Original", "Limpia", "Inclinada", "Títulos"},
+      "Color de llenado", {"Original", "Celeste", "Verde", "Amarillo", "Naranja", "Rojo", "Rosa", "Morado"},
+      "Contorno de la letra", {"Original", "Borde", "Fondo"}, "Volver a los valores de la consola"};
   static const Texts kItalian = {
       "PAUSA  ·  DAL VIVO", "Highway", "Le modifiche si vedono subito dietro.", "SFONDO", "FORMA", "ASPETTO", "TESTO",
       "Immagine", "Originale", "Casuale", "Scuro", "Scurisci questa immagine", "Come le altre", "No", "Automatico", "Scala",
       "Larghezza", "Lunghezza", "Prospettiva", "Note alla velocità della console", "Opacità",
-      "Dimensione del testo", "Torna ai valori della console"};
+      "Testo sullo schermo", "Dimensione del testo", "Carattere del testo",
+      {"Originale", "Pulito", "Inclinato", "Titoli"}, "Colore di riempimento",
+      {"Originale", "Azzurro", "Verde", "Giallo", "Arancione", "Rosso", "Rosa", "Viola"}, "Contorno del testo",
+      {"Originale", "Bordo", "Sfondo"}, "Torna ai valori della console"};
   switch (language) {
     case 3:
       return kGerman;
@@ -160,6 +182,10 @@ constexpr std::array<int32_t, 4> kLengths = {100, 125, 150, 170};
 constexpr std::array<int32_t, 6> kPerspectives = {25, 50, 75, 100, 125, 150};
 constexpr std::array<int32_t, 11> kOpacities = {0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
 constexpr std::array<int32_t, 4> kLyricsSizes = {50, 75, 100, 125};
+constexpr std::array<const char*, 4> kLyricsFonts = {"original", "clean", "slanted", "titles"};
+constexpr std::array<const char*, 8> kLyricsColors = {"original", "light_blue", "green", "yellow",
+                                                      "orange",   "red",        "pink",  "purple"};
+constexpr std::array<const char*, 3> kLyricsOutlines = {"original", "border", "background"};
 // A picture's own darkening (ghwor_highway_image_dims): "" as the others (ghwor_highway_dim), then the launcher's.
 constexpr std::array<const char*, 9> kDims = {"", "off", "auto", "90", "80", "70", "60", "50", "40"};
 using player_choices::kDark;
@@ -316,12 +342,16 @@ void ApplyShape() {
 // The look (the opacity): the values and the highway's color only.
 void ApplyLook() { ApplyLater(); }
 
-void ApplyLyricsSize() {
+// The lyrics on screen shown or not, and their size: at once in a pause, for the next song outside one.
+void ApplyLyrics() {
   double x = 0, y = 0, scale = 1;
-  lyrics::SizeProps(GetSettings().lyrics_size.Get(), x, y, scale);
+  lyrics::SizeProps(x, y, scale);
   SetFloat("ghwor_menu_lyrics_x", float(x));
   SetFloat("ghwor_menu_lyrics_y", float(y));
   SetFloat("ghwor_menu_lyrics_scale", float(scale));
+  const bool shown = GetSettings().show_lyrics.Get();
+  SetInt("ghwor_menu_lyrics_on", shown ? 1 : 0);
+  if (shown) SetInt("g_backup_vocals_enabled", 1);
   if (GetInt("ghwor_menu_paused") == 1) RequestAction(2);
 }
 
@@ -333,6 +363,26 @@ bool Change(rex::Setting<T>& setting, const T& value, const char* launcher_name,
   }
   g_changed[launcher_name] = std::move(text);
   return true;
+}
+
+// A row of a setting that is one of some names (the lyrics' font, color and outline).
+template <size_t N>
+Row LyricsLookRow(const char* label, const std::array<const char*, N>& shown, const std::array<const char*, N>& names,
+                  rex::Setting<std::string>& setting, const char* launcher_name) {
+  Row row;
+  row.kind = Row::Kind::kChoice;
+  row.label = label;
+  for (const char* name : shown) row.values.push_back(name);
+  row.default_index = 0;
+  row.get = [&names, &setting] {
+    const auto at = std::find(names.begin(), names.end(), setting.Get());
+    return at == names.end() ? 0 : rex::i32(at - names.begin());
+  };
+  row.set = [&names, &setting, launcher_name](rex::i32 index) {
+    const std::string value = names[size_t(std::clamp<rex::i32>(index, 0, rex::i32(N) - 1))];
+    if (Change(setting, value, launcher_name, Quoted(value))) lyrics::LookChanged();
+  };
+  return row;
 }
 
 Row Group(const char* label) {
@@ -514,7 +564,15 @@ rex::ui::GameMenuPage BuildPage(uint32_t language) {
 
   {
     page.rows.push_back(Group(t.group_lyrics));
-    page.rows.back().shown = [] { return GetSettings().show_lyrics.Get(); };
+    Row on;
+    on.kind = Row::Kind::kSwitch;
+    on.label = t.lyrics_shown;
+    on.default_index = 0;
+    on.get = [] { return GetSettings().show_lyrics.Get() ? 1 : 0; };
+    on.set = [](rex::i32 value) {
+      if (Change(GetSettings().show_lyrics, value != 0, "ghwor_show_lyrics", value ? "true" : "false")) ApplyLyrics();
+    };
+    page.rows.push_back(std::move(on));
     Row size;
     size.kind = Row::Kind::kChoice;
     size.label = t.lyrics_size;
@@ -523,10 +581,15 @@ rex::ui::GameMenuPage BuildPage(uint32_t language) {
     size.get = [] { return NearestIndex(kLyricsSizes, GetSettings().lyrics_size.Get()); };
     size.set = [](rex::i32 index) {
       const int32_t value = kLyricsSizes[size_t(std::clamp<rex::i32>(index, 0, int(kLyricsSizes.size()) - 1))];
-      if (Change(GetSettings().lyrics_size, value, "ghwor_lyrics_size", std::to_string(value))) ApplyLyricsSize();
+      if (Change(GetSettings().lyrics_size, value, "ghwor_lyrics_size", std::to_string(value))) ApplyLyrics();
     };
     size.shown = [] { return GetSettings().show_lyrics.Get(); };
     page.rows.push_back(std::move(size));
+    // A singer's lyrics too, so shown whatever the switch.
+    page.rows.push_back(LyricsLookRow(t.lyrics_font, t.fonts, kLyricsFonts, s.lyrics_font, "ghwor_lyrics_font"));
+    page.rows.push_back(LyricsLookRow(t.lyrics_color, t.colors, kLyricsColors, s.lyrics_color, "ghwor_lyrics_color"));
+    page.rows.push_back(
+        LyricsLookRow(t.lyrics_outline, t.outlines, kLyricsOutlines, s.lyrics_outline, "ghwor_lyrics_outline"));
   }
 
   {
@@ -553,7 +616,14 @@ rex::ui::GameMenuPage BuildPage(uint32_t language) {
       } else if (Change(s.highway_image, std::string(), "ghwor_highway_image", "\"\"")) {
         highway::Reconfigure();
       }
-      if (s.show_lyrics.Get() && Change(s.lyrics_size, 100, "ghwor_lyrics_size", "100")) ApplyLyricsSize();
+      bool lyrics_changed = Change(s.show_lyrics, false, "ghwor_show_lyrics", "false");
+      lyrics_changed |= Change(s.lyrics_size, 100, "ghwor_lyrics_size", "100");
+      if (lyrics_changed) ApplyLyrics();
+      const std::string original = "original";
+      bool look_changed = Change(s.lyrics_font, original, "ghwor_lyrics_font", Quoted(original));
+      look_changed |= Change(s.lyrics_color, original, "ghwor_lyrics_color", Quoted(original));
+      look_changed |= Change(s.lyrics_outline, original, "ghwor_lyrics_outline", Quoted(original));
+      if (look_changed) lyrics::LookChanged();
     };
     page.rows.push_back(std::move(console));
   }
@@ -670,7 +740,7 @@ void ApplyHighway(Highway what) {
     case Highway::kLook:
       return ApplyLook();
     case Highway::kLyrics:
-      return ApplyLyricsSize();
+      return ApplyLyrics();
   }
 }
 

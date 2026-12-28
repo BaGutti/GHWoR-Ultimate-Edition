@@ -2,7 +2,7 @@
 
 **What it is.** In a song's pause, BACK (a guitar's Star Power button, the keyboard's Backspace) opens a panel at the
 window's right edge with the note highway's options: picture and its darkening, scale, width, length, perspective,
-notes at the console's speed, opacity and the lyrics' size. The pause menu hides behind it, so the frozen
+notes at the console's speed, opacity and the lyrics (shown or not, size, font, color, outline). The pause menu hides behind it, so the frozen
 highway is seen while it changes. A card in the bottom right corner of the pause says so ("BACK · Highway").
 
 **How it works** (`src/ingame_menu.cpp`, `local_docs/155`):
@@ -38,7 +38,9 @@ highway is seen while it changes. A card in the bottom right corner of the pause
   [the players on the main menu](player-slots.md) on, the picture is that of the player who opened the panel, and a
   row has their [notes' colours](gem-colors.md); both are kept with their choices, or in the launcher's options for a player
   alone; the panel is at the left for a player whose highway is at the right.
-- Lyrics' size: the lyrics highway's position and scale set (action 2).
+- Lyrics on screen: shown or not, and their size (action 2: the lyrics highway's alpha, position and scale; made there
+  when the song began without it). Their font, fill color and outline: the lines on screen made again
+  ([lyrics](lyrics.md)).
 - Each change is written into `ghwor_options.toml` at once (each key's line in place); the launcher reads its rows
   again when the game ends (`ReloadGameRows`).
 
