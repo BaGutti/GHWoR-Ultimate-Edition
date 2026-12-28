@@ -24,6 +24,9 @@
   behind, and after about 200 changes the list of 5,000 material blocks, which has no check, ran over and the game crashed. Now every
   block of ours given to the engine is named (`ghwor::AddEngineMemory`) and `GHWoREngineMemoryHook` answers for it. A new
   one must be named too.
+- **The animations' memories of a frame** (the animation trees' nodes, the jobs, the poses; 1,255 KB, emptied every frame) are twice
+  as large, in the virtual memory too. The poses' ran out with the venue at the full frame rate, and the game closed:
+  [scene-every-frame.md](scene-every-frame.md).
 - **Not changed:** the memory the GPU or the audio decoder reads must stay in the 512 MiB physical space, which is a
   hard limit. The engine's fixed pools (object counts) are another topic.
 - **Turn off** (in `ghwor.toml`):
