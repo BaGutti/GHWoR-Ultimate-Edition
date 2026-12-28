@@ -58,6 +58,11 @@ address = 0x8218EFCC   # cmpwi cr6,r26,4096 (sub_8218ED00, a player's sustain in
 name = "GHWoRSustainChordHook"
 registers = ["r21", "r22", "r26", "r29", "r31"]
 [[midasm_hook]]
+address = 0x821815D0   # lwz r11,0(r29) (a HOPO's candidate, r30, against the last hit's frets, next: the same frets are no hammer)
+name = "GHWoRHopoSameFretsHook"
+registers = ["r27"]
+jump_address_on_true = 0x821815DC
+[[midasm_hook]]
 address = 0x82181C78   # cmpwi cr6,r22,1 (a note of the window tested, r23, its time f30: r22 = 1 a strum's match of a
                        # single note, hit next at 0x82181AB4, which has another hook; r20 notes before it not hit)
 name = "GHWoRStrumSkipHook"

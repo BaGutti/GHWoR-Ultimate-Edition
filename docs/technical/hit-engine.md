@@ -23,9 +23,11 @@ in a song with the split at 0.1, a 77 ms window closed 39 ms early; the same siz
 | A second strum while the first waits for its frets | the first note in the window is missed (the game's) | the first strum is an overstrum (forgiven as above), the note can still be hit | as Casual | as Casual |
 | A hit ends the strum's wait | the game's | always | always | always |
 | Sustain drop leniency when its setting is 0 | none | 5 ms | 5 ms | 5 ms |
-| HOPO leniency | the game's only | the game's, and every strum within 96 ms (48 if a strum was waiting) while no note is in the window | the game's and the first strum until the note's window closes | as Casual |
+| HOPO leniency | the game's only | every strum within 96 ms of a HOPO's or tap's hit (48 if a strum was waiting) while no note is in the window | the first strum until the hit note's window closes (a third of the window if a strum was waiting) | as Casual |
+| A strum after a HOPO or tap still in its window | goes to the next note one frame later | goes to the next note at once | as Casual | as Casual |
 | Anti-ghosting | off | off | on, more than 4 ghosts | `anti_ghosting` (on: as Precise) |
-| Infinite front-end | off | on | a third of the window after a fret change | `infinite_front_end` (off: as Precise) |
+| Infinite front-end | off | on, also after a miss or an overstrum | a third of the window after a fret change or a strum | `infinite_front_end` (off: as Precise) |
+| The same tap again | needs another highest fret | needs any fret changed since the hit | as Casual | as Casual |
 | HOPO and tap chords | the game's | YARG's rules | YARG's rules | YARG's rules |
 | A strum whose frets match a later note | hits it, the notes before it are missed (the game's) | never while the streak lives | never while the streak lives | never while the streak lives |
 | The debug menu's bot | the game's | plays each note as it enters its window | as Casual | as Casual |
@@ -49,15 +51,25 @@ nearest of what is left.
 - **Strum leniency.** `strum_before_forming` (cached at `0x828B1FD8`). A strum with no note in the window skips the
   overstrum at `0x82181FF4`, and at `0x82181D98`, the game's other way there, for a strum that shares a fret with the last
   HOPO hit (until 2026-12-15 such a strum was an overstrum at once). An expired strum gets the game's own overstrum (`sub_821887D0`, `0x82180DA4`).
-- **HOPO leniency.** The game's own is always kept: after a note hit without a strum, until that note leaves the
+- **HOPO leniency.** Casual, Precise and Custom have their own (`StrumAfterHopo`), and the game's is off with them: a
+  strum with no note in the window costs nothing within the table's time of the hit, after a HOPO hit by a strum too. Past
+  it, it waits for a note that opens within the table's time, and is an overstrum when none does. Until 2.4.0 the time
+  counted from the later of the hit and the note, the shorter time never applied, and a strum taken by the leniency could
+  still end as an overstrum.
+  With Default the game's own is kept: after a note hit without a strum, until that note leaves the
   window or the next one enters it (player + `0x180D4`), a strum waits for no frets and cannot hit with the HOPO's
-  own frets, and with no note in the window a strum of those frets is no overstrum. A preset's time adds YARG's: the
+  own frets, and with no note in the window a strum of those frets is no overstrum. `yarg_casual` and `yarg_precise` add YARG's: the
   first strum within it after such a hit is never an overstrum: not when its wait for frets ends, not with no note in
   the window (`0x82181D98`, `0x82181FF4`), not when a note leaves the window while it waits, and a strum inside its
   wait is no double strum (`0x821813B4`). It still waits for frets and can hit the note they form or that enters the
   window (YARG's does not wait; that made the bot miss notes it strummed just before their window opened). It counts
   from the later of the hit and the note's own time, so a HOPO hit early by the infinite front-end keeps all of it. Until 2026-12-14 a preset's time replaced the game's
   without its cap, so a strummed note of the HOPO's own frets right after it could not be hit.
+- **A strum after a HOPO** (`StrumPassesBy`, `OnStrumHit`). A note hit by its frets stays the first one in the window until
+  the window is over. The game matches the next strum against it, only moves on, and hits the strummed note a frame later
+  with what is left of the strum's wait. From 2.1.0 to 2.4.0 Casual, Precise and Custom ended that wait with the HOPO, so
+  the strum was lost and the note missed: with both on the same fret, at 60 to 80 ms, a third or more of them. A strum
+  now passes over the notes already hit and hits the next one in its own frame.
 - **Anti-ghosting** (YARG's rule). A fret pressed in a frame that takes the highest fret held above the last frame's,
   while the first note in the window is a HOPO or tap and none of its frets is held (`0x82181A70`), keeps fret-only
   hits off that note (`0x82181A90`, `0x82181AAC`) until it is hit or missed. Letting a fret go is never a ghost, nor
@@ -77,7 +89,9 @@ nearest of what is left.
   counts the notes before it missed, in the frame the frets change. The front-end makes every frame such a frame, so
   frets put down early for a pull-off took the following HOPO and missed the note being strummed. With the front-end a
   note is hit without a strum only as the first one in the window, as in YARG, unless the streak is broken. A strummed
-  hit leaves the front-end armed (YARG's), so frets already moved to the next HOPO still count.
+  hit leaves the front-end armed (YARG's), so frets already moved to the next HOPO still count. A miss and an overstrum
+  ended it until 2.4.0: a tap missed counts only as its window ends, with the next one's fret often down by then, so one
+  slip in a fast tap phrase cost two notes. They no longer do with Casual, Precise and Custom.
 
 ## At another song speed
 

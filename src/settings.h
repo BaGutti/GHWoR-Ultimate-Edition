@@ -95,8 +95,8 @@ class Settings final : public rex::SettingOwner {
   // src/gameplay.cpp
   REX_SETTING(bool, infinite_front_end, false,
               "Custom (hit_preset): HOPOs and taps fretted before they reach the hit window count as they enter it, "
-              "a miss clears it, the first note in the window only; false = Precise's rule: only within a third of the "
-              "window after a fret change");
+              "the first note in the window only; false = Precise's rule: only within a third of the window after a "
+              "fret change");
   REX_SETTING(i32, sustain_leniency_ms, 0,
               "Sustain drop leniency in milliseconds (0-200 by 5 in the launcher): a sustained note's fret let "
               "go is still held for that long, so letting go a moment early or lifting a fret for an instant "
