@@ -1271,27 +1271,33 @@ void PatchBgViewport(Text& t) {
 // The encore's sound (local_docs/95, "The encores' sounds"). GH5's and Band Hero's Preload_Encore_Event_Stream
 // preloads the zone's "<zone>_encore" stream (5.1) and Start_Preloaded_Encore_Event_Stream (our common encore steps,
 // at 100 ms) plays it on the Encore_Events buss; WoR's preloads its rocker's transformation stream instead, so an
-// imported encore was silent. For a zone of imported_venue_encore_streams: the pack's banks loaded the first time
-// (LoadFSB, as guitar_startup_spawned loads the game's own), then GH5's preload, its wait bounded (a stream that never
-// comes must not hold the transition).
+// imported encore was silent. For a zone of imported_venue_encore_streams: its game's bank loaded (LoadFSB, as
+// guitar_startup_spawned loads the game's own) in place of the last encore's, then GH5's preload, its wait bounded (a
+// stream that never comes must not hold the transition). One bank at a time: the game has ten places for banks and
+// takes the eleventh without looking (GHWoRNoBankPlaceHook, src/imported_venues.cpp), and with six games' banks kept
+// loaded a song's own three and the songs' previews had none left.
 constexpr std::string_view kPreloadEncore = R"qb(// Imported venues (src/imported_venues.cpp): the encore's sound of the venue's own game.
 GetPakManCurrentName struct{map=zones}
 FormatText checksumname = imported_zone "%s" s = <pakname>
 if StructureContains structure = $imported_venue_encore_streams <imported_zone>
-    if ( $imported_encore_banks_loaded = 0 )
-        Change struct{imported_encore_banks_loaded=1}
-        GetArraySize struct{$imported_encore_banks}
-        if ( <array_size> > 0 )
-            imported_bank = 0
-            begin
-                LoadFSB filename = ( $imported_encore_banks [ <imported_bank> ] ) numstreams = 1
-                imported_bank = ( <imported_bank> + 1 )
-            repeat <array_size>
-        endif
-    endif
     if NOT ( $encore_event_stream_id = none )
         StopSound unique_id = ( $encore_event_stream_id )
         Change struct{encore_event_stream_id=none}
+    endif
+    imported_bank = ( $imported_venue_encore_streams . <imported_zone> )
+    if NOT ( $imported_encore_bank = <imported_bank> )
+        if NOT ( $imported_encore_fsb = -1 )
+            UnLoadFSB fsb_index = ( $imported_encore_fsb )
+            Change imported_encore_fsb = -1
+        endif
+        Change imported_encore_bank = <imported_bank>
+        if NOT ( <imported_bank> = -1 )
+            LoadFSB filename = ( $imported_encore_banks [ <imported_bank> ] ) numstreams = 1
+            Change imported_encore_fsb = <fsb_index>
+            if ( <fsb_index> = -1 )
+                Change imported_encore_bank = -1
+            endif
+        endif
     endif
     FormatText checksumname = encore_stream_name "%s_encore" s = <pakname> AddToStringLookup = true
     PreLoadStream <encore_stream_name>

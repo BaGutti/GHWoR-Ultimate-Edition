@@ -39,6 +39,15 @@ address = 0x8240FB64   # bl sub_824186B8 (sub_8240FB10: r4 = the asset context s
 name = "GHWoRZoneSkeletonHook"
 registers = ["r4", "r5"]
 
+# The game has ten places for a sound bank (FSB) and takes the next free one without looking whether there is one: the
+# eleventh bank wrote through a null pointer (Party Play crashed choosing a song). With none free the bank is not
+# loaded, as one whose file is not there (src/imported_venues.cpp).
+[[midasm_hook]]
+address = 0x823A9828   # mflr r12 (sub_823A9828: a bank's load, for a preview, a song or a script)
+name = "GHWoRNoBankPlaceHook"
+registers = ["r3"]
+return_on_true = true
+
 # World Tour's bloom (src/imported_venues.cpp, GHWoRSelectiveBloomHook; local_docs/168 section 14): in one of its venues
 # the bloom2 effect's fullscreen part is left out, as World Tour's own profile has it, so only the bloom-flagged
 # objects feed the bloom. Before the game asks whether the effect has anything to do (0x826381EC): with no such object
