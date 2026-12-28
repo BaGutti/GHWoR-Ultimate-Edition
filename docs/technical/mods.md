@@ -302,6 +302,17 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
 - **Fix** (`GHWoRMomentSlotNameHook`, `hooks/imported_songs.toml`): the tenth slot's name is written `_10`.
 - No switch.
 
+## Imported venues: the screens of GH Van Halen's Berlin
+
+- **Symptom:** its two video screens showed a test card instead of the band (issue #64).
+- **Cause:** the band's cameras are drawn into a texture of the zone's dictionary, which `create_jumbotron` asks for as
+  `zones\<zone>\<zone>.tex`. Berlin is the one venue with screens that is imported under another name (Band Hero's Paris
+  has the same), and its new dictionary's key was made with forward slashes, which no name of the game's gives.
+- **Fix:** the converter writes the right key (GH Smash Hits' London had the wrong one too, and no screens), and
+  `create_jumbotron` tries the old key when the zone's own is not there (`imported_venue_texdicts`): a Berlin imported
+  before works without importing it again.
+- No switch.
+
 ## Imported venues: normal and encore stage
 
 - **Symptom:** every imported venue played the stage it has after its career encore. GH Metallica's Tushino Airfield

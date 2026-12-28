@@ -43,6 +43,11 @@ open note), and pressing a fret plays its note, no strum needed. Star Power is o
 either stick. A controller's **Play style** can choose a guitar's layout instead (for a guitar Windows sees as a
 controller).
 
+**To strum with buttons of your choice**, turn off **Auto strum** on the controller's page. **In a song** then has two
+more rows, **Strum up** and **Strum down**, and each takes up to two buttons: the D-pad to begin with, or the triggers, the
+bumpers or whatever suits you. The frets become an Xbox 360 guitar's (A, B, Y, X and LB), and can be changed there too.
+A stick counts as one button whichever way it is pushed, so it cannot be both strums. The keyboard has the same switch.
+
 ## ⌨️ The keyboard
 
 The keyboard plays guitar as in Guitar Hero III too: the frets on **D, F, J, K, L**, the open note on **3**, Star

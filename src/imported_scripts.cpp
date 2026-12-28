@@ -1113,6 +1113,15 @@ void PatchCreateJumbotron(Text& t) {
            "if StructureContains structure = $imported_venue_jumbotrons <imported_zone>\n"
            "    textureasset = ( $imported_venue_jumbotrons . <imported_zone> )\n"
            "endif");
+  // Berlin imported by launchers up to 4.4.0 has its textures under a key made with forward slashes, which no name of
+  // the game's gives (issue #64): asked for by that key when the zone's own is not there.
+  constexpr std::string_view kNotLoaded = "if NOT IsAssetLoaded name = <texdict>";
+  t.Insert(Need(t.Find(kNotLoaded), kNotLoaded),
+           "if NOT IsAssetLoaded name = <texdict>\n"
+           "    if StructureContains structure = $imported_venue_texdicts <imported_zone>\n"
+           "        texdict = ( $imported_venue_texdicts . <imported_zone> )\n"
+           "    endif\n"
+           "endif");
 }
 
 // The jumbotron's next camera (jumbotron_camera_startcallback): each camera's PlayIGCCam calls it again as its

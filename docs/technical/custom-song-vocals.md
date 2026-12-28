@@ -15,6 +15,11 @@ with lyrics is played as **Vocals** in the lobby, like any song of the disc:
 - **No lyrics, or another alphabet** (Japanese, Cyrillic, ...): no vocals, as the disc's instrumentals: a lone singer
   cannot pick the song.
 
+- **Lyrics drawn as an animation** (2026-12-27): some charts write the same words again every few milliseconds, in
+  another color or place, with a blank between and the line growing ("SUL", "SULFUR!"). The converter makes them the words
+  as they come, each once, in phrases of their own. Only a chart with 100 such frames or more is taken for one, and only
+  without sung notes: of 664 songs with lyrics and no notes, none but the reported one is.
+
 The game's lyric font has Western Europe's letters but no `"`, curly quotes, `ã`, `õ`, `Å` or `ý`: quotes become
 `'`, and the letters lose their accent.
 
@@ -24,6 +29,12 @@ The game's lyric font has Western Europe's letters but no `"`, curly quotes, `ã
 `vocals_difficulty_rating` and, without a chart, `doesnt_support_vocals` (`src/clonehero_songs.cpp`). The rules were
 read from the disc's songs (167 charts, 113 with lyrics) and checked against them: the disc's own lines are its
 syllables joined by these rules in 4,726 of 4,728 phrases.
+
+**A crash with such a chart** (LANDMVRKS - Sulfur, 8,071 lyric events): the game closed while the song loaded. When a
+short talkie ends, `sub_821B9668` looks for the end of the ones after it and calls itself, through `sub_821BA938`, once for
+each that follows closely. Thousands of them ran out of the guest's stack. Only the first call's answer is used, so
+`GHWoRShortTalkieHook` (`hooks/vocals.toml`, `src/vocals.cpp`) ends the chain at the second: the result is the same, and a
+song converted before plays without a new scan.
 
 **Turning it off.** There is no switch: a song without vocals in its folder stays without them.
 

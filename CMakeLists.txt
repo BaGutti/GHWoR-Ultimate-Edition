@@ -89,6 +89,7 @@ set(GHWOR_HOST_SOURCES
     src/song_search.cpp
     src/custom_settings.cpp
     src/venues.cpp
+    src/vocals.cpp
     src/streamer.cpp
     src/discord.cpp
     src/song_sort.cpp
