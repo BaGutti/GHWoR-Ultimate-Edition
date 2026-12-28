@@ -20,7 +20,9 @@ own skeleton. Folders may be nested; the launcher remembers the chosen one.
 - That size is the body's only. The game's own scale takes the whole model, and the instrument is a part of it: a SpongeBob
   at half size, 1 m wide, played a kit of half size and still looked like a giant. `src/character_size.cpp` puts the size in
   each pose instead: the drum kit, the sticks, the guitar and the microphone stay as the game has them; the microphone's
-  stand follows the body.
+  stand follows the body. The game also multiplies by the size the places it works out from the pose: the strings' ends,
+  and the cameras and objects held to a bone. Up to 2.4.0 they had it twice, and the strings were drawn off the guitar
+  (4 cm at 0.97 of the size); now they are left as the pose has them (`GHWoRBoneOf*Hook`).
 - Heels and platforms (`DiffAnim=`): one of the six animations World Tour has for them, written as `diff_anim=` by its
   name here (`HighPlat` is `Plat`). Without one, `none`: up to 2.2.0 a character had the heels of the one it is based on
   (Pandora's, for some).
