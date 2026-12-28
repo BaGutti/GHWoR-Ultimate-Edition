@@ -120,7 +120,8 @@ comes with this project.
   a microphone.
 - 🔊 **Every song at the same loudness** as the game's own, so none is too quiet or too loud.
 - 🧑‍🎤 **Community characters** from Guitar Hero World Tour: Definitive Edition's mods, with a 3D preview in the
-  launcher, each at the size its author gave it ([what to expect](docs/guide/custom-characters.md)).
+  launcher, each at the size its author gave it and with long hair that moves
+  ([what to expect](docs/guide/custom-characters.md)).
 
 **🎬 A full show for every song.** A Clone Hero song is only notes and audio, so the launcher builds the rest, the way
 the game's own songs have it:
@@ -171,8 +172,8 @@ the game's own songs have it:
 - 🎛️ **Custom Settings for each song:** modifiers for one player or the whole band (All Taps, All Strums, Mirror,
   Hyperspeed...), and the song's speed from 50 % to 500 % with its pitch kept.
 - 🛠️ **The settings, without leaving the game:** hold **Start + Back** for a second.
-- 🎤 **Lyrics on screen** while you play guitar, bass or drums, karaoke style, and ⏱️ **the song's time** over its
-  progress bar.
+- 🎤 **Lyrics on screen** while you play guitar, bass or drums, karaoke style, in the font, color and outline you like.
+- ⏱️ **The song's time**, over its progress bar.
 
 <table>
   <tr>
@@ -229,7 +230,7 @@ them, and the launcher comes back when you quit the game.
 | 🎶 **DLC** | **Official DLC:** your folder of Xbox 360 packages. **Import:** your other Guitar Hero games. **Custom:** community characters and your Clone Hero, Rock Band and GHWT: Definitive Edition songs. **Setlist Manager:** your downloaded songs sorted by the game they come from. |
 | 🎨 **Customize** | **Highway:** pictures, shape, look and the notes' colors, with a preview. **Gameplay:** lyrics on screen, sustain leniency, sounds. **Hit window:** presets and values. **Stage:** the crowd. **Packs:** mod packs. |
 | 🎮 **Controls** | Your guitars, drum kits, controllers, keyboard and microphone: what each button does, and what each one plays. |
-| ⚙️ **Settings** | **General:** languages, the intro, online play. **Display**, **Graphics** and **Effects:** your screen, frame rate, renderer, upscaling, antialiasing, shadows, ambient occlusion and screen effects. **Audio**, **Saves** (backups) and **Updates**. |
+| ⚙️ **Settings** | **General:** languages, the launcher's background, the intro, online play. **Display**, **Graphics** and **Effects:** your screen, frame rate, renderer, upscaling, antialiasing, shadows, ambient occlusion and screen effects. **Audio**, **Saves** (backups) and **Updates**. |
 | 👤 **Profile** | Your picture at the top right: hours played, streaks, your games and favorite achievements. |
 
 <table>

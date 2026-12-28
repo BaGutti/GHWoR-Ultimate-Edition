@@ -36,9 +36,10 @@ INSTALLATION
    the right game and extracts its files next to the launcher, then asks you to create your profile (your
    saves, achievements and playtime, shared with the other ElGus Recomps launchers). You only do this once.
 
-   You can also copy the game files yourself instead: put the contents of the disc into the "assets"
-   folder, so that assets\default.xex exists (extract-xiso, https://github.com/XboxDev/extract-xiso/releases,
-   gets them out of an ISO).
+   You can also copy the game files yourself instead: put the contents of the disc, with all its folders, into
+   the "assets" folder, so that assets\default.xex exists (extract-xiso,
+   https://github.com/XboxDev/extract-xiso/releases, gets them out of an ISO). If some are missing, the launcher
+   says so when you press PLAY.
 
 3. Choose your options and press PLAY. GHWoRRecomp.exe and "GH Warriors of Rock Launcher.exe" both open the
    launcher. A shortcut to GHWoRRecomp.exe with --gxnova_play after it starts the game at once, with the
@@ -80,7 +81,7 @@ https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/main/docs/guide
   - Import: your other Guitar Hero games (Guitar Hero III, Aerosmith, World Tour, Metallica, Smash Hits, Van
     Halen, Guitar Hero 5 and Band Hero), from your own discs' ISO files: their songs, characters, stages,
     instruments and note highways. A game that says Update has fixes for something you imported: Import again
-    brings them.
+    brings them. The launcher offers it when you press PLAY too.
   - Custom: the community's characters of Guitar Hero World Tour: Definitive Edition (GHWT:DE), and your Clone
     Hero, Rock Band and GHWT:DE songs, read from the folders you choose (the audio is never copied).
   - Setlist Manager, by Jazzverso: your downloaded songs under the game each one comes from, in Quickplay+'s
@@ -91,8 +92,9 @@ https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/main/docs/guide
     color of every note, button, flame and spark. The preview draws it as the game does.
   - Hit window: how the game judges your notes. Default is Warriors of Rock's own; Casual and Precise are
     centered on the buttons; Custom lets you set each value. The window can be drawn on the highway.
-  - Gameplay: the lyrics on screen, the song's time, the sustain drop leniency, the whammy bar's sound, how much of
-    your instrument stays when you miss a note, and World Tour's Star Power sound.
+  - Gameplay: the lyrics on screen, with their font, color and outline, the song's time, the sustain drop
+    leniency, the whammy bar's sound, how much of your instrument stays when you miss a note, and World Tour's Star
+    Power sound.
   - Stage: the crowd, and the game's own stages you do not want to see.
   - Packs: the community's mods, each a folder of files the game reads in place of its own (your game files are
     never changed). Add a mod's .zip or its mod.toml, or drop it on the window. When two mods replace the same
@@ -114,9 +116,10 @@ https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/main/docs/guide
   - A guitar whose whammy bar reads pressed at rest, or whose tilt does nothing: press Assign on its page and
     follow the steps there.
 - Settings:
-  - General: the launcher's language and the game's, Skip the intro videos, Players on the main menu (see MORE THAN
-    ONE CONTROLLER), Discord (the song you are playing on your profile), the streamer mode (the song you are
-    playing in a text file for OBS), the game's debug menu, and online play (see ONLINE PLAY).
+  - General: the launcher's language and the game's, the launcher's background, Skip the intro videos, Players on
+    the main menu (see MORE THAN ONE CONTROLLER), Discord (the song you are playing on your profile), the streamer
+    mode (the song you are playing in a text file for OBS), the game's debug menu, and online play (see ONLINE
+    PLAY).
   - Display: the monitor, fullscreen, borderless or window, the resolution, the image format (fill a screen wider
     than 16:9 or keep 16:9), the frame rate (60 FPS as on the console, or up to 240 and beyond), V-Sync, and Venue
     at the full frame rate (smoother, for about twice the work: leave it off on a slower PC).
