@@ -61,6 +61,9 @@
 //                        (GH Van Halen's tex\JumboTronScreen_D.dds; WoR's and GH5's tex\zones\Metalfest\
 //                        JG_MF_TVScreen_D.dds, the definitions' jumbotron=). Without it GH Van Halen's screens showed
 //                        their bars (local_docs/102)
+//   imported_venue_texdicts  {<zone> = <key>, ...}: the zone's texture dictionary as launchers up to 4.4.0 named it in
+//                        a zone they gave another name (GH Van Halen's Berlin), its key made with forward slashes:
+//                        create_jumbotron tries it when zones\<zone>\<zone>.tex is not there (issue #64)
 //   imported_venue_selective_bloom  {<zone> = 1, ...}: World Tour's venues, whose bloom takes only the bloom-flagged
 //                        objects; our Venue_ScreenFX sets imported_bloom_selective (1 in such a venue, else 0), which
 //                        GHWoRSelectiveBloomHook reads (local_docs/168 section 14)
@@ -195,6 +198,17 @@ void AddTitle(uint8_t* base, Arena& arena, StructBuilder& s, uint32_t key, const
   s.Add(key, kTypeWideString, GuestWideString(base, arena, v.Get("name").empty() ? v.Get("zone") : v.Get("name")));
 }
 
+// The key of "zones/<zone>/<zone>.tex" with its slashes as they are: the game's keys (and guest_qb's) turn them into
+// backslashes.
+uint32_t SlashedTexdict(const std::string& zone) {
+  uint32_t crc = 0xFFFFFFFF;
+  for (const char c : "zones/" + zone + "/" + zone + ".tex") {
+    crc ^= uint8_t(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+    for (int bit = 0; bit < 8; ++bit) crc = (crc & 1) ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+  }
+  return crc;
+}
+
 // A game's brightness (imported_venue_brightness_<game>) as a factor, 0.8-2.0; 1 for a game without the setting.
 float Brightness(const std::string& game) {
   int32_t percent = 100;
@@ -294,6 +308,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
   StructBuilder selective_bloom(base, arena);
   StructBuilder member_camera_zones(base, arena);
   StructBuilder jumbotrons(base, arena);
+  StructBuilder texdicts(base, arena);
   StructBuilder encore_streams(base, arena);
   // The 2D crowd's peds by name (crowd1 .. crowd16) for our create_crowd_models' rebuild of g_crowd_members
   // (imported_crowd_members_update): crowd_control animates the members of that list, WoR's 4 2D peds (crowd1..crowd4)
@@ -407,6 +422,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
     }
     if (!v.Get("jumbotron").empty()) {
       jumbotrons.Add(QbKey(zone), kTypeName, QbKey(v.Get("jumbotron")));
+      texdicts.Add(QbKey(zone), kTypeName, SlashedTexdict(zone));
     }
     if (!v.Get("crowd_config").empty()) {
       crowd_configs.Add(QbKey(zone), kTypeName, QbKey(v.Get("crowd_config")));
@@ -505,6 +521,7 @@ int Register(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::ISyst
       !SetGlobal(base, arena, QbKey("imported_venue_selective_bloom"), kTypeStruct, selective_bloom.address()) ||
       !SetGlobal(base, arena, QbKey("imported_bloom_selective"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("imported_venue_jumbotrons"), kTypeStruct, jumbotrons.address()) ||
+      !SetGlobal(base, arena, QbKey("imported_venue_texdicts"), kTypeStruct, texdicts.address()) ||
       !SetGlobal(base, arena, QbKey("imported_screen_fx_applied"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("imported_venue_encore_streams"), kTypeStruct, encore_streams.address()) ||
       !SetGlobal(base, arena, QbKey("imported_encore_banks"), kTypeArray,
