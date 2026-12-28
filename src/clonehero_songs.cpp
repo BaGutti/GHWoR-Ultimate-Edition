@@ -61,6 +61,7 @@
 #include "clonehero_online.h"
 #include "loudness.h"  // RecompLauncher's
 #include "clonehero_scores.h"
+#include "game_memory.h"
 
 #include "guest_qb.h"
 #include "host_file.h"
@@ -193,6 +194,35 @@ void ApplyChosenSingers(const std::filesystem::path& path, std::vector<Song>& so
   }
 }
 
+// A song with more notes in a part than the game's arrays hold plays its whole chart, which the launcher wrote beside the
+// one that ends there (file_full=<host path>|<size>; src/long_charts.cpp makes the room). The short one is what a game of
+// before this reads, and what is played when the whole one is not there.
+void TakeWholeCharts(const std::filesystem::path& folder, std::vector<Song>& songs) {
+  int whole = 0, missing = 0;
+  for (Song& song : songs) {
+    const std::string value = song.Get("file_full");
+    if (value.empty()) continue;
+    const size_t bar = value.find('|');
+    const std::string name = value.substr(0, bar);
+    const std::filesystem::path host = folder / std::filesystem::path(std::u8string(name.begin(), name.end()));
+    std::error_code ec;
+    if (!std::filesystem::is_regular_file(host, ec)) {
+      ++missing;
+      continue;
+    }
+    for (Song::File& file : song.files) {
+      if (!file.game_path.ends_with("_song.pak.xen")) continue;
+      file.host = host;
+      file.packed_size = bar == std::string::npos ? 0 : std::strtoull(value.c_str() + bar + 1, nullptr, 10);
+      ++whole;
+      break;
+    }
+  }
+  if (whole || missing) {
+    REXLOG_INFO("[clone hero] {} long songs with every note, {} without their whole chart", whole, missing);
+  }
+}
+
 std::vector<Song> ReadLibrary(const std::filesystem::path& path) {
   std::vector<Song> songs;
   std::ifstream in(path, std::ios::binary);
@@ -272,6 +302,7 @@ std::vector<Song> ReadLibrary(const std::filesystem::path& path) {
     }
   }
   std::erase_if(songs, [](const Song& s) { return s.id.empty(); });
+  TakeWholeCharts(path.parent_path(), songs);
   ApplyChosenSingers(path.parent_path() / "singers.txt", songs);
   return songs;
 }
@@ -770,6 +801,7 @@ bool SongTextOf(uint32_t key, SongText& out) {
     out.genre = song.Get("genre");
     out.playlist = song.Get("playlist");
     out.charter = song.Get("charter");
+    out.duration = std::max(int(song.GetInt("duration", 0)), 0);
     const std::string folder = song.Get("folder");
     out.folder = std::filesystem::path(std::u8string(folder.begin(), folder.end()));
     return true;
@@ -867,6 +899,7 @@ void GHWoRScriptPoolSizeHook(PPCRegister& r4, PPCRegister& r5, PPCRegister& r6, 
     REXLOG_INFO("[clone hero] pool {}: {} instead of {} ({} songs of the player's own), {:.1f} MB of virtual memory at "
                 "{:08X}", r6.u32 == kComponentPoolName ? "Script::CComponent" : "Script::CStruct", count, r5.u32, songs,
                 rounded / 1e6, address);
+    ghwor::AddEngineMemory(address, rounded);
     r5.u64 = count;
     r8.u64 = address;
     return;
@@ -909,12 +942,13 @@ void GHWoRSongIndexHook(PPCRegister& r4) {
 }
 
 namespace {
-// The small pools' extra elements a 1,000 songs of the player's own, by item size (4, 8, ..., 128 bytes). Measured with
-// 100,000 songs and the song list open (local_docs/149): about 0.46 a song of 12 bytes, 0.98 of 16, 1.05 of 20 and of
-// 24, 0.9 of 40 and of 44, a few of the rest; an allocation goes to the next pool when its own is full, so a size
-// a little short spills into the next. About 20 % above what was seen.
-constexpr uint32_t kSmallPoolPer1000[32] = {0, 100, 600, 1200, 1300, 1300, 600, 200, 100, 1200, 1200, 200, 200, 200, 0, 200,
-                                            0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+// The small pools' extra elements a 1,000 songs of the player's own, by item size (4, 8, ..., 128 bytes). The larger of two
+// measures: 100,000 generated songs (local_docs/149), and 2,000 real ones, whose texts are longer and of every length
+// (about 9 blocks a song, a third more given here; local_docs/222). An allocation goes to the next pools when its own is
+// full and then to the main heap, whose every search and release walks its free blocks: with 8,400 songs that made the way
+// back to the list slow. About 0.5 MB a 1,000 songs.
+constexpr uint32_t kSmallPoolPer1000[32] = {0,   100, 1350, 1200, 2850, 2250, 1000, 700, 550, 1200, 1200, 350, 250, 400, 300, 250,
+                                            150, 150, 100,  100,  50,   50,   50,   50,  50,  50,   50,   50,  50,  50,  50,  50};
 }  // namespace
 
 // [[midasm_hook]] 0x823927F8 (sub_823926D8, the engine's small pools of 4 to 128 bytes: r28 their 32 counts, from the
@@ -945,6 +979,7 @@ bool GHWoRSmallPoolRegionHook(PPCRegister& r3, PPCRegister& r4) {
     return false;
   }
   REXLOG_INFO("[clone hero] the small pools: {:.1f} MB of virtual memory at {:08X}", rounded / 1e6, address);
+  ghwor::AddEngineMemory(address, rounded);
   r3.u64 = address;
   return true;
 }

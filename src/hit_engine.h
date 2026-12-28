@@ -1,6 +1,8 @@
 // ghwor - the hit engine's presets (src/hit_engine.cpp): what src/gameplay.cpp's hooks share with it.
 #pragma once
 
+#include <rex/ppc/context.h>
+
 #include <cstdint>
 
 namespace ghwor::hit_engine {
@@ -15,13 +17,19 @@ bool StrictRules();
 // Each sustain frame (src/gameplay.cpp, 0x8218EFC8): the frets the player sustains, for the bot (it holds
 // them under the next note).
 void OnSustainFrame(uint32_t held, uint32_t player);
-// Each frame before the hammer candidate is made (0x821814E4): the frets held now and in the last frame (player +
-// 0x180D8, before the front-end changes it), and whether the player strummed (anti-ghosting, HOPO leniency).
-void OnInputFrame(uint32_t player, uint32_t held, uint32_t last, bool strum);
-// A player's note hit: without a strum (a hammer-on, pull-off or tap: fretted) or by a strum; note_ms its time and
-// reference_ms the frame's reference time (f30 and f29 at 0x82181AB8). The ghosting ends; a fretted hit starts the
-// preset's HOPO leniency.
-void OnHit(uint32_t player, bool fretted, double note_ms, double reference_ms);
+// Each frame before the hammer candidate is made (0x821814E4; r1 the frame's): the frets held now and in the last frame
+// (player + 0x180D8, before the front-end changes it), and whether the player strummed (anti-ghosting, HOPO leniency).
+// True: the HOPO leniency took the strum.
+bool OnInputFrame(const PPCRegister& r1, uint32_t player, uint32_t held, uint32_t last, bool strum);
+// A strum about to hit the note (0x82181AB8, before the game looks at the head note): with Casual, Precise and Custom the
+// notes before it already hit are left behind, so it is hit now.
+void OnStrumHit(uint32_t player, uint32_t note);
+// A player's note hit: without a strum (a hammer-on, pull-off or tap: fretted) or by a strum; hopo: it is a HOPO or tap;
+// note_ms its time and reference_ms the frame's reference time (f30 and f29 at 0x82181AB8). The ghosting ends; a fretted
+// hit (Casual, Precise and Custom: any of a HOPO or tap) starts the preset's HOPO leniency.
+void OnHit(uint32_t player, bool fretted, bool hopo, double note_ms, double reference_ms);
+// Casual, Precise and Custom: the first note of the player's window is hit already (it stays until the window leaves it).
+bool HeadIsHit(uint32_t player);
 // Whether YARG's rules stand in for the console's on HOPO and tap chords and on a strum that skips notes (every preset
 // but Default).
 bool YargRules();

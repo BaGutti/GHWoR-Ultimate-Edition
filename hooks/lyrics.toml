@@ -20,3 +20,105 @@ address = 0x821B17B8   # mflr r12 (the entry)
 name = "GHWoRLyricsMessageHook"
 registers = ["r3", "r4"]
 return_on_true = true
+
+# The lyrics' font (ghwor_lyrics_font): where each word's text is made with $vocal_lyric_font, in the three functions
+# that do it: sub_821BD938 (the words measured, for the lines' speed), sub_821BDD48 (a word of the scrolling view) and
+# sub_821C2CB8 (a line of the static view and of the lyrics on screen). Each word is placed after the last one's measured
+# width, so the spacing follows the font. The second register is the word.
+
+[[midasm_hook]]
+address = 0x821BDB04   # bl sub_824DD3B8 (the text's font) in sub_821BD938
+name = "GHWoRLyricsFontHook"
+registers = ["r4", "r28"]
+
+[[midasm_hook]]
+address = 0x821BDEF4   # bl sub_824DD3B8 (the text's font) in sub_821BDD48
+name = "GHWoRLyricsFontHook"
+registers = ["r4", "r22"]
+
+[[midasm_hook]]
+address = 0x821C2FF8   # bl sub_824DD3B8 (the text's font) in sub_821C2CB8
+name = "GHWoRLyricsFontHook"
+registers = ["r4", "r30"]
+
+# The same words' scale: each font brought to the height of the game's own.
+
+[[midasm_hook]]
+address = 0x821BDB40   # bl sub_823D41C8 (the text's scale) in sub_821BD938
+name = "GHWoRLyricsFontScaleHook"
+registers = ["f1", "f2"]
+
+[[midasm_hook]]
+address = 0x821BDF44   # bl sub_823D41C8 (the text's scale) in sub_821BDD48
+name = "GHWoRLyricsFontScaleHook"
+registers = ["f1", "f2"]
+
+[[midasm_hook]]
+address = 0x821C3054   # bl sub_823D41C8 (the text's scale) in sub_821C2CB8
+name = "GHWoRLyricsFontScaleHook"
+registers = ["f1", "f2"]
+
+# Their height, by the letters' line: a word is placed by its top.
+
+[[midasm_hook]]
+address = 0x821C303C   # bl sub_823D3CC0 (the text's place, f2 = y) in sub_821C2CB8; r22 = the scale
+name = "GHWoRLyricsFontPlaceHook"
+registers = ["f2", "r22"]
+
+[[midasm_hook]]
+address = 0x821BEC44   # stfs f9,12(r30) in sub_821BE930 (a scrolling word's y); r31 = the lyrics
+name = "GHWoRLyricsFontScrollHook"
+registers = ["f9", "r31"]
+
+# How the lyrics look (src/lyrics_look.cpp): the font above, the fill's color and a border or a background.
+
+# The lyrics' objects of a song, so that a change is seen in the lines on screen.
+[[midasm_hook]]
+address = 0x821C5170   # mflr r12 (the entry: the lyrics of either view made)
+name = "GHWoRLyricsMadeHook"
+registers = ["r3"]
+
+[[midasm_hook]]
+address = 0x821C5028   # mflr r12 (the entry: taken down)
+name = "GHWoRLyricsGoneHook"
+registers = ["r3"]
+
+# A word's shadow in sub_821C2CB8, which the border and the background take the place of.
+[[midasm_hook]]
+address = 0x821C2FB8   # bl sub_824DDEE0 (has a shadow: r4); r21 = the line under, r27 = the word's number
+name = "GHWoRLyricsShadowHook"
+registers = ["r4", "r21", "r27"]
+
+[[midasm_hook]]
+address = 0x821C2FC8   # bl sub_824DD648 (the shadow's place)
+name = "GHWoRLyricsShadowPlaceHook"
+registers = ["f1", "f2"]
+
+[[midasm_hook]]
+address = 0x821C2FD4   # bl sub_824DD660 (the shadow's color)
+name = "GHWoRLyricsShadowColorHook"
+registers = ["r4"]
+
+[[midasm_hook]]
+address = 0x821C30CC   # fmr f1,f30 (the line's width); r22 = the scale
+name = "GHWoRLyricsLineHook"
+registers = ["f30", "r22"]
+
+[[midasm_hook]]
+address = 0x821BDF90   # bl sub_823D65B0 (sub_821BDD48: a word of the scrolling view made); r31 = the word
+name = "GHWoRLyricsScrollWordHook"
+registers = ["r1", "r31"]
+
+# The letters of a text written for the draw: the border's and the box's in the shadow's place.
+[[midasm_hook]]
+address = 0x8265B870   # mflr r12 (the entry of sub_8265B870)
+name = "GHWoRLyricsDrawHook"
+registers = ["r1", "r3"]
+return_on_true = true
+
+# The fill's next place, with the display at another size (src/lyrics.cpp).
+[[midasm_hook]]
+address = 0x821BFC60   # lfs f29,436(r11) in sub_821BF8A8; r30 = the lyrics
+name = "GHWoRLyricsFillHook"
+registers = ["f29", "r11", "r30"]
+after_instruction = true

@@ -18,10 +18,10 @@ void HoldSong(bool hold);
 
 // The file names of ghwor.highway_folder's pictures, those switched off in the launcher left out, by name.
 std::vector<std::string> FolderPictures();
-// A picture's path (UTF-8), empty for one that is no file (none, "<original>", "<random>").
+// A picture's path (UTF-8), our own black one for "<dark>"; empty for what is no file (none, "<original>", "<random>").
 std::string PicturePath(const std::string& file);
 // With ghwor.player_slots each player's highway has a picture of its own (src/player_choices.cpp): the one a user
-// (0-3) sees now, a file name or empty for the game's own; and every highway's chosen again, as a choice changed.
+// (0-3) sees now, a file name, "<dark>" or empty for the game's own; and every highway's chosen again, as a choice changed.
 std::string PictureOf(uint32_t user);
 void RefreshPlayers();
 

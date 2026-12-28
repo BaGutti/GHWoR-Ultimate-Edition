@@ -34,3 +34,35 @@ after_instruction = true
 address = 0x821CE230   # lwz r10,12(r11) (sub_821CE160 = CharacterProfileSetStruct, profile_struct path: r3 the profile, r4 profile_struct, before its Set)
 name = "GHWoRImportedProfileSetHook"
 registers = ["r3", "r4"]
+
+# A character of another size with the game's instruments (src/character_size.cpp).
+[[midasm_hook]]
+address = 0x826066C8   # addi r1,r1,160 (sub_82606658, the pose's job: after bl 0x82605F58; r31 = the job's data)
+name = "GHWoRMemberPoseHook"
+registers = ["r31"]
+[[midasm_hook]]
+address = 0x826066D8   # addi r1,r1,160 (the same, after bl 0x82605870)
+name = "GHWoRMemberPoseHook"
+registers = ["r31"]
+[[midasm_hook]]
+address = 0x8240A0D0   # cmplwi cr6,r10,0 (sub_8240A020, a model's draw: r10 = it has a size, r25 = its skeleton, r30 = its instance)
+name = "GHWoRModelScaleHook"
+registers = ["r10", "r25", "r30"]
+# A bone's place asked for by the game is multiplied by the model's size, which our pose already has: the strings of a
+# guitar were drawn off it, and the cameras and objects held to a bone were off it too.
+[[midasm_hook]]
+address = 0x8240DB74   # cmplwi cr6,r11,0 (sub_8240DAF0, the strings' ends: r11 = times the size, r30 = the skeleton's component)
+name = "GHWoRBoneOfComponentHook"
+registers = ["r11", "r30"]
+[[midasm_hook]]
+address = 0x82478424   # cmplwi cr6,r31,0 (sub_824783A0, a bone's matrix: r31 = the model's component, r29 = the skeleton's)
+name = "GHWoRBoneOfComponentHook"
+registers = ["r31", "r29"]
+[[midasm_hook]]
+address = 0x8244AD04   # cmplwi cr6,r3,0 (sub_8244AB20, a camera held to a bone: r3 = the model's component, r27 = the skeleton)
+name = "GHWoRBoneOfSkeletonHook"
+registers = ["r3", "r27"]
+[[midasm_hook]]
+address = 0x8245A8CC   # cmplwi cr6,r11,0 (sub_8245A710, an object held to a bone, r28: r11 = the model's component, +116 the skeleton's)
+name = "GHWoRBoneOfHeldObjectHook"
+registers = ["r11", "r28"]

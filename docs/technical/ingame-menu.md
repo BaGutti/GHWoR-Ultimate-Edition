@@ -2,7 +2,7 @@
 
 **What it is.** In a song's pause, BACK (a guitar's Star Power button, the keyboard's Backspace) opens a panel at the
 window's right edge with the note highway's options: picture and its darkening, scale, width, length, perspective,
-notes at the console's speed, style, opacity and the lyrics' size. The pause menu hides behind it, so the frozen
+notes at the console's speed, opacity and the lyrics (shown or not, size, font, color, outline). The pause menu hides behind it, so the frozen
 highway is seen while it changes. A card in the bottom right corner of the pause says so ("BACK · Highway").
 
 **How it works** (`src/ingame_menu.cpp`, `local_docs/155`):
@@ -18,17 +18,29 @@ highway is seen while it changes. A card in the bottom right corner of the pause
   sprite's width, the fade, the sidebars' sprites, the buttons with their strings and glows, the prepass) and the times
   (`morph_scroll_speed`), and the C's copies of the lanes made again: `SetGemConstants`, `ButtonCheckerInit` (the
   buttons it animates every frame), and the gems already on the highway, which keep the lane they were made on
-  (`GHWoRMenuGemLanesHook` at UpdateGemPositions: each gem's ends and sizes by the ratios of the widths and heights,
-  then its element placed at once through the game's own per-gem placement (the highway object's slot 16,
-  `sub_82184E18`, as its per-frame update calls it), since the pause runs no game frame).
+  (`GHWoRMenuGemLanesHook` at the end of UpdateGemPositions, which has just worked out each gem's start from its note and
+  the new time on the highway: each gem's ends and sizes by the ratios of the widths and heights, then its element placed
+  at once through the game's own per-gem placement (the highway object's slot 16, `sub_82184E18`, as its per-frame update
+  calls it), since the pause runs no game frame). The hit window's band is placed there too, for the same reason.
+- A shorter time on the highway (a shorter length, a perspective nearer the console's with the notes at its speed)
+  leaves gems whose start is still to come. The game removes a gem that is outside the highway for ten frames, and its
+  stepper does not make it again, so no notes were seen for as long as the two times differ: `GHWoRMenuGemWaitsHook`
+  (`0x821854A4`) keeps those hidden until their start.
   Nothing is destroyed: the gems on the highway, the HUD and its meters stay.
-- Style and opacity: the values, and each highway's color set again (action 3). The game's C keeps the highway's
+- **With two to four players the reshape broke every highway** (fixed, played with two): the rails and the notes went wide and the highway
+  short, also after the pause. `generate_pos_table` was called without `jam_room_highway = 0`, and the game then takes the jam
+  room's highway for that many players (`highway_guitar2` to `4`). With one player both are the same one.
+- Opacity: the value, and each highway's color set again (action 3). The game's C keeps the highway's
   colors once a session (`sub_821E8880`, its byte `0x828B9A90`); the byte is cleared so its next call reads them again.
+  Below 100 % the venue's cut-out under the highway is left out, at 100 % it is back (`mods::UpdateHighwayCutout`,
+  [mods.md](mods.md) "Highway opacity").
 - Picture and darkening: NativeXRenderer's texture replacement chosen again (`highway::Reconfigure`). With
   [the players on the main menu](player-slots.md) on, the picture is that of the player who opened the panel, and a
   row has their [notes' colours](gem-colors.md); both are kept with their choices, or in the launcher's options for a player
   alone; the panel is at the left for a player whose highway is at the right.
-- Lyrics' size: the lyrics highway's position and scale set (action 2).
+- Lyrics on screen: shown or not, and their size (action 2: the lyrics highway's alpha, position and scale; made there
+  when the song began without it). Their font, fill color and outline: the lines on screen made again
+  ([lyrics](lyrics.md)).
 - Each change is written into `ghwor_options.toml` at once (each key's line in place); the launcher reads its rows
   again when the game ends (`ReloadGameRows`).
 

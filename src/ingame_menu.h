@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include <rex/ppc/context.h>
 #include <rex/ui/game_menu.h>
 
 namespace rex::ui {
@@ -24,7 +25,7 @@ void Register(rex::ui::IUISystem& ui, const std::filesystem::path& options_path)
 void SetPauseHidden(bool hidden);
 
 // Asks the watcher for an action on the game's thread at its next frame: 1 the highways made again
-// (ghwor_menu_remake_highways), 2 the lyrics' size.
+// (ghwor_menu_remake_highways), 2 the lyrics on screen shown or not, and their size.
 void RequestAction(int action);
 
 // Values written into the launcher's options file (each key's line in place, a TOML value as text: "\"on\""), as the
@@ -45,8 +46,8 @@ enum class Highway { kShape, kLook, kLyrics };
 void ApplyHighway(Highway what);
 
 // Once a frame on the game's main thread (GHWoRMainFrameHook): the panel's changes of the highway's shape and look
-// made in the script globals, then the highways made again.
-void OnMainFrame();
+// made in the script globals, then the highways made again. r1: the hook's.
+void OnMainFrame(PPCRegister& r1);
 
 // Whether the panel is open.
 bool IsOpen();

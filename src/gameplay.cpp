@@ -28,6 +28,10 @@
 //   the next HOPO before the strum was counted still hit it; the game's own rules keep the strummed note's pattern from
 //   being one. Strummed notes do not read the candidate. With it a note is hit without a strum only as the first one in
 //   the window (src/hit_engine.cpp). local_docs/82, 157.
+//   With Casual, Precise and Custom a miss or an overstrum does not disarm it: a missed tap is counted only as its window
+//   ends, up to 70 ms late, when the next one's fret may be down already, and that one was lost too. A strum arms it as a
+//   change of the frets does, and any fret changed since the last hit lets the same tap or HOPO be hit again (the game
+//   asks for another highest fret, or for other frets than the last hit's). local_docs/240.
 
 #include "hit_engine.h"
 #include "settings.h"
@@ -105,6 +109,7 @@ constexpr double kUnpauseGraceMs = 300;
 std::atomic<double> g_grace_until{0};
 
 constexpr uint32_t kLastFrets = 0x180D8;  // the player's frets held in the last frame
+constexpr uint32_t kLastTap = 0x18274;    // the frets of the last tap hit: the same ones are no new tap (0x82181524)
 
 // The preset's (src/hit_engine.cpp; Custom: ghwor.infinite_front_end).
 bool FrontEnd() { return ghwor::hit_engine::InfiniteFrontEnd(); }
@@ -118,6 +123,7 @@ void Store32(uint8_t* base, uint32_t address, uint32_t value) {
 struct Armed {
   uint32_t object = 0;
   bool armed = false;
+  bool moved = false;  // a fret changed since the last hit
   double armed_at = 0;  // real ms: the front-end's limit (Precise's) counts from here
 };
 std::array<Armed, 8> g_armed;
@@ -132,12 +138,14 @@ Armed& ArmedFor(uint32_t object) {
       return a;
     }
   }
-  g_armed[0] = Armed{object, false, 0};
+  g_armed[0] = Armed{object};
   return g_armed[0];
 }
 
+// A miss or an overstrum. With Casual, Precise and Custom the frets already down for the next note still count: a tap
+// missed is counted once its window is over, with the next one's fret often down by then, and forgetting it cost both.
 void Disarm(uint32_t object) {
-  if (!FrontEnd() || !object) return;
+  if (!FrontEnd() || !object || ghwor::hit_engine::StrictRules()) return;
   ArmedFor(object).armed = false;
 }
 
@@ -154,15 +162,25 @@ void GHWoRFrontEndHook(PPCRegister& r1, PPCRegister& r27) {
   if (!base) return;
   const uint32_t held = Load32(base, r1.u32 + 144);
   const uint32_t last = Load32(base, r27.u32 + kLastFrets);
-  ghwor::hit_engine::OnInputFrame(r27.u32, held, last, Load32(base, r1.u32 + 136) != 0);
+  const bool strum = Load32(base, r1.u32 + 136) != 0;
+  const bool eaten = ghwor::hit_engine::OnInputFrame(r1, r27.u32, held, last, strum);
   if (!FrontEnd()) return;
+  const bool strict = ghwor::hit_engine::StrictRules();
   Armed& player = ArmedFor(r27.u32);
+  if (held != last) player.moved = true;
+  // Casual, Precise and Custom: any fret changed since the last hit makes the same tap again a new one (the game wants
+  // the highest fret to have changed).
+  if (strict && player.moved) Store32(base, r27.u32 + kLastTap, 0xFFFFFFFFu);
   if (held != last) {
     player.armed = true;
     player.armed_at = NowMs();
     return;
   }
-  if (!player.armed || Load32(base, r1.u32 + 136) != 0) return;
+  if (strum && strict && !eaten) {  // a strum counts as a change of the frets does
+    player.armed = true;
+    player.armed_at = NowMs();
+  }
+  if (!player.armed || strum) return;
   const double limit = ghwor::hit_engine::FrontEndLimitMs();
   if (limit > 0 && NowMs() - player.armed_at > limit) return;
   Store32(base, r27.u32 + kLastFrets, ~held);
@@ -179,15 +197,29 @@ void DisarmFrontEnd(uint32_t player) { Disarm(player); }
 }  // namespace ghwor::gameplay
 
 // [[midasm_hook]] 0x82181AB8 (sub_82180BA0, right after 0x82181AB4 where every hit goes): r17 = 1 for a hit without
-// a strum (0x82181AAC), r27 = the player, f29 = the frame's reference time and f30 the note's, ms.
-void GHWoRFrontEndHitHook(PPCRegister& r17, PPCRegister& r27, PPCRegister& f29, PPCRegister& f30) {
+// a strum (0x82181AAC), r18 = in a tap phrase, r23 = the note, r24 = 1 for a HOPO, r27 = the player, f29 = the frame's
+// reference time and f30 the note's, ms.
+void GHWoRFrontEndHitHook(PPCRegister& r17, PPCRegister& r18, PPCRegister& r23, PPCRegister& r24, PPCRegister& r27,
+                          PPCRegister& f29, PPCRegister& f30) {
   const bool fretted = r17.u32 == 1;
+  if (!fretted) ghwor::hit_engine::OnStrumHit(r27.u32, r23.u32);
   if (FrontEnd() && r27.u32) {
     Armed& armed = ArmedFor(r27.u32);
     armed.armed = !fretted;
+    armed.moved = false;
     armed.armed_at = NowMs();
   }
-  ghwor::hit_engine::OnHit(r27.u32, fretted, f30.f64, f29.f64);
+  const bool hopo = fretted || r24.u32 == 1 || (r18.u32 & 0xFF) != 0;
+  ghwor::hit_engine::OnHit(r27.u32, fretted, hopo, f30.f64, f29.f64);
+}
+
+// [[midasm_hook]] 0x821815D0 (sub_82180BA0: a HOPO's candidate about to be dropped when it is the last hit's frets), r27 =
+// the player. True = it stays: with Casual, Precise and Custom a fret pressed again hits a HOPO on the last hit's own
+// frets (only custom songs have them).
+bool GHWoRHopoSameFretsHook(PPCRegister& r27) {
+  if (!r27.u32 || !FrontEnd() || !ghwor::hit_engine::StrictRules()) return false;
+  const Armed& armed = ArmedFor(r27.u32);
+  return armed.armed && armed.moved;
 }
 
 // [[midasm_hook]] 0x82180ED8 (sub_82180BA0, a note missed: the last hit set to 0), r27 = the player.

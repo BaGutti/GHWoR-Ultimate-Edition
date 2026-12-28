@@ -20,13 +20,17 @@ drawing rows at about 187 in one level, and the Rocker Creator crashed when it o
   arrays without that callback; the game's own 129 profiles are registered as before. 1,024 looks now cost about
   150 KB of the main region, the script pool's peak stays at 135, and a song (Hit The Lights in Meadowlands) keeps
   8.9 MB free.
-- The imported profiles live in 18 arrays of 64 (`imported_scripts::kProfileArrays`), the game's profile list of
+- The imported profiles live in 34 arrays of 64 (`imported_scripts::kProfileArrays`), the game's profile list of
   `CharacterProfileGetList` has room for them (`kProfileListRoom`), and the archive manager is made with room for
   the files our archives' indexes list (`GHWoRImportedArchiveRoomHook`).
-- **At most 1,024 looks switched on at once** (`imported_scripts::kMaxLooks`): past it the game leaves out the last
-  ones, in the packs' order, and logs a warning. The launcher's Mods > Characters counts the looks on in the packs
-  that are on against it ("152 of 1024 looks on") and says past it how many the game leaves out
-  (`game::kCharacterImportMaxLooks`).
+- **At most 2,048 looks switched on at once** (`imported_scripts::kMaxLooks`; 1,024 up to 2.4.0, issue #47): past it the
+  game leaves out the last ones, in the packs' order, and logs a warning. The launcher (`game::kCharacterImportMaxLooks`)
+  marks each of those "Left out" in DLC > Import and DLC > Custom, and says how many they are and why. A look that only
+  its songs play is not counted.
+- **Measured with 2,048** (2026-12-27, each a character of its own): the start takes as long as with 75 looks (8.5 s and
+  9.1 s), 75 MB of the game's block stay free in the menus and in a song, `heap_script` keeps 410 KB of 512 and the
+  script pool's peak is 218 of 600. Opening a game's list in the lobby fills most of the small pools for a moment; the
+  game then takes the rest from its block (128 KB at most).
 - **Pages.** A game with more than 50 characters shows its pages first in "Elige un rockero" and in the Rocker
   Creator, 50 characters each, named by their numbers and their first and last characters: "51-100 (Grim Ripper #3 -
   Slash #7)" (`SetRockerMenu` in `src/imported_characters.cpp`; the scripts `imported_build_rocker_pages` and the
