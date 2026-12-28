@@ -35,4 +35,4 @@ It can be stopped and run again: what is made is not made twice. After importing
   meet at their edges. 0.7 of the detail the network smoothed away is added back: without it skin lost its grain. Then
   down to 1024 texels, or to twice the original's size where that is larger. Alpha is enlarged with a bicubic filter.
 - **Left out:** flat colors and normal maps.
-- The renderer's side is NativeXRenderer's D-next-25: memory budget, reading while playing.
+- The renderer's side is NativeXRenderer's D-next-28: memory budget, reading while playing.

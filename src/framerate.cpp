@@ -138,7 +138,7 @@ void GHWoRMainFrameHook() {
   last = now;
   // NativeXRenderer's summary line counts a song's frames apart (its D181): a player's log then measures the play.
   native_x_renderer::SetMainActivity(ghwor::PlayingSong());
-  // Its ray tracing sends fewer rays while the graphics card cannot keep the rate (D-next-27). Without V-Sync the
+  // Its ray tracing sends fewer rays while the graphics card cannot keep the rate (D-next-30). Without V-Sync the
   // vertical blank's 1000 a second is no rate to keep.
   const double rate = VblankRate();
   native_x_renderer::SetTargetFrameRate(rate < 1000.0 ? rate : 0.0);

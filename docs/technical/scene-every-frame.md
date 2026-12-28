@@ -34,7 +34,7 @@ more than the heaviest stretch took (not measured at 120). The launcher's help a
 ray-traced shadows), its dust and its smoke run only with the option on. With the split, the view ends in the band's
 frame, which has not the draws of the stage's, so the renderer leaves them out (`g_pair_continues` in its
 `src/renderer.cpp`) and the ambient occlusion comes from the depth alone. The settings stay on and nothing else says so;
-the log does: `ray tracing (D-next-12): 0 views`. A comparison of frame rates with and without the option compares the
+the log does: `ray tracing (D-next-15): 0 views`. A comparison of frame rates with and without the option compares the
 effects too: two sessions on an RX 9070 XT at 1920x1080 took about 6.7 ms of graphics card a frame with it and 2.3 to
 3.1 without, in different shots.
 

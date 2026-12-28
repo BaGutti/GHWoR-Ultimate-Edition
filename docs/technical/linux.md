@@ -45,7 +45,7 @@ to draw the 3D scene smaller, where `amd_fidelityfx_upscaler_vk.so` is beside `G
 [fsr4up-vk](https://github.com/auz466/fsr4up-vk), an independent project, not AMD's: build it as its README says
 (`tools/build/linux.sh`) and name it to the first command, which copies it beside the game:
 `-DNATIVE_X_RENDERER_FSR4_LIBRARY=/path/to/amd_fidelityfx_upscaler_vk.so`. Without it, or on a graphics card that cannot
-run it, SMAA. Tried on a Radeon RX 9070 XT only (NativeXRenderer's D-next-29).
+run it, SMAA. Tried on a Radeon RX 9070 XT only (NativeXRenderer's D-next-32).
 
 ## What differs from Windows
 
@@ -66,7 +66,7 @@ run it, SMAA. Tried on a Radeon RX 9070 XT only (NativeXRenderer's D-next-29).
   defined after it.
 - `src/project.h`: the programs' names without `.exe`.
 
-NativeXRenderer's part is its D-next-9 to D-next-11, the SDK's its changes next-19 and next-20, the launcher's in its
+NativeXRenderer's part is its D-next-12 to D-next-14, the SDK's its changes next-19 and next-20, the launcher's in its
 changelog.
 
 ## Measured

@@ -135,18 +135,18 @@ inline constexpr bool kShadowQuality = kHasNativeXRenderer && true;
 // from the profile (src/native_x_renderer_ghwor.cpp, 0.5); the 3D view's textures half a mip level or a whole one
 // sharper. The note highway and the HUD, drawn after the upscale point, are left as they are.
 inline constexpr bool kAmbientOcclusion = kHasNativeXRenderer && true;
-inline constexpr bool kAmbientOcclusionRays = kHasNativeXRenderer && true;  // native_x_renderer_ao_rays (D-next-13)
-inline constexpr bool kReflections = kHasNativeXRenderer && true;           // native_x_renderer_reflections (D-next-14)
-inline constexpr bool kBouncedLight = kHasNativeXRenderer && true;          // native_x_renderer_bounced_light (D-next-16)
-inline constexpr bool kRayShadows = kHasNativeXRenderer && true;            // native_x_renderer_ray_shadows (D-next-17)
-inline constexpr bool kRayQuality = kHasNativeXRenderer && true;            // native_x_renderer_ray_quality (D-next-33)
+inline constexpr bool kAmbientOcclusionRays = kHasNativeXRenderer && true;  // native_x_renderer_ao_rays (D-next-16)
+inline constexpr bool kReflections = kHasNativeXRenderer && true;           // native_x_renderer_reflections (D-next-17)
+inline constexpr bool kBouncedLight = kHasNativeXRenderer && true;          // native_x_renderer_bounced_light (D-next-19)
+inline constexpr bool kRayShadows = kHasNativeXRenderer && true;            // native_x_renderer_ray_shadows (D-next-20)
+inline constexpr bool kRayQuality = kHasNativeXRenderer && true;            // native_x_renderer_ray_quality (D-next-36)
 inline constexpr const char* kRayTracingNeeds = "ghwor_scene_every_frame";  // docs/technical/scene-every-frame.md
-inline constexpr bool kDust = kHasNativeXRenderer && true;                  // native_x_renderer_dust (D-next-22)
-inline constexpr bool kSmoke = kHasNativeXRenderer && true;                 // native_x_renderer_smoke (D-next-23)
-inline constexpr bool kLensBlur = kHasNativeXRenderer && true;           // native_x_renderer_depth_of_field (D-next-24)
-inline constexpr bool kSoftBloom = kHasNativeXRenderer && true;             // native_x_renderer_bloom (D-next-26)
-inline constexpr bool kHighlights = kHasNativeXRenderer && true;            // native_x_renderer_highlights (D-next-28)
-inline constexpr bool kHdTextures = kHasNativeXRenderer && true;            // native_x_renderer_hd_textures (D-next-25)
+inline constexpr bool kDust = kHasNativeXRenderer && true;                  // native_x_renderer_dust (D-next-25)
+inline constexpr bool kSmoke = kHasNativeXRenderer && true;                 // native_x_renderer_smoke (D-next-26)
+inline constexpr bool kLensBlur = kHasNativeXRenderer && true;           // native_x_renderer_depth_of_field (D-next-27)
+inline constexpr bool kSoftBloom = kHasNativeXRenderer && true;             // native_x_renderer_bloom (D-next-29)
+inline constexpr bool kHighlights = kHasNativeXRenderer && true;            // native_x_renderer_highlights (D-next-31)
+inline constexpr bool kHdTextures = kHasNativeXRenderer && true;            // native_x_renderer_hd_textures (D-next-28)
 inline constexpr bool kTextureDetail = kHasNativeXRenderer && true;
 // Settings > Audio's Channels row with 5.1 (RecompLauncher 3.31; src/startup.cpp's audio_speaker_config_from_output):
 // the game told its speakers, Dolby Digital only with 5.1 (Automatic on a surround device); its timing kept the same

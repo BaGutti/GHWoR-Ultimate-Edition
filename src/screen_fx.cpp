@@ -50,7 +50,7 @@
 // taps, a fixed share of that image across, covered the widening factor more of the scene across than down (1.34 times
 // at 3440x1440, as in Rock Band 2): GHWoRDofBlurWidthHook divides the horizontal pass's step by the factor
 // (ghwor_fx_depth_of_field_ultrawide). A strength of 0 % turns the effect off, as ghwor_fx_depth_of_field = false.
-// With native_x_renderer_depth_of_field the renderer blurs the scene's copy itself by these fields (its D-next-24).
+// With native_x_renderer_depth_of_field the renderer blurs the scene's copy itself by these fields (its D-next-27).
 //
 // The motion blur (MotionBlur, type key motionblur; on in Default_TOD_Manager and the band lobby's, so in the venues
 // and the menus' 3D scenes: cameramotion 1, skinmotionblur currentpos, samples 9, spacing 5, both multipliers 1.25; the
@@ -161,7 +161,7 @@ namespace {
 // DOF3's strength in its copy for the render thread (above).
 constexpr uint32_t kDofStrength = 28;
 constexpr uint32_t kDofNearBegin = 32, kDofNearEnd = 36, kDofFarBegin = 40, kDofFarEnd = 44;
-// NativeXRenderer blurs this frame's scene itself (its D-next-24): the game's blurred copy is not mixed in. Set by the
+// NativeXRenderer blurs this frame's scene itself (its D-next-27): the game's blurred copy is not mixed in. Set by the
 // depth of field's passes, read by the composite after them, both on the render thread.
 bool g_native_dof = false;
 // MotionBlur's fields in its copy (above): the frames since it was turned on (0: its first, skipped as a camera cut),
@@ -250,7 +250,7 @@ REX_EXTERN(__imp__sub_8263F230);
 REX_EXTERN(__imp__sub_8263FEE8);
 
 // Bloom2's passes (its vtable +28): the bright parts of a 320x180 copy and the flagged objects, blurred at 160x90 and at
-// 320x180. The last resolve is what the composite adds to the scene, which NativeXRenderer spreads (its D-next-26).
+// 320x180. The last resolve is what the composite adds to the scene, which NativeXRenderer spreads (its D-next-29).
 REX_HOOK_RAW(sub_82638158) {
   __imp__sub_82638158(ctx, base);
   if ((EffectsOff() & kBloom) == 0) native_x_renderer::SpreadBloom();
