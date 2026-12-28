@@ -36,9 +36,10 @@ INSTALLATION
    the right game and extracts its files next to the launcher, then asks you to create your profile (your
    saves, achievements and playtime, shared with the other ElGus Recomps launchers). You only do this once.
 
-   You can also copy the game files yourself instead: put the contents of the disc into the "assets"
-   folder, so that assets\default.xex exists (extract-xiso, https://github.com/XboxDev/extract-xiso/releases,
-   gets them out of an ISO).
+   You can also copy the game files yourself instead: put the contents of the disc, with all its folders, into
+   the "assets" folder, so that assets\default.xex exists (extract-xiso,
+   https://github.com/XboxDev/extract-xiso/releases, gets them out of an ISO). If some are missing, the launcher
+   says so when you press PLAY.
 
 3. Choose your options and press PLAY. GHWoRRecomp.exe and "GH Warriors of Rock Launcher.exe" both open the
    launcher. A shortcut to GHWoRRecomp.exe with --gxnova_play after it starts the game at once, with the
@@ -80,30 +81,33 @@ https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/main/docs/guide
   - Import: your other Guitar Hero games (Guitar Hero III, Aerosmith, World Tour, Metallica, Smash Hits, Van
     Halen, Guitar Hero 5 and Band Hero), from your own discs' ISO files: their songs, characters, stages,
     instruments and note highways. A game that says Update has fixes for something you imported: Import again
-    brings them.
+    brings them. The launcher offers it when you press PLAY too.
   - Custom: the community's characters of Guitar Hero World Tour: Definitive Edition (GHWT:DE), and your Clone
     Hero, Rock Band and GHWT:DE songs, read from the folders you choose (the audio is never copied).
   - Setlist Manager, by Jazzverso: your downloaded songs under the game each one comes from, in Quickplay+'s
     song list. Choose a folder or a package, then its game, and press Move the songs.
 - Customize:
   - Highway: your own pictures on the note highway (a gallery with favorites, or a random one at each song), its
-    scale, width, length, perspective, style and opacity, the note effects, and Note colors: profiles with the
+    scale, width, length, perspective and opacity, the note effects, and Note colors: profiles with the
     color of every note, button, flame and spark. The preview draws it as the game does.
   - Hit window: how the game judges your notes. Default is Warriors of Rock's own; Casual and Precise are
     centered on the buttons; Custom lets you set each value. The window can be drawn on the highway.
-  - Gameplay: the lyrics on screen, the sustain drop leniency, the whammy bar's sound, how much of your
-    instrument stays when you miss a note, and World Tour's Star Power sound.
+  - Gameplay: the lyrics on screen, with their font, color and outline, the song's time, the sustain drop
+    leniency, the whammy bar's sound, how much of your instrument stays when you miss a note, and World Tour's Star
+    Power sound.
   - Stage: the crowd, and the game's own stages you do not want to see.
   - Packs: the community's mods, each a folder of files the game reads in place of its own (your game files are
     never changed). Add a mod's .zip or its mod.toml, or drop it on the window. When two mods replace the same
     file, the one whose folder comes later by name wins. Online, a mod may not work with players who do not have
     it.
   - Custom textures (no row in the launcher): an image in the "textures" folder next to GHWoRRecomp.exe, named by
-    a texture's hash (16 hexadecimal digits, then anything; .png, .jpg or .jpeg), replaces that texture. To find
-    the hashes, add native_x_renderer_texture_log = true to ghwor.toml (each one in the log) or
-    native_x_renderer_texture_dump = true (each texture as a DDS file in texture_dump).
+    a texture's hash (16 hexadecimal digits, then anything; .dds, .png, .jpg, .bmp or .tga), replaces that texture.
+    A mod may bring them in its own "textures" folder. To find the hashes, add native_x_renderer_texture_log = true
+    to ghwor.toml (each one in the log) or native_x_renderer_texture_dump = true (each texture as a DDS file in
+    texture_dump).
 - Controls: your guitars, drum kits, controllers, the keyboard and the microphone. Each device has its page:
-  what it plays (guitar, drums on 5 or 4 lanes, or vocals) and what each button does.
+  what it plays (guitar, drums on 5 or 4 lanes, or vocals) and what each button does. An electronic (MIDI) drum
+  kit shows there too, to play with the keyboard for the menus (being tested).
   - A controller plays as in Guitar Hero III by default: the frets on LT, LB, RB, RT and A, the open note on B, no
     strum, Star Power on the D-pad or Back, the whammy bar on either stick. Play style changes it to an Xbox 360
     guitar's layout (for a guitar Windows sees as a controller, through an adapter).
@@ -112,9 +116,10 @@ https://github.com/ElGuslml/GHWoR-Ultimate-Edition/tree/main/docs/guide
   - A guitar whose whammy bar reads pressed at rest, or whose tilt does nothing: press Assign on its page and
     follow the steps there.
 - Settings:
-  - General: the launcher's language and the game's, Skip the intro videos, Players on the main menu (see MORE THAN
-    ONE CONTROLLER), the streamer mode (the song you are playing in a text file for OBS), the game's debug menu,
-    and online play (see ONLINE PLAY).
+  - General: the launcher's language and the game's, the launcher's background, Skip the intro videos, Players on
+    the main menu (see MORE THAN ONE CONTROLLER), Discord (the song you are playing on your profile), the streamer
+    mode (the song you are playing in a text file for OBS), the game's debug menu, and online play (see ONLINE
+    PLAY).
   - Display: the monitor, fullscreen, borderless or window, the resolution, the image format (fill a screen wider
     than 16:9 or keep 16:9), the frame rate (60 FPS as on the console, or up to 240 and beyond), V-Sync, and Venue
     at the full frame rate (smoother, for about twice the work: leave it off on a slower PC).

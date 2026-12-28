@@ -16,6 +16,7 @@ inline constexpr uint32_t kUsers = 4;
 // A picture's values beside a file's name in ghwor.highway_folder; empty: as in the launcher.
 inline constexpr const char* kOriginal = "<original>";
 inline constexpr const char* kRandom = "<random>";
+inline constexpr const char* kDark = "<dark>";  // a black highway
 
 // The choices kept with the profile user 0 plays with. Once, when the players' panel is given to the SDK
 // (src/player_slots.cpp); before it every player's are the launcher's.
@@ -46,7 +47,7 @@ std::string NameOf(uint32_t user);
 void Left(uint32_t user);
 
 // The choices, from any thread. The hit window's preset (ghwor.hit_preset's values) and the picture (a file, kOriginal,
-// kRandom), empty for the launcher's, as they all are for a player alone.
+// kRandom, kDark), empty for the launcher's, as they all are for a player alone.
 std::string HitPreset(uint32_t user);
 std::string Picture(uint32_t user);
 void SetPicture(uint32_t user, const std::string& picture);

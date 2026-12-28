@@ -48,6 +48,17 @@ row under it opens its folder). In OBS, add a **Text** source with "Read from fi
 It is empty between songs. The **Text** row sets what it says, with placeholders (`%s` song, `%a` artist,
 `%c` charter, `%n` new line, and more), plus `%i` for the path of the song's cover.
 
+## 🖼️ The launcher's background
+
+**Settings → General → Background** changes the picture behind the launcher: the original one, a picture of yours (PNG
+or JPEG; 2560×1440 or larger looks best), or the game's own art of its characters and stages, which is of lower
+resolution and looks softer.
+
+## 💬 Discord
+
+Your Discord profile shows the song you are playing, with its artist and its time. Discord has to be open on the same PC,
+with **Activity Privacy** sharing on in its settings. To show nothing, turn off **Settings → General → Discord**.
+
 ## 🔄 Updates
 
 The launcher checks for new versions and offers to install them (**Settings → Updates**). You can also get the betas

@@ -30,3 +30,26 @@ address = 0x82567B18   # lwz r3,-3876(r30) (sub_82567AE8, before bl sub_823916A0
 name = "GHWoRHeapBaseFreeHook"
 registers = ["r31"]
 jump_address_on_true = 0x82567B24
+# "Is this pointer the engine's", by the block's bounds alone: the memory we gave it outside the block is its own too.
+# Without it nothing in the queue of deferred deletions was deleted with the player's own songs (the Rocker Creator's crash).
+[[midasm_hook]]
+address = 0x823914FC   # li r3,0 (sub_823914D8: r4 the pointer, outside the block; a branch target)
+name = "GHWoREngineMemoryHook"
+registers = ["r3", "r4"]
+return_on_true = true
+# The animations' memories of a frame, twice as large: with the band posed whole in every frame the poses' ran out, and the
+# game closed with a write to 0x1308 in sub_8243A930 (local_docs/238).
+[[midasm_hook]]
+address = 0x8250BF58   # bl sub_82439790 (InitAnimSystem, sub_8250BEE8: r3 = animjqsize)
+name = "GHWoRAnimationMemoryHook"
+registers = ["r3"]
+[[midasm_hook]]
+address = 0x8243983C   # ori r31,r10,52480 (sub_82439790: the jobs' memory)
+name = "GHWoRAnimationPoolHook"
+registers = ["r31"]
+after_instruction = true
+[[midasm_hook]]
+address = 0x824398A0   # ori r31,r11,24040 (sub_82439790: the poses' memory, 1,007,080)
+name = "GHWoRAnimationPoolHook"
+registers = ["r31"]
+after_instruction = true

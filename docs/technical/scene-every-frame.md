@@ -47,3 +47,22 @@ pose. Drawn in every frame, each member moved every second image: 80 times a sec
 animations keep their speed: their clock already ran in every frame. The band's poses and cloth are worked out twice as often.
 
 **Turn it off.** `ghwor_band_every_frame = false` in `ghwor.toml`. With the venue's option off it does nothing.
+
+## The game closed after a jump into a song
+
+**Status: fixed (2026-12-27).** Found by shreddingvegeta.
+
+**Symptom.** With the option on, in a busy venue (CBGB's), a few seconds after the debug menu's Skip Into Song: a write to guest
+`0x00001308`, `lr 8243A938`.
+
+**Cause.** The engine takes each pose of the animations from a memory of 1,007,080 bytes (163 poses) that it empties every frame,
+and does not check for a full one: the node left without a pose crashes in `sub_8243A930`. With two of the band's members posed in
+each frame it is enough; with the four of them in every frame it can run out. CBGB's in a song took up to 706 KB of it, and 860 KB
+seven seconds after a jump.
+
+**Fix.** The three memories of a frame (nodes, jobs, poses) are twice as large (`src/game_memory.cpp`, `hooks/game_memory.toml`):
+1.25 MB more, of the guest's unused virtual memory. A frame's work is now at most what the console did in two, so it fits.
+
+**Checked** in CBGB's, on a copy of the profile: with the poses' memory cut to 600,000 bytes the same crash, the same address and
+the same calls; with the fix, the same jump at 860 KB of 2,014 KB and the song goes on. **Turn it off:**
+`ghwor_memory_virtual_heaps = false` (the console's sizes, for every heap).

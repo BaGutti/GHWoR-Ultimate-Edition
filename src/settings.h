@@ -95,8 +95,8 @@ class Settings final : public rex::SettingOwner {
   // src/gameplay.cpp
   REX_SETTING(bool, infinite_front_end, false,
               "Custom (hit_preset): HOPOs and taps fretted before they reach the hit window count as they enter it, "
-              "a miss clears it, the first note in the window only; false = Precise's rule: only within a third of the "
-              "window after a fret change");
+              "the first note in the window only; false = Precise's rule: only within a third of the window after a "
+              "fret change");
   REX_SETTING(i32, sustain_leniency_ms, 0,
               "Sustain drop leniency in milliseconds (0-200 by 5 in the launcher): a sustained note's fret let "
               "go is still held for that long, so letting go a moment early or lifting a fret for an instant "
@@ -157,6 +157,18 @@ class Settings final : public rex::SettingOwner {
               "three players (the game's own lyrics-only highway, never switched on in its release)");
   REX_SETTING(i32, lyrics_size, 100,
               "The lyrics' size on screen (ghwor_show_lyrics) in percent of the game's own: 50, 75, 100 or 125");
+  REX_SETTING(std::string, lyrics_font, "original",
+              "The font of a singer's lyrics and of those on screen (ghwor_show_lyrics), one of the game's own: "
+              "\"original\", \"clean\" (fontgrid_text_a1), \"slanted\" (fontgrid_text_a3) or \"titles\" "
+              "(fontgrid_title_a1)");
+  REX_SETTING(std::string, lyrics_color, "original",
+              "The color the lyrics fill in with as they are sung, a singer's and those on screen: \"original\" (the "
+              "game's blue), \"light_blue\", \"green\", \"yellow\", \"orange\", \"red\", \"pink\" or \"purple\"");
+  REX_SETTING(std::string, lyrics_outline, "original",
+              "What sets the lyrics apart from the venue: \"original\" (the game's thin shadow), \"border\" (a black "
+              "border around the letters) or \"background\" (a dark box behind each line)");
+  REX_SETTING(bool, song_time, false,
+              "The minutes and seconds of the song played so far, in a panel over its progress bar");
   // src/gem_colors.cpp
   REX_SETTING(std::string, gem_colors, "",
               "The colours of the notes, the strike line's buttons and their effects: a profile of the GemColors folder "
@@ -176,7 +188,7 @@ class Settings final : public rex::SettingOwner {
               "size (stretched over the highway). Empty: none");
   REX_SETTING(std::string, highway_image, "",
               "The note highway's picture: a file of ghwor_highway_folder, \"<random>\" for a random one at "
-              "each song, or empty for the game's own");
+              "each song, \"<dark>\" for a black highway, or empty for the game's own");
   REX_SETTING(std::string, highway_image_dims, "",
               "Pictures with a darkening of their own: name:value separated by | (value as ghwor_highway_dim)");
   REX_SETTING(std::string, highway_random_from, "all",
@@ -201,6 +213,9 @@ class Settings final : public rex::SettingOwner {
   REX_SETTING(std::string, imported_characters_off, "",
               "The imported characters left out of the game (the launcher's Mods > Characters): their ids in "
               "the definitions (GH3_Axel_1, ...), separated by |");
+  REX_SETTING(std::string, imported_characters_still, "",
+              "The imported characters whose hair and clothes keep still, though their import made them move (the "
+              "launcher's Custom > Characters): their ids in the definitions (GHWTDE_Monika_1, ...), separated by |");
   REX_SETTING(std::string, imported_character_lists, "",
               "The player's lists of GHWT:DE custom characters (the launcher's Custom > Characters): each list "
               "\"name=group,group\", separated by |, in the player's order; each is a group of its own in "
@@ -298,6 +313,13 @@ class Settings final : public rex::SettingOwner {
   REX_SETTING(std::string, streamer_format, "%s%n%a%n%c",
               "Streamer mode's text: %s the song, %a the artist, %b the album, "
               "%y the year, %g the genre, %p the playlist, %c the charter, %i the cover picture's path, %n a new line");
+  REX_SETTING(bool, discord, true,
+              "Discord Rich Presence: the song playing (title, artist and time) on the player's Discord profile, through "
+              "Discord's program on this PC. false = nothing is sent or opened");
+  REX_SETTING(bool, broken_songs, true,
+              "A song that does not load is written to <user data>\\broken_songs.txt (its name, where it is from and "
+              "what happened), named in the game's message, and left out of the random picks, Party Play's among them; "
+              "a song that loads again is taken off. false = as the game: no name, and it may be picked again");
   REX_SETTING(std::string, venues_off, "",
               "The game's own venues left out (the launcher's Customize > Stage, GH WoR): their LevelZones keys "
               "(load_z_punkstage, ...), separated by |. Gone from the band lobby's venue list, Party Play's pause "
@@ -394,7 +416,7 @@ class Settings final : public rex::SettingOwner {
               "wider at the same height, the gems, buttons, sustains, strings and strike line effects with them; 100 = "
               "as on the console");
   REX_SETTING(std::string, highway_style, "original",
-              "The note highway's look: original, or dark (the community's black highway)");
+              "Until 2.3.0, the note highway's look. \"dark\" is read as ghwor_highway_image \"<dark>\"");
   REX_SETTING(bool, miss_lower, true,
               "Your instrument's track lowered on a miss or a strum without a note, to ghwor_miss_volume; false: "
               "never lowered. true = as on the console");

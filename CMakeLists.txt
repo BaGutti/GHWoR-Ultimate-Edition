@@ -32,6 +32,7 @@ rexglue_project(ghwor OUTPUT_DIR generated/default)
 # REX_HOOK_RAW symbols). src/main.cpp stays on the executable.
 set(GHWOR_HOST_SOURCES
     src/camera_cuts.cpp
+    src/character_size.cpp
     src/clonehero_audio.cpp
     src/clonehero_notes.cpp
     src/clonehero_online.cpp
@@ -59,7 +60,10 @@ set(GHWOR_HOST_SOURCES
     src/intro.cpp
     src/keyboard.cpp
     src/lighting_job.cpp
+    src/big_files.cpp
+    src/long_charts.cpp
     src/lyrics.cpp
+    src/lyrics_look.cpp
     src/ingame_menu.cpp
     src/matchmaking.cpp
     src/missing_textures.cpp
@@ -80,11 +84,15 @@ set(GHWOR_HOST_SOURCES
     src/script_pools.cpp
     src/settings.cpp
     src/song_clock.cpp
+    src/song_texts.cpp
+    src/broken_songs.cpp
     src/song_lists.cpp
     src/song_search.cpp
     src/custom_settings.cpp
     src/venues.cpp
+    src/vocals.cpp
     src/streamer.cpp
+    src/discord.cpp
     src/song_sort.cpp
     src/song_sources.cpp
     src/song_sync.cpp

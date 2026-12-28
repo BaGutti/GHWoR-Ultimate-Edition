@@ -68,6 +68,24 @@ inline constexpr uint32_t kExecutableCrc32 = 0x62201F03;
 inline constexpr const char* kRegion = "USA";
 // The game's files on that disc (1355 files): the space the first run asks for before an ISO is chosen.
 inline constexpr uint64_t kInstalledBytes = 6385225225;
+// How many files the disc has in each folder of data\: with fewer, Play says that the game is incomplete.
+inline constexpr GameFolder kGameFolders[] = {
+    {"data/anims", 2},
+    {"data/compressed", 2},
+    {"data/compressed/FXFILES", 1},
+    {"data/compressed/JAMS", 1},
+    {"data/compressed/PAK", 551},
+    {"data/compressed/SONGS", 167},
+    {"data/compressed/UI_IMAGES/LOADING", 19},
+    {"data/compressed/ZONES", 20},
+    {"data/memcard", 2},
+    {"data/movies", 1},
+    {"data/moviestreams", 31},
+    {"data/music", 541},
+    {"data/pak/archive", 6},
+    {"data/scripts/engine", 1},
+    {"data/streams", 4},
+};
 // The game's frame: the Xenos path's scales and NativeXRenderer's internal resolutions are multiples of it.
 inline constexpr int kFrameWidth = GAME_FRAME_WIDTH;
 inline constexpr int kFrameHeight = GAME_FRAME_HEIGHT;
@@ -207,7 +225,8 @@ inline constexpr std::array<Language, 5> kLanguages{{
 // - Game > Starting the game: GH Metallica's boot videos shortened (the logos ended once the game has loaded, the intro
 //   movie not played; src/intro.cpp, docs/technical/fixes-from-gh-metallica.md).
 // - Settings > General: the players join at the bottom of the main menu, on by default; off as on the console
-//   (src/player_slots.cpp, docs/technical/player-slots.md).
+//   (src/player_slots.cpp, docs/technical/player-slots.md). And the song playing on the Discord profile, on by
+//   default too (src/discord.cpp, docs/technical/discord.md).
 // - Mods > Sound: Guitar Hero World Tour's Star Power sound, the player's instrument through World Tour's echo, reverb
 //   and high pass while their Star Power is on (src/star_power_reverb.cpp, docs/technical/star-power-reverb.md).
 // - Mods > Tools: the game's debug menu (src/debug_menu.cpp), before the launcher's Debug keys.
@@ -227,7 +246,9 @@ inline constexpr std::array<Language, 5> kLanguages{{
 //   game's career (src/imported_venues.cpp, local_docs/95); off, their stage as after the encore from the start.
 // - Effects: the depth of field and the motion blur have no switch since GXNova (Gustavo, 2026-12-11): their
 //   strength rows below, at 0 % off (src/screen_fx.cpp, local_docs/105).
-inline constexpr std::array<Toggle, 22> kToggles{{
+// - Customize > Gameplay: the song's time over its progress bar, off as on the console (src/imported_scripts.cpp,
+//   docs/technical/song-time.md).
+inline constexpr std::array<Toggle, 24> kToggles{{
     {"ghwor_fx_bloom", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_color", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_grain", true, ToggleGroup::kScreenEffects, "ghwor_fx_color"},
@@ -237,6 +258,7 @@ inline constexpr std::array<Toggle, 22> kToggles{{
     {"native_x_renderer_upscale_late", false, ToggleGroup::kUpscaling, nullptr, ToggleShown::kDlssUpscales},
     {"ghwor_skip_intro", false, ToggleGroup::kStart},
     {"ghwor_player_slots", true, ToggleGroup::kGame},
+    {"ghwor_discord", true, ToggleGroup::kGame},
     {"ghwor_debug_menu", false, ToggleGroup::kModsTools},
     {"ghwor_whammy_sound", true, ToggleGroup::kModsSound},
     {"ghwor_star_power_reverb", false, ToggleGroup::kModsSound},
@@ -249,15 +271,16 @@ inline constexpr std::array<Toggle, 22> kToggles{{
     {"ghwor_fx_open_note", true, ToggleGroup::kModsNoteEffects},
     {"ghwor_imported_encore_intro", true, ToggleGroup::kImportedVenues},
     {"ghwor_show_lyrics", false, ToggleGroup::kModsGameplay},
+    {"ghwor_song_time", false, ToggleGroup::kModsGameplay},
     {"ghwor_hit_window_band", false, ToggleGroup::kModsTiming},
 }};
 
 // Rows of the game's own with several values (game_types.h's Choice, launcher 3.29): Mods > Highway, the note
 // highway's size (40-120 % by 5, Gustavo's steps), its width at the same height (50-120 % by 5), its length in time (the console's highway continued
 // in its own perspective, the notes seen earlier at the same speed: 100, 125, 150, 170 %), its perspective (25-150 % of
-// the console's compression by 25: flatter or steeper) and its look (the original, or the community's black highway),
-// each a change of the game's script data when it starts (src/mods.cpp, docs/technical/mods.md). Mods > Sound: how much of the
-// player's instrument track stays on a miss (0-100 % by 10, Gustavo's steps; 0 = muted as on the console). Their titles, hints, help and the styles'
+// the console's compression by 25: flatter or steeper) and its opacity (0-100 % by 10; its black look is the gallery's
+// Dark, kHighwayGallery.dark_entry), each a change of the game's script data when it starts (src/mods.cpp, docs/technical/mods.md). Mods > Sound: how much of the
+// player's instrument track stays on a miss (0-100 % by 10, Gustavo's steps; 0 = muted as on the console). Their titles, hints, help and the values'
 // names are game.cpp's (GameTexts::choices, choice_help, choice_values).
 inline constexpr const char* kHighwayScales[] = {"40",  "45",  "50",  "55",  "60",  "65",  "70",  "75",  "80",
                                                  "85",  "90",  "95",  "100", "105", "110", "115", "120"};
@@ -265,8 +288,7 @@ inline constexpr const char* kHighwayWidths[] = {"50", "55",  "60",  "65",  "70"
                                                  "90", "95", "100", "105", "110", "115", "120"};
 inline constexpr const char* kHighwayLengths[] = {"100", "125", "150", "170"};
 inline constexpr const char* kHighwayPerspectives[] = {"25", "50", "75", "100", "125", "150"};
-inline constexpr const char* kHighwayStyles[] = {"original", "dark"};
-inline constexpr const char* kHighwayOpacities[] = {"100", "90", "80", "70", "60", "50", "40", "30"};
+inline constexpr const char* kHighwayOpacities[] = {"100", "90", "80", "70", "60", "50", "40", "30", "20", "10", "0"};
 inline constexpr const char* kMissVolumes[] = {"0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100"};
 // Launcher 3.38: Mods > Gameplay, the sustain drop leniency: 0 (off, as on the console) to 200 ms by 5
 // (Gustavo's steps; src/gameplay.cpp).
@@ -275,6 +297,12 @@ inline constexpr const char* kSustainLeniencies[] = {
 // Customize > Gameplay, under Lyrics on screen: their size, percent of the game's own (src/lyrics.cpp); named
 // (game.cpp's choice_values).
 inline constexpr const char* kLyricsSizes[] = {"50", "75", "100", "125"};
+// Customize > Gameplay: the lyrics' font, one of the game's own (src/lyrics.cpp).
+inline constexpr const char* kLyricsFonts[] = {"original", "clean", "slanted", "titles"};
+// The color they fill in with, and a border or a background behind them (src/lyrics_look.cpp).
+inline constexpr const char* kLyricsColors[] = {"original", "light_blue", "green", "yellow",
+                                                "orange",   "red",        "pink",  "purple"};
+inline constexpr const char* kLyricsOutlines[] = {"original", "border", "background"};
 // Effects (src/screen_fx.cpp, local_docs/105): the depth of field's strength, the blurred copy's share at most (100 %
 // the console's; Rock Band 2's steps), and the motion blur's length, both of its multipliers (100 % the game's; above
 // 60 FPS its streaks are shorter than the console's, hence up to 200 %). GXNova (Gustavo, 2026-12-11): 0 % is the
@@ -298,15 +326,17 @@ inline constexpr const char* kHitWindowMins[] = {"20", "25", "30", "35", "40", "
 inline constexpr const char* kStrumLeniencies[] = {"0",  "10", "20", "25", "30", "34", "40", "50",
                                                    "60", "66", "70", "80", "84", "90", "100"};
 inline constexpr const char* kOffOn[] = {"false", "true"};
-inline constexpr std::array<Choice, 20> kChoices{{
+inline constexpr std::array<Choice, 22> kChoices{{
     {"ghwor_highway_scale", kHighwayScales, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_width", kHighwayWidths, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_length", kHighwayLengths, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_perspective", kHighwayPerspectives, "100", ToggleGroup::kModsHighway, " %"},
-    {"ghwor_highway_style", kHighwayStyles, "original", ToggleGroup::kModsHighwayLook, "", true},
     {"ghwor_highway_opacity", kHighwayOpacities, "100", ToggleGroup::kModsHighwayLook, " %"},
     {"ghwor_miss_volume", kMissVolumes, "0", ToggleGroup::kModsSound, " %", false, "ghwor_miss_lower"},
     {"ghwor_lyrics_size", kLyricsSizes, "100", ToggleGroup::kModsGameplay, " %", false, "ghwor_show_lyrics"},
+    {"ghwor_lyrics_font", kLyricsFonts, "original", ToggleGroup::kModsGameplay, "", true},
+    {"ghwor_lyrics_color", kLyricsColors, "original", ToggleGroup::kModsGameplay, "", true},
+    {"ghwor_lyrics_outline", kLyricsOutlines, "original", ToggleGroup::kModsGameplay, "", true},
     {"ghwor_sustain_leniency_ms", kSustainLeniencies, "0", ToggleGroup::kModsGameplay, " ms"},
     {"ghwor_fx_depth_of_field_strength", kDofStrengths, "100", ToggleGroup::kScreenEffects, " %", false, nullptr,
      "ghwor_fx_depth_of_field"},
@@ -363,6 +393,7 @@ inline constexpr HighwayGallery kHighwayGallery{
     "ghwor_highway_style",      "dark",                      "ghwor_highway_keep_speed",
     "ghwor_highway_hidden",
     "ghwor_highway_width",
+    true,  // Dark is in the gallery; the style's cvar, the row until 2.3.0, is only read
 };
 inline constexpr HighwayAssets kHighwayAssets{
     L"data/compressed/ZONES/z_in_game.pak.xen",
@@ -425,6 +456,8 @@ inline constexpr bool kDlcCharts = true;
 // is switched on. The game mounts the packs on over its files (src/startup.cpp's ConfigureModPacks, the SDK's
 // game_data_overlays).
 inline constexpr bool kHasModPacks = true;
+// A pack's textures\ too: images over the game's textures, drawn by NativeXRenderer.
+inline constexpr bool kModPackTextures = true;
 
 // The Mods tab's Characters section (RecompLauncher next, character_import.h; local_docs/87 and 89): GH III's cast
 // imported from the player's own copy (GH III Recomp installed, its disc image or a folder) as Mods\imported-gh3; the
@@ -432,7 +465,7 @@ inline constexpr bool kHasModPacks = true;
 inline constexpr bool kCharacterImport = true;
 // The game's cap on looks switched on at once (src/imported_scripts.h, kMaxLooks; local_docs/112): Mods > Characters
 // counts against it.
-inline constexpr int kCharacterImportMaxLooks = 1024;
+inline constexpr int kCharacterImportMaxLooks = 2048;
 
 // Settings > General's streamer mode (src/streamer.cpp, docs/technical/streamer-mode.md): <user data>\streamer\
 // currentsong.txt, by default the song, the artist and the charter, a line each.
@@ -462,6 +495,62 @@ inline constexpr const char* kGameVenuesOffCvar = "ghwor_venues_off";
 // Who plays a song's band and guests (DLC > Import, a game's characters; the game's Custom Settings > Special
 // Characters writes it too): src/settings.h's auto_assign_characters (issue #30).
 inline constexpr const char* kAutoAssignCharactersCvar = "ghwor_auto_assign_characters";
+
+// Settings > General > Background: the game's own pictures, 1024 x 512, read from the player's files. The career map's
+// illustrations of the characters, as they are and as warriors, which the game stretches over its 16:9 screen, and the
+// venues' concept art of its galleries, under the captions they have there.
+inline constexpr const wchar_t* kCareerMapPak = L"data/compressed/PAK/career_map.pak.xen";
+inline constexpr const wchar_t* kVenueArtPak1 = L"data/compressed/PAK/venue1_galleries.pak.xen";
+inline constexpr const wchar_t* kVenueArtPak2 = L"data/compressed/PAK/venue2_galleries.pak.xen";
+inline constexpr const wchar_t* kVenueArtPak3 = L"data/compressed/PAK/venue3_galleries.pak.xen";
+inline constexpr BackdropArt kBackdropArt[] = {
+    {"axel", "Axel Steel", kCareerMapPak, 0xDEB44F89, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"axel_2", "Axel Steel", kCareerMapPak, 0xF9D6B1AC, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"casey", "Casey Lynn", kCareerMapPak, 0x23DB69AD, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"casey_2", "Casey Lynn", kCareerMapPak, 0xDA332898, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"johnny", "Johnny Napalm", kCareerMapPak, 0x976C99E4, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"johnny_2", "Johnny Napalm", kCareerMapPak, 0x46359A7F, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"judy", "Judy Nails", kCareerMapPak, 0x75AB8E71, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"judy_2", "Judy Nails", kCareerMapPak, 0xC9D08320, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"lars", "Lars Umlaut", kCareerMapPak, 0xB7A286C8, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"lars_2", "Lars Umlaut", kCareerMapPak, 0xF20CDCEA, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"newmale", "Austin Tejas", kCareerMapPak, 0x0310D6CE, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"newmale_2", "Austin Tejas", kCareerMapPak, 0xCF3D9E2A, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"newfemale", "Echo Tesla", kCareerMapPak, 0xEEABA6F7, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"newfemale_2", "Echo Tesla", kCareerMapPak, 0x91BC8F17, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"pandora", "Pandora", kCareerMapPak, 0x662A1FFE, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"pandora_2", "Pandora", kCareerMapPak, 0xF2C3B7F7, false, true, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"demigod", "The Demigod", kCareerMapPak, 0x5AF58E13, false, false, 1.0f, 0.0f, 16.0f / 9.0f},
+    {"gh6_barbarian_stage", "Serpent's Stronghold", kVenueArtPak3, 0x52102BA3, true},
+    {"gh6_cbgb", "CBGB's", kVenueArtPak3, 0x1AD1BA8F, true},
+    {"gh6_dark_forest", "Razorback Forest", kVenueArtPak3, 0xB92892C6, true},
+    {"gh6_demon_club", "Infernal Hall", kVenueArtPak3, 0x5D759404, true},
+    {"gh6_egypt", "The Stage of Kings", kVenueArtPak3, 0xFCA70115, true},
+    {"gh6_mansion", "Paramourn Manor", kVenueArtPak3, 0x39E06837, true},
+    {"gh6_medieval_stage", "Thorn Fortress", kVenueArtPak3, 0x3CAC8668, true},
+    {"gh6_rooftop", "Metallic Lab", kVenueArtPak3, 0x262A663D, true},
+    {"quest", "The Final Battle", kCareerMapPak, 0x69A720AD, true, false, 1.0f, 0.4f, 16.0f / 9.0f},
+    {"rush", "Rush - 2112", kCareerMapPak, 0xB8E5819D, true, false, 1.0f, 0.4f, 16.0f / 9.0f},
+    {"gh5_collider", "Club Boson", kVenueArtPak2, 0xE8D41069, true},
+    {"gh5_dublin", "O'Connell's Corner", kVenueArtPak2, 0xF590F987, true},
+    {"gh5_freakshow", "The Sideshow", kVenueArtPak2, 0x3E721DC2, true},
+    {"gh5_guitar_henge", "Guitarhenge", kVenueArtPak2, 0xAE6C6DB0, true},
+    {"gh5_nashville", "Electric Honky Tonk", kVenueArtPak3, 0x2CD61FB1, true},
+    {"gh5_new_orleans", "Angel's Crypt", kVenueArtPak3, 0x78FDBF74, true},
+    {"gh5_subway", "The 13th Rail", kVenueArtPak3, 0xB03A88FA, true},
+    {"gh5_vegas", "Neon Oasis", kVenueArtPak3, 0x9B030698, true},
+    {"gh4_aircraft_carrier", "Rock Brigade", kVenueArtPak1, 0x3B83E6E1, true},
+    {"gh4_castle", "Will Helm's Keep", kVenueArtPak1, 0xA16A171C, true},
+    {"gh4_frat_house", "Phi Psi Kappa", kVenueArtPak1, 0x02548D99, true},
+    {"gh4_hong_kong_harbor", "Pang Tang Bay", kVenueArtPak2, 0x2628A6B2, true},
+    {"gh4_teslas_coil", "Tesla's Coil", kVenueArtPak2, 0x2FC27C66, true},
+    {"gh4_credits_01", "Sunna's Chariot 1", kVenueArtPak1, 0xE89DE8E0, true},
+    {"gh4_credits_02", "Sunna's Chariot 2", kVenueArtPak1, 0x7194B95A, true},
+    {"gh3_backyard_party", "Starting Out Small", kVenueArtPak1, 0x832D3EA8, true},
+    {"gh3_art_deco", "European Invasion", kVenueArtPak1, 0x6E16A148, true},
+    {"gh3_wikker_man", "Hottest Band on Earth", kVenueArtPak1, 0x12EAAA59, true},
+    {"gh3_budokan", "Live in Japan", kVenueArtPak1, 0xD000147A, true},
+};
 
 // NativeXRenderer's pipeline list (its D129, pipelines.h): Play first runs the game's --native_x_renderer_prepare_pipelines
 // ("Compiling shaders") when the executable, the list (<TITLEID>.pipelines.list beside it) or the graphics driver
@@ -589,7 +678,7 @@ struct GameTexts {
   // or missing: the value and the row's suffix).
   std::array<const char*, kChoices.size() * 2> choices{};
   std::array<const char*, kChoices.size()> choice_help{};
-  std::array<std::array<const char*, 6>, kChoices.size()> choice_values{};
+  std::array<std::array<const char*, 8>, kChoices.size()> choice_values{};
   // The first run's last screen (the game installed), in the game's spirit; null: the launcher's own.
   const char* done_title = nullptr;
   const char* done_text = nullptr;

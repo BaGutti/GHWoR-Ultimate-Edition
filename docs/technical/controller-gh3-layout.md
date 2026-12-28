@@ -100,7 +100,9 @@ song / In the menus). A real guitar or drum kit keeps its own list; a controller
   360 guitar's controls, strummed with **Strum up** and **Strum down** (by default A, B, Y, X and LB with the D-pad's
   up and down: a guitar through an adapter plays like this). The game's hooks act only with it on.
 - **Drums**: a controller or the keyboard playing drums has its pads, kick and Star Power for songs
-  (`hid.sdl.gamepad_drum_song_binds`, `hid.keybind_drum_*`).
+  (`hid.sdl.gamepad_drum_song_binds`, `hid.keybind_drum_*`). Up to 2.4.0 a drummer without a guitarist kept the menus'
+  buttons in a song: only the guitar's update (`sub_82180BA0`) told that a song runs. The drums' (`sub_82173010`) does
+  too now (`GHWoRSongFrameHook`, `src/keyboard.cpp`). These hits have no strength, so none is an accent.
 - **Whammy bar on a button or key**: it swings between 55 and 100 % while held, so the game counts it moving on a
   sustain (held still it only bent the note). A controller's bar and tilt may also be an axis calibrated in the
   launcher (a guitar through an adapter, a DualSense's accelerometer); the tilt may be a button.

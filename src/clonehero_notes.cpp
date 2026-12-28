@@ -121,7 +121,9 @@ LastHit& HitFor(uint32_t player) {
 // The note to be hit next: the game's r22, or the one after it when that one is hit.
 Note NextNote(const uint8_t* base, uint32_t player, uint32_t head) {
   const LastHit& hit = HitFor(player);
-  return ReadNote(base, head == hit.note && hit.next ? hit.next : head);
+  // Two notes hit and still in the window: the first of them is not the last one hit.
+  const bool hit_already = head == hit.note || ghwor::hit_engine::HeadIsHit(player);
+  return ReadNote(base, hit_already && hit.next ? hit.next : head);
 }
 
 }  // namespace

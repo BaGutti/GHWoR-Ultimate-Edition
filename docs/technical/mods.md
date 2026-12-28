@@ -16,10 +16,9 @@ Every option is off by default, which means the game is as on the console, and e
 | Highway width | `ghwor_highway_width` | 50-120 % in steps of 5; 100 = the console's |
 | Highway length | `ghwor_highway_length` | 100, 125, 150 or 170 %; 100 = the console's |
 | Highway perspective | `ghwor_highway_perspective` | 25-150 % in steps of 25; 100 = the console's |
-| Highway style | `ghwor_highway_style` | `"original"`, `"dark"` |
-| Highway opacity | `ghwor_highway_opacity` | 30-100 % in steps of 10; 100 = the console's |
+| Highway opacity | `ghwor_highway_opacity` | 0-100 % in steps of 10; 100 = the console's |
 | Folder (pictures) | `ghwor_highway_folder` | a folder; the launcher's default is `Highways` in the game's user data folder |
-| Image | `ghwor_highway_image` | `""` (the game's own), a file of the folder, `"<random>"` (one at each song) |
+| Image | `ghwor_highway_image` | `""` (the game's own), a file of the folder, `"<random>"` (one at each song), `"<dark>"` (the community's black highway) |
 | Random among | `ghwor_highway_random_from` | `"all"`, `"favorites"` (`ghwor_highway_favorites`, names separated by `\|`) |
 | Note colors ([gem-colors.md](gem-colors.md)) | `ghwor_gem_colors` | `""` (the game's), a profile's file in `GemColors`, or a set of the disc (`"<pink>"`) |
 | Dim bright pictures | `ghwor_highway_dim` | `"off"`, `"auto"`, `"90"`-`"40"`; each picture's own in `ghwor_highway_image_dims` (`name:value`) |
@@ -55,6 +54,10 @@ highways' scaling, the highway's geometry, and a cheat.
   a hit's burst (`NoteFX`), a sustain's flash, and the sparks' particle definitions. The beams up the middle (Star
   Power, band moments, revival) are moved with the strike line too: the scripts place them from the screen's top, so on
   a small highway Star Power's stood in the air above it (seen at 65 %, fixed 2026-12-22).
+- **The sparks at the screen's bottom with two to four players:** with a scale or a width other than 100 % a hit's sparks
+  were below the frets (some 60 px at a width of 70 %). The game shrinks the buttons' container then and gives the
+  sparks a place already multiplied by it; the correction measured it from the strike line's full height
+  (`ScaleHitBurst`; played with two players).
 - **The kick's wave floating up (issue #29):** at any scale but 100 % the drums' kick wave rose higher and higher
   through a song, at 60 FPS as at 144. A script can hand an effect the same params at every call (the wave's friction is
   a vector at one address of the game's image), and the scale was applied where the values were: 1.1 times again at
@@ -148,23 +151,19 @@ launcher, locked at 100 %):
 seen from above, its far end too wide, and the notes came about 18 % slower at 150 %, because the crossing time is
 `scroll_time - destroy_time`.
 
-## Highway style
-
-- **Dark** is the community's black highway. It changes `highway_normal` (the highway's color, a multiplier on its
-  picture) from `[255 255 255 255]` to `[0 0 0 255]`, and `highway_starpower` (the color it returns to in Star Power
-  after a miss) from `[64 255 255 255]` to `[64 0 0 255]`.
-- **A see-through highway is its own option** (below), and combines with either style.
-
 ## Highway opacity
 
 - **What it does:** below 100 %, the venue shows through the highway. The notes, the lines and the sidebars stay
-  opaque.
+  opaque. At 0 % only they are left.
 - **How:** the alpha of `highway_normal`, `highway_starpower` and `highway_pulse` (a miss's flash) is set to the
   percentage.
 - **The cut-out:** `create_highway_prepass` draws a highway-shaped sprite into the venue's viewport before the venue
   (its window has `viewportrenderpre`, the one script that names it), so nothing of the venue was drawn under the
   highway. A hook where a window element reads that property (`0x82581C7C`, the flag at +604) clears it for these
   windows, and the venue is drawn whole. Checked at 60 %: the floor and the band show through it.
+- **Changed during a song** ([the in-game menu](ingame-menu.md)): the sprite's draw object has a copy of the window's flag,
+  taken when the sprite is made (`sub_824BB3E8`: `[[sprite + 584] + 40] + 28`), and each draw goes by the copy
+  (`sub_824D82F0`). `UpdateHighwayCutout` writes both; before it, the highway stayed black until the song was restarted.
 
 ## The highway's pictures
 
@@ -178,12 +177,17 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
   start is `GeneratePosTable` (`sub_82182EA8`, a hook at its entry), which the game calls for each player's highway
   as a song starts: the first call after 3 seconds without one changes a random picture, and the next one is preloaded
   while the song plays.
+- **Dark**, the community's black highway, is the gallery's third entry, after the game's own and Random (`"<dark>"`): a
+  black picture of 4 x 4 pixels, which the game writes in its cache. It is never one of the random ones, and it has no
+  darkening. Without NativeXRenderer, which draws the pictures, the highway's colors are set to black instead
+  (`highway_normal` and `highway_starpower`). Until 2.3.0 it was an option of its own, "Highway style"
+  (`ghwor_highway_style = "dark"`): a settings file that has it starts with this entry.
 - **The launcher:** Mods → Highway → Background. Folder (A: a list, open it in Explorer or change it), Image (A: the
   gallery), Random among. The
-  gallery lists All (Original, Random, the pictures by name), Favorites and Recent (LB / RB); X marks a favorite, Y
+  gallery lists All (Original, Random, Dark, the pictures by name), Favorites and Recent (LB / RB); X marks a favorite, Y
   sets the picture's own darkening, A uses it. The preview at the right draws the highway animated with the game's
   own textures, read from the installed game (`data/compressed/ZONES/z_in_game.pak.xen`, its
-  `pak\highway\basic_gems\basic_gems.tex`), with the length, perspective, scale, style, opacity and darkening
+  `pak\highway\basic_gems\basic_gems.tex`), with the length, perspective, scale, opacity and darkening
   chosen. No file of the game ships with the launcher.
 - **What the preview draws** (`kHighwayScene` in `launcher/game.h`; the launcher's `highway_scene.cpp` and
   `highway_render.cpp`): the game's own sprites in its order, with its materials' math, from its scripts
@@ -298,6 +302,17 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
 - **Fix** (`GHWoRMomentSlotNameHook`, `hooks/imported_songs.toml`): the tenth slot's name is written `_10`.
 - No switch.
 
+## Imported venues: the screens of GH Van Halen's Berlin
+
+- **Symptom:** its two video screens showed a test card instead of the band (issue #64).
+- **Cause:** the band's cameras are drawn into a texture of the zone's dictionary, which `create_jumbotron` asks for as
+  `zones\<zone>\<zone>.tex`. Berlin is the one venue with screens that is imported under another name (Band Hero's Paris
+  has the same), and its new dictionary's key was made with forward slashes, which no name of the game's gives.
+- **Fix:** the converter writes the right key (GH Smash Hits' London had the wrong one too, and no screens), and
+  `create_jumbotron` tries the old key when the zone's own is not there (`imported_venue_texdicts`): a Berlin imported
+  before works without importing it again.
+- No switch.
+
 ## Imported venues: normal and encore stage
 
 - **Symptom:** every imported venue played the stage it has after its career encore. GH Metallica's Tushino Airfield
@@ -327,7 +342,11 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
   makes: the opening act's amplifiers (`ls_perf_openingact`, eight venues) for a song that is not Metallica's, and
   Meadowlands' and The Forum's stage monitors (`ls_perf_standard`). Our `Load_Venue` makes the flags and our
   `Progression_SetProgressionNodeFlags` sets them; a Metallica song is one whose artist is "Metallica". The stage in
-  the round (cables and eight mic stands for six songs) stays off until a song brings GH Metallica's own capture of it.
+  the round (cables, eight mic stands and James's acoustic guitar on its stand) is for six songs (Battery, Creeping
+  Death, For Whom the Bell Tolls, Master of Puppets, Seek & Destroy, The Unforgiven) and only in those two venues, as in
+  GH Metallica. It never appeared up to 2.2.0: the importer did not write the venues' `in_the_round=1`
+  ([#48](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/issues/48)). The game now also knows the two by name, so
+  nothing has to be imported again.
 
 ## Imported venues in Party Play
 
@@ -438,24 +457,41 @@ seen from above, its far end too wide, and the notes came about 18 % slower at 1
 
 ## Custom textures (NativeXRenderer)
 
-- **What it does:** any image in the `textures` folder next to the game replaces the game texture it is named for.
-  This works with NativeXRenderer only (NativeXRenderer's D176).
+- **What it does:** an image named after one of the game's textures is drawn in its place. It works with NativeXRenderer only (its
+  D176 and D-next-10).
+- **Where the images go:** in the `textures` folder of a mod pack (below), or in the `textures` folder next to the game.
+  Subfolders are searched too. For the same texture, a later pack's image wins over an earlier one's, the folder next to the game
+  over every pack, and a picture of the highway gallery over all of them.
 - **The name:** the texture's hash, 16 hexadecimal digits, then anything. For example `38E266C86DB5FC0C my
-  highway.png`. Formats: `.png`, `.jpg` or `.jpeg`. Subfolders are searched too.
-- **The note highway's texture is `38E266C86DB5FC0C`:** 512x1024, the console's a dark pattern. An image of any size
-  works; the same 1:2 shape keeps its proportions. It repeats along the highway (`ghighwaytiling`, 1.5 times its
-  height) and scrolls with the notes, so its top and bottom should join.
-- **The alpha:** the console's highway has an edge mask in its alpha (0 inside, bright at the sides), not its opacity.
-  An image without alpha draws as expected. What Star Power's look does with it is still to be seen. Opacity is
-  `ghwor_highway_opacity`'s.
+  highway.png`.
+- **Formats:** `.dds`, `.png`, `.jpg`, `.jpeg`, `.bmp` and `.tga`. A DDS may be BC1 (DXT1), BC2 (DXT3), BC3 (DXT5), BC4,
+  BC5, BC7 or 8-bit RGBA, with its mips. It is the best choice for a pack: it takes a quarter to an eighth of a PNG's
+  video memory and loads at once. Images of any size work; the original's proportions keep the picture's.
+- **The colors:** an image is what the screen shows, whatever order the game keeps the texture's channels in. Up to 2.2.0,
+  textures stored as 8_8_8_8 or 1_5_5_5 (the fret bars, some guitars) showed red and blue swapped.
+- **Which textures:** every flat one: colors, normal maps and one or two channel ones. A gray texture takes the image's red as its
+  gray. A normal map is a BC5 file with X in red and Y in green, or any image with them there. Cube and 3D textures are
+  drawn as the game's.
+- **The alpha** means what it means in the original: opacity in most, a mask in others. The console's highway has an edge mask in
+  it (0 inside, bright at the sides); an image without alpha draws as expected there.
+- **The note highway's texture is `38E266C86DB5FC0C`:** 512x1024, the console's a dark pattern. The same 1:2 shape keeps its
+  proportions. It repeats along the highway (`ghighwaytiling`, 1.5 times its height) and scrolls with the notes, so its
+  top and bottom should join.
+- **Each player's highway is a copy** of that texture with a hash of its own (`ghwor.player_slots`). `src/highway_images.cpp` tells
+  NativeXRenderer so (`SetTextureCopy`), and the image goes on all of them. In 2.2.0 the image was not drawn in songs.
+- **When they load:** each one when the game first draws its texture, in the background; the game's own is drawn until it is
+  ready, a frame or two later. With 64 images or fewer, all of them at the start.
+- **The memory they take:** at most a quarter of the graphics card's, up to 4 GB (an eighth, up to 1 GB, with integrated graphics);
+  `native_x_renderer_texture_memory_mb` sets another limit. Images not drawn for a while make room for others; with no room
+  left, the game's own textures are drawn.
+- **Making images with the game open:** `native_x_renderer_texture_reload = true` reads the images again when they change, in about
+  a second.
 - **Finding other textures:**
   - `native_x_renderer_texture_log = true` logs each texture's hash, format and size as it loads.
   - `native_x_renderer_texture_dump = true` writes each one as a DDS file named by its hash in `texture_dump` next to
     the game: DXT1, DXT3, DXT5 and 8_8_8_8 textures, 2D only. GIMP and Paint.NET open them.
-- **Which textures:** those whose channels are plain RGBA: DXT1/3/5, 8_8_8_8 and the like. Others (1-channel, normal
-  maps), cube and 3D textures are drawn as the game's.
-- **When the images load:** they are decoded at the start, in the background (4 ms for a 512x1024 PNG). The log says
-  `texture ...: ... ready` and, when it is first drawn, `drawn with ...`.
+- **The log** (`[native_x_renderer] texture images`): how many images each folder has, how many a later one covers, the
+  memory in use, and each file that could not be used, with the reason.
 
 ## Mod packs (launcher 3.36.0)
 
@@ -474,7 +510,8 @@ nothing changed.
   each over the game data, a later folder's file over an earlier one's. An overlay's file is read, checked and deleted
   at its own path, and never renamed; every other file of the mount (the saves' too) behaves as before. The log: one
   `[mods] pack <folder> on: its files over the game's (<path>)` line a pack, and a warning for a line left out (a pack
-  listed without a `files` folder, a line that is not one folder's name).
+  listed without a `files` or a `textures` folder, a line that is not one folder's name).
+- **A pack's `textures` folder** goes to NativeXRenderer (`SetTexturePacks`), in the same order: see "Custom textures".
 - **Nothing to pay without packs:** without a Mods folder the launcher reads nothing and logs nothing about them, and
   without `enabled.txt` the game changes nothing and logs nothing.
 
@@ -512,12 +549,15 @@ title_id = "41560883"
   folder's name. A `mod.toml` that is there but that another program holds open (an antivirus) is "cannot be read right
   now": the pack is left as it was in `enabled.txt` until the next reading.
 
-### files and patches
+### files, patches and textures
 
 - `files\<path>`: a whole file, at the game data's relative path (`files\data\compressed\PAK\qb.pak.xen`).
 - `patches\<path>.delta`: a patch that turns the player's own `<path>` into the pack's (below). The pack ships no copy
   of the game's files, only what it changes.
-- A pack has either or both. One with patches is **prepared** when it is switched on: each patch is applied to the
+- `textures\<hash> <anything>.dds` (or another of the formats above, subfolders too): images over the game's textures. The game's
+  files are not touched, so two packs only meet where both have the same texture's image. The launcher counts them by
+  hash in the pack's panel.
+- A pack has any of the three. One with patches is **prepared** when it is switched on: each patch is applied to the
   player's file (the game data the game reads: the launcher's `--game_data_root`, else its `assets`) and the result
   written to `files\<path>`. `prepared.txt` beside `files\` records each file made (the patch's size and time, the
   result's size and SHA-256) and the bases found to differ (with their size and time): a prepared file is known by
@@ -610,6 +650,16 @@ order. Which value the game uses:
 A pack on changes the game's data; a player online with others who do not have it may see the game behave
 differently (the section's note says so).
 
+## Imported characters: the heels
+
+- **Symptom:** GH5's Casey Lynch, Flying Trapeze outfit, floats above the stage
+  ([#55](https://github.com/ElGuslml/GHWoR-Ultimate-Edition/issues/55)).
+- **Cause:** a look on heels or platforms names an animation that raises it (`diff_anim`). The highest ones, `highplat` in
+  the earlier games, are `plat` in Warriors of Rock: the same animation, for women and men, under another name. She asked
+  for the old one, which the game does not have.
+- **Fix:** the game reads `_highplat_d` as `_plat_d`, so characters already imported need no new import; the launcher
+  writes the new name. Built, not tried in the game yet.
+
 ## Imported songs: GH Van Halen's, GH Smash Hits', GH5's and Band Hero's, and Alex Van Halen's kits
 
 Mods > Import's Songs tick converts GH Van Halen's 47 songs from the player's own copy into `imported-songs-ghvh`, with
@@ -629,6 +679,8 @@ Man's singer plays his acoustic (with "Banda en sus canciones" on).
   its clip has no animation for still goes to the member's own shot. Songs imported again.
 - **Eddie's drill.** In Intruder / (Oh) Pretty Woman whoever plays guitar holds GH Van Halen's drill while the clips
   put it in his hand (imported with the instruments; [song-props.md](song-props.md)). Instruments imported again.
+
+The body loops, drummers' captures and cameras of every game's songs: [imported-song-animations.md](imported-song-animations.md).
 
 In a song with Alex's capture he plays one of his own five kits (imported with the characters): in GH Van Halen's
 imported venues the kit that venue gave him there; elsewhere the one chosen in Mods > Characters ("Alex's drum kit",
@@ -664,8 +716,8 @@ guitar); No Doubt whole, Taylor Swift and Adam Levine. The rest of the band is t
 The guests also play their songs of other games and their downloads (local_docs/164 section 5), found by WoR's name
 of the song (a `[song]` block's `song=`, which the game matches before the title and artist keys): Kurt Cobain
 (right-handed, his left-handed strums are only in his two GH5 songs) in About A Girl, Heart-Shaped Box and World
-Tour's six Nirvana downloads; Matt Bellamy in Assassin, without a guitar; Lemmy with his bass in Overkill, Jailbait,
-Iron Fist and Love Me Like A Reptile (`vocalist_bass=1`); No Doubt whole in Spiderwebs, Ex-Girlfriend and New; Adam
+Tour's six Nirvana downloads; Matt Bellamy in Assassin, without a guitar; Lemmy in Overkill, without his bass (its
+clips hold the microphone), and with it in Jailbait, Iron Fist and Love Me Like A Reptile (`vocalist_bass=1`); No Doubt whole in Spiderwebs, Ex-Girlfriend and New; Adam
 Levine in Harder To Breathe and This Love; Taylor Swift in Our Song. GH Metallica's band row also takes Trapped Under
 Ice (James without a guitar: its clips hold the microphone) and The End Of The Line. GH III's guests too, with a row
 of their own (`imported_guests_gh3`, on by default since 2.0.0): Tom Morello the guitarist of Killing In The Name, Bret Michaels

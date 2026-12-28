@@ -1,0 +1,8 @@
+# Files of more than 2 GB (src/big_files.cpp, docs/technical/files-over-2-gb.md). sub_8256CFF8 is the game's file
+# streamer's seek: r5 = from where (0 the start, 1 the position, 2 the end), r6 = the offset, 32 bits. It widens the
+# offset with its sign, so a position from 2 GB on became a negative one and the read failed.
+[[midasm_hook]]
+address = 0x8256D03C   # extsw r4,r6
+name = "GHWoRBigFileSeekHook"
+registers = ["r4", "r5", "r6"]
+jump_address_on_true = 0x8256D040
