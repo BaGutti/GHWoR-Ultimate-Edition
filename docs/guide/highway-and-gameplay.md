@@ -80,6 +80,9 @@ In Quickplay+, press green on a song and choose **Custom Settings**:
   Hyperspeed, Auto Kick, No Fail and more. **Turn All Off** is at the end.
 - **Song Speed**, from 50 % to 500 %. The music keeps its pitch.
 - **Special Characters:** who plays the imported games' songs: their bands, their looks and their guests.
+- **Watch the Band** (Quickplay+): the game plays your part by itself, with the highway and the HUD out of the way, and
+  nothing is saved. When the song ends the same song starts again, until you pause and quit. It is off
+  again the next time you start the game.
 
 With most modifiers, or at any speed but 100 %, the score is not saved. Your choices stay until you
 close the game. The entry is hidden while you play online with someone.
