@@ -92,8 +92,9 @@ const native_x_renderer::Profile& NativeXRendererProfile() {
     // inside the composite sub_82641110 after the bloom's passes (0x82641554). Antialiasing one of them only (the outer
     // caller) left every other frame's edges as they were; so no outer caller is named (the first copy of each frame is
     // antialiased, below), the HUD and the highway drawn over the composite stay sharp. The same helper's smaller copies (the
-    // screen effects' quarter sizes, the band lobby's 400x400 portraits) are not the scene: NativeXRenderer takes only
-    // copies of the output's size.
+    // screen effects' quarter sizes) are not the scene: NativeXRenderer takes only copies of the output's size. The band
+    // screen's four portraits (220x415) are scenes of their own, each copied whole at < 0x8264C1B8 before its screen
+    // effects as the song's is, and are named apart (NativeXRenderer D-next-37).
     // Once a frame (D94, NativeXRenderer D185; local_docs/79): SMAA works in place on the copy, and with the venue
     // every frame the composite's copy (< 0x82641558) is of an image the composite drew whole from the scene's
     // antialiased copy (< 0x8264C1B8): antialiased twice, 2 to 2.6 applications a frame at 3440x1440 (0.32-0.39 ms of
@@ -104,6 +105,9 @@ const native_x_renderer::Profile& NativeXRendererProfile() {
     p.scene_resolve_caller = 0x8255AD1C;
     p.scene_resolve_once = true;
     p.scene_resolve_skip_outer_callers = {0x8264A54C, 0x82620798, 0x826207D8, 0};
+    p.small_scene_resolve_outer_caller = 0x8264C1B8;
+    p.small_scene_width = 220;
+    p.small_scene_height = 415;
     // DLAA, DLSS and FSR 3.1 (NativeXRenderer's auto views, D119: the game marks no view): the upscaler's view ends at
     // a copy of the output's size through the helper's color resolve, and the upscaled image is what that copy reads;
     // only the copy of the finished 3D scene from sub_8264BB88 (the main view's last stage, < 0x8264C1B8), before the
