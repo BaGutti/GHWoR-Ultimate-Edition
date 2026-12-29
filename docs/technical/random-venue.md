@@ -2,8 +2,7 @@
 
 **Status: built and played headless (branch `feat/random-venue`).** Seen in the log: a new draw for each single song
 and each new set, the venue kept for a set's next song (also skipped from the pause or the fail menu) and for a
-restart, a new draw after leaving the set. Once, a set stayed on the first song's results screen after a skip during
-the intro; it did not happen again with the same keys, and its cause is unknown.
+restart, a new draw after leaving the set.
 
 ## What it does
 
@@ -33,6 +32,10 @@ out of the draw (`$#15143931`) is empty in its data. The bag is shared with Part
   nothing the save or the original game does not know is stored.
 - `start_gem_scroller` runs `ghwor_venue_random_start` before it compares the loaded zone with `$current_level`: the
   game loads the venue itself, once. A set's later songs get the same `$current_level`, so nothing is loaded.
+- The game chooses a song's intro (`Transition_SelectTransition`) before `start_gem_scroller`, for the venue there was,
+  so `ghwor_venue_random_start` chooses it again when the venue drawn is another. Without it, an "(Encore)" venue
+  followed by a normal one played the game's own encore transition, which ends the song (`EndWithScript =
+  end_song_after_transformation`): "You rock!" at the first note, and a set stayed on the results.
 - `restart_song` marks a restart; `songlist_create` a new choice. A song whose number in the set is above 1 keeps the
   venue.
 - `ghwor_venue_random_set` marks a set of two or more. `src/venues.cpp` clears it when the game's list of songs still

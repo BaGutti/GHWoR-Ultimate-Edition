@@ -5733,6 +5733,7 @@ endif
 #8EC9D030
 number = <#6D93C4C9>
 reason = 0
+before = ( $current_level )
 if NOT ( $ghwor_venue_random_last = none )
     if ( ( <restarted> = 1 ) AND ( <number> <= $ghwor_venue_random_index ) )
         reason = 4
@@ -5762,6 +5763,13 @@ else
     Change ghwor_venue_random_set = <set>
 endif
 Change ghwor_venue_random_event = <reason>
+// The song's intro was chosen before this, for the venue there was. Chosen again for the one drawn: an "(Encore)"
+// entry's encore transition in a normal venue is the game's own, which ends the song (PatchTransitionProps).
+if NOT ( <before> = $current_level )
+    if ( ( $current_transition = encore ) OR ( $current_transition = restartencore ) OR ( $current_transition = fastintro ) )
+        Transition_SelectTransition
+    endif
+endif
 endscript
 )qb";
 
