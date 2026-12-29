@@ -87,6 +87,11 @@ In Quickplay+, press green on a song and choose **Custom Settings**:
 With most modifiers, or at any speed but 100 %, the score is not saved. Your choices stay until you
 close the game. The entry is hidden while you play online with someone.
 
+## 🎲 A random stage
+
+In the lobby's **Venue** list, choose **Random**: each single song gets a new stage, and a set of songs keeps one stage
+from its first song to its last. Choosing a stage again ends it, and so does closing the game.
+
 ## 🎮 Gameplay
 
 In **Customize → Gameplay**:

@@ -22,4 +22,7 @@ bool SetGlobals(uint8_t* base, guest_qb::Arena& arena);
 // imported ones alike), so that the frame rates logged after it can be told apart by venue.
 void LogCurrent(const uint8_t* base);
 
+// Each frame: what the random venue's script did ($ghwor_venue_random_event), to the log ([random venue]).
+void OnMainFrame();
+
 }  // namespace wor_venues

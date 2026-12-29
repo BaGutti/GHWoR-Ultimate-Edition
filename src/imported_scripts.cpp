@@ -680,6 +680,8 @@ void PatchMomentFlag(Text& t) {
   t.Insert(Need(t.Find(kExists), kExists), kMomentFlags);
 }
 
+void PatchRandomVenueList(Text& t);
+
 // --- band_lobby_build_select_venue_submenu (the venue menu by game) --------------------------------------------------
 // With imported venues it opens our games level (kVenueScripts); with wor_list (its "GH WoR" element) the game's own
 // list, whose back goes to the games level.
@@ -711,9 +713,55 @@ endif)qb";
 void PatchVenueMenu(Text& t) {
   constexpr std::string_view kCheck = "check_venue_unlocks";
   constexpr std::string_view kState = "<submenu_states> = { <submenu_states> select_venue = <venue_options> }";
+  PatchRandomVenueList(t);
+  if (!g_with_imports) return;
   t.Insert(Need(t.Find(kCheck), kCheck), kVenueGamesFirst);
   t.Insert(Need(t.Find(kState), kState), kVenueWorBack);
 }
+
+// --- "Random" in the venue list (src/venues.cpp, docs/technical/random-venue.md; kRandomVenueScripts) ---------------
+// The game's own venue list: our element before the venues (with imports and games, the games level adds it). The
+// choice is ghwor_venue_random; g_band_lobby_current_level keeps a real venue, so nothing new can reach the save.
+void PatchRandomVenueList(Text& t) {
+  constexpr std::string_view kCount = "array_count = 0";
+  constexpr std::string_view kState = "<submenu_states> = { <submenu_states> select_venue = <venue_options> }";
+  t.Insert(Need(t.Find(kState), kState),
+           "if NOT GotParam struct{wor_list}\n"
+           "    if ( $ghwor_venue_random = 1 )\n"
+           "        // No focus_param: the focus on the first element, Random.\n"
+           "        venue_options = { options = <array> add_shortcuts = 1 title = qs'2734D9A3' }\n"
+           "        AddParam structure_name = venue_options name = back_script value = band_lobby_change_menu\n"
+           "        AddParam structure_name = venue_options name = back_params value = { menu = main action = back "
+           "player = <player> submenu_index = <submenu_index> }\n"
+           "    endif\n"
+           "endif");
+  t.Insert(Need(t.Find(kCount), kCount) + 1,
+           "if NOT GotParam struct{wor_list}\n"
+           "    ghwor_venue_random_add array = <array> player = <player> submenu_index = <submenu_index>\n"
+           "endif");
+}
+
+// Any venue chosen in the lobby ends the random one.
+void PatchRandomVenueOff(Text& t) {
+  constexpr std::string_view kChange = "change globalname = <global> newvalue = <Value>";
+  t.Insert(Need(t.Find(kChange), kChange),
+           "if ( <global> = g_band_lobby_current_level )\n"
+           "    Change ghwor_venue_random = 0\n"
+           "endif");
+}
+
+// start_gem_scroller: the venue drawn (or kept) before the game compares the loaded zone with current_level, so the
+// game itself loads it, once. Not in its preload (#C2C76F4B), which loads no venue.
+void PatchRandomVenueStart(Text& t) {
+  constexpr std::string_view kZone = "GetPakManCurrent";
+  t.Insert(Need(t.Find(kZone, 0, true), kZone),
+           "if ( <#C2C76F4B> = 0 )\n"
+           "    ghwor_venue_random_start\n"
+           "endif");
+}
+
+// restart_song: the next start_gem_scroller is this song again (or the set's next one: told apart by its number).
+void PatchRandomVenueRestart(Text& t) { t.Insert(1, "Change ghwor_venue_random_restart = 1"); }
 
 // --- quickplay_choose_random_venue (the random venue: the game's start, Party Play's start and changes) ---------------
 // The game draws among LevelZoneArray's venues unlocked and switched on, at random each time. Our draw
@@ -1055,11 +1103,14 @@ void PatchZoneCompare(Text& t) {
   t.Insert(Need(t.Find(kCompare), kCompare), kSameZoneEntry);
 }
 
+void PatchRandomVenueStart(Text& t);
+
 // start_gem_scroller: the music not started yet (the lyrics' display waits for it, below), and the zone's compare.
 void PatchGemScrollerStart(Text& t) {
   t.Insert(1, "// The music not started yet: the lyrics' display stays hidden until it does (local_docs/191).\n"
               "Change ghwor_music_started = 0\n"
               "imported_screen_filter_off");
+  PatchRandomVenueStart(t);  // before the zone is compared and loaded
   if (g_with_imports) PatchZoneCompare(t);
 }
 
@@ -1070,8 +1121,19 @@ void PatchSongEnd(Text& t) {
   PatchFilterOff(t);
 }
 
+void PatchImportedVenueText(Text& t);
+
 // The band lobby's venue line shows LevelZones' title: an encore entry's gets " (Encore)" as the venue menu's does.
 void PatchVenueText(Text& t) {
+  constexpr std::string_view kReturn = "return text_params = { a = <venue> }";
+  if (g_with_imports) PatchImportedVenueText(t);
+  t.Insert(Need(t.Find(kReturn), kReturn),
+           "if ( $ghwor_venue_random = 1 )\n"
+           "    venue = ( $ghwor_venue_random_text )\n"
+           "endif");
+}
+
+void PatchImportedVenueText(Text& t) {
   constexpr std::string_view kReturn = "return text_params = { a = <venue> }";
   t.Insert(Need(t.Find(kReturn), kReturn),
            "// Imported venues (src/imported_venues.cpp): an encore entry, \"<title> (Encore)\" (local_docs/110).\n"
@@ -2000,6 +2062,9 @@ void PatchSearchPanel(Text& t) {
 void PatchSongListCreate(Text& t) {
   constexpr std::string_view kMoreInfo = "Change g_songlist_show_more_info = <show_more_info>";
   t.Insert(Need(t.Find(kMoreInfo), kMoreInfo), "ghwor_song_search_reset");
+  // The random venue: what is played from this list is a new choice.
+  t.Insert(Need(t.Find(kMoreInfo), kMoreInfo),
+           "Change ghwor_venue_random_restart = 0\nChange ghwor_venue_random_index = 0");
 }
 
 // --- Custom Settings (src/custom_settings.cpp, local_docs/174; our scripts ghwor_cs_* in kCustomSettingsScripts) ----
@@ -2559,7 +2624,7 @@ constexpr Patcher kPatchers[] = {
     {"ui_destroy_gameplay", PatchDestroyGameplay, true},
     {"is_venue_unlocked", PatchVenueUnlocked, true},
     {"is_moment_flag_enabled", PatchMomentFlag},
-    {"band_lobby_build_select_venue_submenu", PatchVenueMenu},
+    {"band_lobby_build_select_venue_submenu", PatchVenueMenu, true},
     {"freeplay_pause_generate_entries_venue", PatchFreeplayVenueMenu},
     {"create_freeplay_menu", PatchFreeplayMenu},
     {"quickplay_choose_random_venue", PatchVenueDraw, true},
@@ -2567,7 +2632,7 @@ constexpr Patcher kPatchers[] = {
     {"debug_menu_change_venue_menu_name_builder", PatchDebugVenueName},
     {"create_crowd_models", PatchCrowdModels},
     {"Transition_SelectTransition", PatchTransitionSelect},
-    {"band_lobby_VenueText", PatchVenueText},
+    {"band_lobby_VenueText", PatchVenueText, true},
     {"Load_Venue", PatchLoadVenue},
     {"start_gem_scroller", PatchGemScrollerStart, true},
     {"ensure_current_venue_is_loaded", PatchZoneCompare},
@@ -2621,6 +2686,9 @@ constexpr Patcher kPatchers[] = {
     {"quickplay_song_complete", PatchWatchSongComplete, true},
     {"challenge_qp_evaluate_progress", PatchWatchChallenge, true},
     {"GuitarEvent_SongWon", PatchWatchSongWon, true},
+    // "Random" in the venue list (docs/technical/random-venue.md).
+    {"band_lobby_change_global", PatchRandomVenueOff, true},
+    {"restart_song", PatchRandomVenueRestart, true},
     // The calibration's range (local_docs/179 step 1).
     {"ui_calibrate_lag_change", PatchCalibrationMenu, true},
     {"calibrate_highway_change_lag", PatchCalibrationHighway, true},
@@ -4087,6 +4155,7 @@ if NOT StructureContains structure = $imported_venue_ids <current_venue>
     wor_checksum = <current_venue>
 endif
 array = [ ]
+ghwor_venue_random_add array = <array> player = <player> submenu_index = <submenu_index>
 AddArrayElement {
     array = <array>
     element = {
@@ -4130,6 +4199,16 @@ state = {
     }
     title = qs'2734D9A3'
 }
+if ( $ghwor_venue_random = 1 )
+    // No focus_param: the focus on the first element, Random.
+    state = {
+        options = <array>
+        add_shortcuts = 1
+        back_script = band_lobby_change_menu
+        back_params = { menu = main action = back player = <player> submenu_index = <submenu_index> }
+        title = qs'2734D9A3'
+    }
+endif
 AddParam structure_name = submenu_states name = <games_menu> value = <state>
 Change band_lobby_submenu_states = <submenu_states>
 band_lobby_change_menu action = Forward menu = <games_menu> player = <player> submenu_index = <submenu_index>
@@ -5554,6 +5633,8 @@ if ( <array_size> = 0 )
     Change ghwor_venue_bag = { }
     fresh = <all>
 endif
+GetArraySize <fresh>
+Change ghwor_venue_random_count = <array_size>
 return levels = <fresh>
 endscript
 
@@ -5571,6 +5652,104 @@ if GlobalExists struct{name=imported_venue_encore_of}
         endif
     endif
 endif
+endscript
+)qb";
+
+// "Random" in the lobby's venue list (docs/technical/random-venue.md). The first song of what is started from the list
+// draws a venue; the set's later songs, a song the game adds by itself and a restart keep it, and so does what is left
+// of a set of two or more until the list is empty (ghwor_venue_random_set, emptied by src/venues.cpp). The draw is the
+// game's quickplay_choose_random_venue with our bag (kVenueDrawScripts). $ghwor_venue_random_event says to
+// src/venues.cpp what to log: 1 a single song, 2 a new playlist, 3 kept (the playlist's), 4 a restart.
+constexpr std::string_view kRandomVenueScripts = R"qb(
+// The list's element, but not online with someone else (the others may lack an imported venue).
+script ghwor_venue_random_add
+RequireParams struct{[n:array,player,submenu_index],all}
+if ghwor_venue_random_online
+    return array = <array>
+endif
+AddArrayElement {
+    array = <array>
+    element = {
+        text = ( $ghwor_venue_random_text )
+        checksum = ghwor_random_venue
+        choose_script = ghwor_venue_random_choose
+        select_params = { action = back menu = main player = <player> submenu_index = <submenu_index> }
+    }
+}
+return array = <array>
+endscript
+
+script ghwor_venue_random_choose
+RequireParams struct{[n:player,submenu_index,menu,action],all}
+Change ghwor_venue_random = 1
+Change ghwor_venue_random_index = 0
+Change ghwor_venue_random_set = 0
+band_lobby_change_menu menu = <menu> action = <action> player = <player> submenu_index = <submenu_index>
+endscript
+
+// A remote player in the game or in the party (as imported_online_with_others, loaded without imports too).
+script ghwor_venue_random_online
+if NOT InInternetMode
+    return struct{false}
+endif
+GetNumPlayersInGame struct{remote}
+if ( <num_players> > 0 )
+    return struct{true}
+endif
+if bl_does_have_remote_party_connections
+    return struct{true}
+endif
+return struct{false}
+endscript
+
+// From start_gem_scroller. #8EC9D030: the song's number in the set, from 1 (above 1 too for a song the game adds after
+// the chosen ones); #11526660: the set's size.
+script ghwor_venue_random_start
+restarted = ( $ghwor_venue_random_restart )
+Change ghwor_venue_random_restart = 0
+if ( $ghwor_venue_random = 0 )
+    return
+endif
+gamemode_gettype
+if NOT ( ( <type> = quickplay ) OR ( <type> = competitive ) OR ( <type> = pro_faceoff ) )
+    return
+endif
+if ghwor_venue_random_online
+    return
+endif
+#11526660
+#8EC9D030
+number = <#6D93C4C9>
+reason = 0
+if NOT ( $ghwor_venue_random_last = none )
+    if ( ( <restarted> = 1 ) AND ( <number> <= $ghwor_venue_random_index ) )
+        reason = 4
+    elseif ( ( <number> > 1 ) OR ( $ghwor_venue_random_set = 1 ) )
+        reason = 3
+    endif
+endif
+Change ghwor_venue_random_index = <number>
+if ( <reason> > 0 )
+    Change current_level = ( $ghwor_venue_random_last )
+else
+    // The last one drawn is left out, also at the start of a new round of the bag.
+    allow = true
+    if NOT ( $ghwor_venue_random_last = none )
+        allow = false
+        Change current_level = ( $ghwor_venue_random_last )
+    endif
+    Change ghwor_venue_random_count = 0
+    quickplay_choose_random_venue allow_current_venue = <allow> #42CDF00C = TRUE
+    Change ghwor_venue_random_last = ( $current_level )
+    reason = 1
+    set = 0
+    if ( <#A826ECF7> > 1 )
+        reason = 2
+        set = 1
+    endif
+    Change ghwor_venue_random_set = <set>
+endif
+Change ghwor_venue_random_event = <reason>
 endscript
 )qb";
 
@@ -7647,6 +7826,7 @@ bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_impo
   if (!qb::CompileFile(watch, out, error)) return false;
   if (!qb::CompileFile(kCalibrationScripts, out, error)) return false;
   if (!qb::CompileFile(kVenueDrawScripts, out, error)) return false;
+  if (!qb::CompileFile(kRandomVenueScripts, out, error)) return false;
   if (!qb::CompileFile(kPlayerSlotScripts, out, error)) return false;
   if (!qb::CompileFile(kGemColorScripts, out, error)) return false;
   if (!qb::CompileFile(kSongTimeScripts, out, error)) return false;

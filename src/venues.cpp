@@ -73,7 +73,54 @@ std::vector<std::string> Off() {
 
 namespace wor_venues {
 
-uint32_t GlobalsBytes() { return 20 + 8 + 16 * uint32_t(std::size(kVenues)); }
+namespace {
+
+// The random venue's entry in the game's language (kernel.user_language: 3 German, 4 French, 5 Spanish, 6 Italian).
+const char* RandomText() {
+  switch (ghwor::SettingValue<uint32_t>("kernel.user_language", 1)) {
+    case 3: return "Zuf\xC3\xA4llig";
+    case 4: return "Al\xC3\xA9"
+                   "atoire";
+    case 5: return "Al azar";
+    case 6: return "Casuale";
+    default: return "Random";
+  }
+}
+
+// The zone's name of $current_level ("" unknown): the game's venues and the imported ones alike.
+std::string_view CurrentZone(const uint8_t* base, uint32_t& level) {
+  static const uint32_t current_level = QbKey("current_level");
+  const uint32_t node = GlobalNode(base, current_level);
+  const uint32_t zones = GlobalStruct(base, "LevelZones");
+  if (!node || !zones) return {};
+  level = L32(base, node + 12);
+  const uint32_t entry = Component(base, zones, level);
+  const uint32_t name = entry ? Component(base, L32(base, entry + 8), QbKey("name")) : 0;
+  const uint32_t text = name && base[name + 2] == kTypeString ? L32(base, name + 8) : 0;
+  if (!text) return {};
+  const char* zone = reinterpret_cast<const char*>(base + text);
+  return std::string_view(zone, strnlen(zone, 64));
+}
+
+// The playlist finished, emptied or cancelled, by whatever path: the game's list of the songs still to play
+// ($#B50594F8, each taken out as it ends) has nothing left, and the next one is a new one.
+void EndEmptyPlaylist(uint8_t* base) {
+  static const uint32_t set_key = QbKey("ghwor_venue_random_set");
+  constexpr uint32_t kPlaylist = 0xB50594F8;
+  const uint32_t set = GlobalNode(base, set_key);
+  if (!set || L32(base, set + 12) != 1) return;
+  const uint32_t list = GlobalNode(base, kPlaylist);
+  if (!list || base[list + 2] != kTypeArray) return;
+  const uint32_t array = L32(base, list + 12);
+  if (array && L32(base, array + 4) != 0) return;
+  S32(base, set + 12, 0);
+  REXLOG_INFO("[random venue] the playlist is over: the next one draws");
+}
+
+}  // namespace
+
+// The switched-off venues, and the random venue's globals and text (7 globals and the text's).
+uint32_t GlobalsBytes() { return 20 + 8 + 16 * uint32_t(std::size(kVenues)) + 9 * 20 + 64; }
 
 bool SetGlobals(uint8_t* base, Arena& arena) {
   const std::vector<std::string> off = Off();
@@ -95,6 +142,16 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
     REXLOG_WARN("[venues] ghwor_venues_off not made: every venue of the game kept");
     return false;
   }
+  // "Random" in the lobby's venue list (our ghwor_venue_random_*): chosen for the session only, never in the save.
+  bool made = SetGlobal(base, arena, QbKey("ghwor_venue_random_last"), kTypeName, QbKey("none")) &&
+              SetGlobal(base, arena, QbKey("ghwor_venue_random_text"), kTypeWideString,
+                        GuestWideString(base, arena, RandomText()));
+  for (const char* name : {"ghwor_venue_random", "ghwor_venue_random_index",
+                           "ghwor_venue_random_restart", "ghwor_venue_random_count", "ghwor_venue_random_event",
+                           "ghwor_venue_random_set"}) {
+    made = SetGlobal(base, arena, QbKey(name), kTypeInteger, 0) && made;
+  }
+  if (!made) REXLOG_WARN("[random venue] its globals not made");
   if (!left_out.empty()) {
     REXLOG_INFO("[venues] switched off in the launcher (out of the lobby, Party Play and the random venues): {}", names);
   }
@@ -102,20 +159,35 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
 }
 
 void LogCurrent(const uint8_t* base) {
-  static const uint32_t current_level = QbKey("current_level");
-  const uint32_t node = GlobalNode(base, current_level);
-  const uint32_t zones = GlobalStruct(base, "LevelZones");
-  if (!node || !zones) return;
-  const uint32_t level = L32(base, node + 12);
-  const uint32_t entry = Component(base, zones, level);
-  const uint32_t name = entry ? Component(base, L32(base, entry + 8), QbKey("name")) : 0;
-  const uint32_t text = name && base[name + 2] == kTypeString ? L32(base, name + 8) : 0;
-  if (!text) {
+  uint32_t level = 0;
+  const std::string_view zone = CurrentZone(base, level);
+  if (!level) return;
+  if (zone.empty()) {
     REXLOG_INFO("[venues] the song's venue: level {:08X}, without a name in LevelZones", level);
     return;
   }
-  const char* zone = reinterpret_cast<const char*>(base + text);
-  REXLOG_INFO("[venues] the song's venue: {}", std::string_view(zone, strnlen(zone, 64)));
+  REXLOG_INFO("[venues] the song's venue: {}", zone);
+}
+
+void OnMainFrame() {
+  uint8_t* base = GuestBase();
+  if (!base) return;
+  EndEmptyPlaylist(base);
+  static const uint32_t event_key = QbKey("ghwor_venue_random_event");
+  const uint32_t event = GlobalNode(base, event_key);
+  if (!event) return;
+  const uint32_t reason = L32(base, event + 12);
+  if (reason == 0 || reason > 4) return;
+  S32(base, event + 12, 0);
+  uint32_t level = 0;
+  const std::string_view zone = CurrentZone(base, level);
+  const uint32_t count = GlobalNode(base, QbKey("ghwor_venue_random_count"));
+  if (reason <= 2) {
+    REXLOG_INFO("[random venue] drew {} ({:08X}) from {}: {}", zone, level, count ? L32(base, count + 12) : 0,
+                reason == 1 ? "single song" : "new playlist");
+  } else {
+    REXLOG_INFO("[random venue] {} ({:08X}) again: {}", zone, level, reason == 3 ? "kept for the playlist" : "restart");
+  }
 }
 
 }  // namespace wor_venues
