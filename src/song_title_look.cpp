@@ -62,20 +62,45 @@ bool ReadCharacters(const std::string& pak, const std::string& font, std::bitset
   return false;
 }
 
-// The text of a string global (wide or not); false when the global holds something else.
+// UTF-8 bytes, one a unit, into characters; a byte that starts no whole sequence is its own (Latin-1) character, and
+// one past U+FFFF becomes U+FFFD, which no look's font has.
+std::u16string FromUtf8(const std::u16string& bytes) {
+  std::u16string out;
+  for (size_t i = 0; i < bytes.size();) {
+    const uint32_t lead = bytes[i];
+    const size_t more = lead >= 0xC2 && lead <= 0xDF ? 1 : lead >= 0xE0 && lead <= 0xEF ? 2
+                        : lead >= 0xF0 && lead <= 0xF4 ? 3 : 0;
+    uint32_t c = more ? lead & (0x3F >> more) : lead;
+    size_t n = 0;
+    for (; n < more && i + 1 + n < bytes.size() && (bytes[i + 1 + n] & 0xFFC0) == 0x80; ++n) {
+      c = c << 6 | (bytes[i + 1 + n] & 0x3F);
+    }
+    if (n < more) c = lead;
+    out.push_back(c > 0xFFFF ? char16_t(0xFFFD) : char16_t(c));
+    i += n < more ? 1 : 1 + more;
+  }
+  return out;
+}
+
+// The text of a string global (wide or not); false when the global holds something else. The scripts' FormatText
+// leaves UTF-8 (seen in game: an "o" with diaeresis as C3 B6), in either kind of string; a wide string with any unit
+// past a byte is characters already.
 bool TextOf(const uint8_t* base, const char* name, std::u16string& out) {
   const uint32_t wide = Node(base, name, kTypeWideString);
   const uint32_t node = wide ? wide : Node(base, name, kTypeString);
   if (!node) return false;
   uint32_t at = L32(base, node + 12);
   if (!at) return false;
-  out.clear();
+  std::u16string units;
+  bool bytes = true;
   for (int i = 0; i < 512; ++i) {
     const char16_t c = wide ? char16_t(base[at] << 8 | base[at + 1]) : char16_t(base[at]);
     if (!c) break;
-    out.push_back(c);
+    units.push_back(c);
+    bytes = bytes && c < 0x100;
     at += wide ? 2 : 1;
   }
+  out = bytes ? FromUtf8(units) : units;
   return true;
 }
 
@@ -87,8 +112,9 @@ char16_t Lacking(const std::u16string& text, const std::bitset<0x10000>& font, c
   return 0;
 }
 
-// The style script waits for this: 0 keeps WoR's look for the whole title, when its title or artist has a character
-// the look's fonts lack. Anything that cannot be checked takes the look.
+// The style script waits for this: 0 keeps WoR's look for the whole title, when the title has a character its font
+// lacks; 2 keeps WoR's for the artist's line alone, when only the artist's does. Anything that cannot be checked takes
+// the look.
 void AnswerFits(uint8_t* base) {
   const uint32_t fits = Node(base, "ghwor_title_note_fits", kTypeInteger);
   if (!fits || int32_t(L32(base, fits + 12)) != -1) return;
@@ -102,11 +128,13 @@ void AnswerFits(uint8_t* base) {
         !TextOf(base, "ghwor_title_note_artist", artist)) {
       REXLOG_WARN("[title looks] {}: the title's characters could not be checked", look->id);
     } else {
-      char16_t c = Lacking(title, glyphs.title, look->glyph0);
-      if (!c) c = Lacking(artist, glyphs.artist, look->glyph0);
-      if (c) {
+      if (const char16_t c = Lacking(title, glyphs.title, look->glyph0)) {
         answer = 0;
         REXLOG_INFO("[title looks] {}: no glyph for U+{:04X}, the title keeps WoR's look", look->id, unsigned(c));
+      } else if (const char16_t a = Lacking(artist, glyphs.artist, look->glyph0)) {
+        answer = 2;
+        REXLOG_INFO("[title looks] {}: no glyph for U+{:04X}, the artist's line keeps WoR's look", look->id,
+                    unsigned(a));
       }
     }
   }

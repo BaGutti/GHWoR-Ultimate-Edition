@@ -254,6 +254,11 @@ std::string TitleScripts() {
     if (!props.empty()) text += "    <step_" + std::to_string(n) + "> : SE_SetProps " + props + "\n";
     return text + inner + "endif\n";
   };
+  // The artist's text: left as WoR's when only its font lacks a character (the host's answer 2).
+  const auto names = [&](int n, const std::string& props) {
+    return reach(n, "", "    if NOT ( $ghwor_title_note_fits = 2 )\n        <step_" + std::to_string(n) +
+                            "> : SE_SetProps " + props + "\n        done = ( <done> + 1 )\n    endif\n");
+  };
   // A text: counted.
   const auto words = [&](int n, const std::string& props) { return reach(n, props, "    done = ( <done> + 1 )\n"); };
   style += find(0) + "if ( <how> = 0 )\n    step_0 = <element>\nendif\n";
@@ -276,13 +281,13 @@ std::string TitleScripts() {
     style += "if ( $ghwor_title_want = " + id + " AND $ghwor_title_loaded = " + id + " )\n";
     std::string parts = reach(1, look.stacker,
                               words(2, title_font + " " + look.title) +
-                                  reach(3, look.row, words(4, small + look.small) + words(5, artist + look.artist)));
+                                  reach(3, look.row, words(4, small + look.small) + names(5, artist + look.artist)));
     // A cover's layout: WoR's places are GH5's and Band Hero's, so the fonts (and an older game's colour).
     parts += reach(6, "",
                    reach(7, "",
                          words(8, title_font + tint) +
-                             reach(9, "", words(10, small + tint) + words(11, artist + tint) +
-                                              words(12, small + tint) + words(13, artist + tint))));
+                             reach(9, "", words(10, small + tint) + names(11, artist + tint) +
+                                              words(12, small + tint) + names(13, artist + tint))));
     parts += reach(14, look.gradient ? look.gradient : "", "");
     if (look.emblem) {
       parts += "CreateScreenElement parent = <step_0> type = SpriteElement texture = " + fonts +

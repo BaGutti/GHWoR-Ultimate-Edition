@@ -38,8 +38,9 @@ colors. WoR's own element (`song_intro`, made by the script `intro_song_info`) i
 
 A font's table maps a character it lacks to glyph 0, which is also one real character: `(` (GH5), `f` (World Tour),
 `!` (Metallica). The host reads each pak's title and artist tables; before restyling, the script hands it the two texts
-and waits for its answer. A character the fonts lack keeps WoR's look for that whole title, never a glyph swapped; a
-text that cannot be checked takes the look. The imported songs of the six discs lack nothing.
+(`FormatText` leaves them as UTF-8) and waits for its answer. A title with a character its font lacks keeps WoR's look
+whole; when only the artist's font lacks one, only the artist's line does. A text that cannot be checked takes the
+look. The titles and artists of the six discs' songs lack nothing: their `ö`, `ü`, `Ö` and `ï` are in the fonts.
 
 ## The dark band and the picture
 
