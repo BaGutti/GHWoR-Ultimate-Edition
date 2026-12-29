@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace rex::filesystem {
@@ -33,6 +34,10 @@ bool IsOwnSongWithoutVocals(uint32_t key);
 
 // The keys of the library's songs whose drums have four lanes.
 std::vector<uint32_t> FourLaneSongs();
+
+// The WT:DE songs that name a band in their song.ini: each song's id and the band's name, its letters and digits in
+// lower case (Band=Band_Slash: bandslash).
+std::vector<std::pair<std::string, std::string>> SongBandNames();
 
 // A song's converted chart (its pak), where the launcher left it.
 struct Chart {

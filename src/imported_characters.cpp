@@ -1140,6 +1140,37 @@ const Character* LookOf(const std::vector<Character>& present, const std::vector
   return nullptr;
 }
 
+// The player's WT:DE songs whose song.ini names an artist's band (Band=Band_Slash ..., WT:DE's own bands for GH3's and
+// World Tour's guests): each a guest's song, as a pack's [song] block with guest=1, so its game's guest option and
+// Custom Settings rule it. An artist no pack gives leaves the song as it was.
+struct OwnSongArtist {
+  const char* band;      // clonehero_songs::SongBandNames' form
+  const char* position;  // kPositions'
+  const char* id;
+  bool singer_guitar;
+};
+constexpr OwnSongArtist kOwnSongArtists[] = {
+    {"bandslash", "guitarist", "GH3_Slash_1", false},
+    {"bandtommorello", "guitarist", "GH3_Morello_1", false},
+    {"bandtombossbattle", "guitarist", "GH3_Morello_1", false},
+    {"bandhendrix", "vocalist", "GHWT_Jimi_1", true},
+};
+
+void AddOwnSongsArtists(std::vector<Character>& songs) {
+  for (const auto& [id, band] : clonehero_songs::SongBandNames()) {
+    for (const OwnSongArtist& a : kOwnSongArtists) {
+      if (band != a.band) continue;
+      Character song;
+      song.section = "song";
+      song.fields["source_song"] = song.fields["song"] = id;
+      song.fields["guest"] = "1";
+      song.fields[a.position] = a.id;
+      if (a.singer_guitar) song.fields["vocalist_guitar"] = "1";
+      songs.push_back(std::move(song));
+    }
+  }
+}
+
 // The game of a song's band: its first member's definition's.
 std::string SongGame(const Character& song, const std::vector<Character>& definitions) {
   for (const char* position : kPositions) {
@@ -2485,6 +2516,7 @@ void GHWoRImportedArchiveHook(PPCRegister& r1, PPCRegister& r3, PPCRegister& r4,
     if (c.section == "song") songs.push_back(c);
     if (c.section == "song_prop") song_props.push_back(c);
   }
+  AddOwnSongsArtists(songs);
   // The presets the player switched off in the launcher (imported_instruments_off): not added (their parts stay,
   // unseen: no preset names them).
   {
