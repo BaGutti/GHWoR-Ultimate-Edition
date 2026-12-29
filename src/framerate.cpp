@@ -27,6 +27,7 @@
 #include <native_x_renderer/native_x_renderer.h>
 #include "settings.h"
 #include "settings_menu.h"
+#include "venues.h"
 #include "widescreen.h"
 #include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
@@ -148,6 +149,7 @@ void GHWoRMainFrameHook(PPCRegister& r1) {
   ghwor::ingame_menu::OnMainFrame(r1);
   ghwor::player_gem_colors::OnMainFrame();
   custom_settings::OnMainFrame();
+  wor_venues::OnMainFrame();
   ghwor::settings_menu::OnMainFrame();
   ghwor::lyrics::OnMainFrame(r1);
 }
