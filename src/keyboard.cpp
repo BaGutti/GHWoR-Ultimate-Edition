@@ -7,8 +7,9 @@
 // their cursor with the D-pad, so every fret pressed to confirm (green) or go back (red) would move it too: the strum
 // is allowed only while a song runs. A player's update in a song (sub_82180BA0 for a guitar or a bass, sub_82173010 for
 // drums, every frame for each player that plays, the "interactive" ones, +128 of the player info) marks the time; the
-// gate is open while that mark is recent. The buttons for songs of every instrument (hid.song_binds_every_instrument)
-// are under this gate too: without the drums' mark a drummer alone played on the menus' keys.
+// gate is open while that mark is recent and no results screen waits for the player (a playlist's next song is set up
+// behind them). The buttons for songs of every instrument (hid.song_binds_every_instrument) are under this gate too:
+// without the drums' mark a drummer alone played on the menus' keys.
 
 #include "keyboard.h"
 #include "widescreen.h"
@@ -38,6 +39,10 @@ bool InSong() {
                           std::chrono::duration_cast<Clock::duration>(std::chrono::milliseconds(250)).count();
 }
 
+// The gate: a song's updates, but not behind the results of the song before (a playlist's next song is set up while they
+// wait): there the menus' keys, or Continue took the song's (the green key did nothing).
+bool SongTakesKeys() { return InSong() && !ghwor::ResultsShown(); }
+
 }  // namespace
 
 // [[midasm_hook]] 0x82180BA0 and 0x82173010: the entries of sub_82180BA0 (a guitar's or a bass's) and sub_82173010
@@ -50,7 +55,7 @@ namespace ghwor {
 
 void InitializeKeyboard(rex::hid::IInputSystem& input) {
   g_input.store(&input, std::memory_order_release);
-  input.SetTapGate(InSong);
+  input.SetTapGate(SongTakesKeys);
 }
 
 rex::hid::IInputSystem* InputSystem() { return g_input.load(std::memory_order_acquire); }

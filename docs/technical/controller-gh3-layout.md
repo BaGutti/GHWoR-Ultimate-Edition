@@ -34,7 +34,8 @@ ended the long note. On the controller, while an earlier note still sustains, ho
 counts as holding all of them. A fret that is let go ends its own sustain, and the long note goes on. Pressing a fret
 that is not in the note still ends everything.
 
-**In the menus and the pause menu** nothing changes: A selects, B goes back, and the D-pad moves.
+**In the menus, the pause menu and the results** (a playlist's between two songs too) nothing changes: A
+selects, B goes back, and the D-pad moves.
 
 **Not affected:** real guitars and drum kits, a controller or the keyboard set to Drums or Vocals, and a controller
 whose whammy bar was calibrated in the launcher (the SDK takes it for a guitar).
