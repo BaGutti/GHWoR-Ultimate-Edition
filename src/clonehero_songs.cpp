@@ -195,6 +195,37 @@ void ApplyChosenSingers(const std::filesystem::path& path, std::vector<Song>& so
   }
 }
 
+// A WT:DE song whose singer plays: its song.ini names a band for it (Band=Band_Singing_Guitarist, its _NoB.. kinds,
+// Band_Singing_Bassist, or a mod's own such as Band_singingguitarist). The singer's animations hold the instrument
+// whoever sings, so the song says it here (singer_plays=guitar or bass) for imported_vocalist_guitar_prepare
+// (src/imported_scripts.cpp). Read from the song's folder: a library made before this needs no new scan.
+void ReadSingersInstruments(std::vector<Song>& songs) {
+  int found = 0;
+  for (Song& song : songs) {
+    const std::string folder = song.Get("folder");
+    if (song.Get("source") != "wtde" || folder.empty()) continue;
+    std::ifstream in(std::filesystem::path(std::u8string(folder.begin(), folder.end())) / "song.ini", std::ios::binary);
+    std::string line;
+    while (std::getline(in, line)) {
+      const size_t eq = line.find('=');
+      if (eq == std::string::npos) continue;
+      std::string key, band;
+      for (char c : Trim(line.substr(0, eq))) key += char(std::tolower(static_cast<unsigned char>(c)));
+      if (key != "band") continue;
+      for (char c : line.substr(eq + 1)) {
+        if (std::isalnum(static_cast<unsigned char>(c))) band += char(std::tolower(static_cast<unsigned char>(c)));
+      }
+      const bool guitar = band.find("singingguitarist") != std::string::npos;
+      if (guitar || band.find("singingbassist") != std::string::npos) {
+        song.fields["singer_plays"] = guitar ? "guitar" : "bass";
+        ++found;
+      }
+      break;
+    }
+  }
+  if (found) REXLOG_INFO("[clone hero] {} WT:DE songs whose singer plays a guitar or a bass", found);
+}
+
 // A song with more notes in a part than the game's arrays hold plays its whole chart, which the launcher wrote beside the
 // one that ends there (file_full=<host path>|<size>; src/long_charts.cpp makes the room). The short one is what a game of
 // before this reads, and what is played when the whole one is not there.
@@ -305,6 +336,7 @@ std::vector<Song> ReadLibrary(const std::filesystem::path& path) {
   std::erase_if(songs, [](const Song& s) { return s.id.empty(); });
   TakeWholeCharts(path.parent_path(), songs);
   ApplyChosenSingers(path.parent_path() / "singers.txt", songs);
+  ReadSingersInstruments(songs);
   return songs;
 }
 
@@ -556,6 +588,9 @@ uint32_t SongProps(uint8_t* base, Arena& arena, const Song& song, uint32_t chall
   s.Add(QbKey("genre"), kTypeName, QbKey(song.Get("genre").empty() ? "Modern Rock" : song.Get("genre")));
   s.Add(QbKey("name"), kTypeString, GuestString(base, arena, song.id));
   s.Add(QbKey("singer"), kTypeName, QbKey(song.Get("singer").empty() ? "male" : song.Get("singer")));
+  if (const std::string plays = song.Get("singer_plays"); !plays.empty()) {
+    s.Add(QbKey("ghwor_singer_plays"), kTypeInteger, plays == "bass" ? 2 : 1);  // as $imported_vocalist_guitar_now
+  }
   s.Add(QbKey("title"), kTypeWideString, GuestWideString(base, arena, song.Get("title")));
   s.Add(QbKey("year"), kTypeInteger, uint32_t(song.GetInt("year", 0)));
   for (const char* part : {"guitar", "bass", "vocals", "drums", "band"}) {

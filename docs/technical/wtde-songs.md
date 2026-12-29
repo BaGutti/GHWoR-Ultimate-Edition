@@ -22,6 +22,17 @@ animation that cannot be read is left out with what names it, not the song. Scri
 song without animations, loops or lights gets the show made for Clone Hero's songs (`stage_show.cpp`) and the singer's
 face from its lyrics.
 
+**A singer who plays.** Some of these songs animate the singer with a guitar, and say so in `song.ini` with the band:
+`Band=Band_Singing_Guitarist` (and its `_NoB`, `_NoD`... kinds), `Band_Singing_Bassist`, or a mod's own
+`Band_singingguitarist`. The game reads that line from the song's folder as it lists the songs
+(`ReadSingersInstruments`, `src/clonehero_songs.cpp`; case and underscores do not matter), so no new scan is needed, and gives the singer the
+instrument whoever sings (`imported_vocalist_guitar_prepare`, `src/imported_scripts.cpp`). Without it the hands played a
+guitar that was not there. The bands of artists (`Band_Hendrix`, `Band_GH3`...) are not used.
+
+In Party Play, whose band stays from song to song, the singer is built again when the next song needs the instrument or
+no longer does (`imported_freeplay_singer`). This holds for the discs' songs as well (GH Metallica's, GH5's Nirvana).
+Seen in the game on 2026-12-28 with "Aerials", in Quickplay+ and in Party Play.
+
 **The music.** The banks are already the game's kind (FSB4, MP3 at 48 kHz). Nothing is copied: the game reads them
 from the player's folder and encrypts them as it reads, with the key of the name the song has here (`BankFileReader`,
 `src/clonehero_songs.cpp`). A bank that comes encrypted is read with its own name's key first. The launcher measures

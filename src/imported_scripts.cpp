@@ -258,7 +258,17 @@ void PatchDestroyGameplay(Text& t) {
 // kept the player's vocalist (local_docs/94 section 9). A member the band gave is left in place.
 // The player's vocalist for the song's voice ($ghwor_vocalist_male, $ghwor_vocalist_female) comes before the game's own
 // choice, any character of that sex. ghwor_demo_mode: without one, the player's own singer, whatever the song's voice.
+// Party Play builds the new singer with the instrument of the one there: vocals for a singer with a guitar, who is
+// stored as a guitar, for the song to say again whether its singer plays (imported_vocalist_guitar_part).
 void PatchVocals(Text& t) {
+  constexpr std::string_view kBuilt = "override = { <override> part = ( <object_data> . instrument ) }";
+  const size_t built = Need(t.Find(kBuilt), kBuilt);
+  t[built] = "override = { <override> part = <imported_part> }";
+  t.Insert(built,
+           "imported_part = ( <object_data> . instrument )\n"
+           "if imported_singer_with_guitar index = <index>\n"
+           "    imported_part = vocals\n"
+           "endif");
   constexpr std::string_view kRequire = "RequireParams struct{[n:player],all}";
   constexpr std::string_view kSex = "if #BA548A7E character_id = <character_id> savegame = <character_savegame>";
   t.Insert(BlockEnd(t, Need(t.Find(kSex), kSex)) + 1,
@@ -1565,8 +1575,14 @@ void PatchSingerAliases(Text& t) {
            "endif");
 }
 
-// persistent_band_prepare_for_song: the song's choice made at its start; the singer with a guitar shows the mic.
+// persistent_band_prepare_for_song: the song's choice made at its start; the singer with a guitar shows the mic. Party
+// Play keeps its band from song to song and only looks at the singer's sex: imported_freeplay_singer gives its singer
+// the guitar, or takes it away.
 void PatchSingerPrepare(Text& t) {
+  constexpr std::string_view kFreeplay =
+      "persistent_band_get_correct_vocals_character player = ( <player_infos_in_use> [ <#1993C98E> ] )";
+  constexpr std::string_view kEach = "repeat 4";
+  t.Insert(Need(t.Find(kEach, Need(t.Find(kFreeplay), kFreeplay)), kEach) + 1, "imported_freeplay_singer");
   constexpr std::string_view kSong = "Playlist_GetCurrentSong";
   constexpr std::string_view kPosition = "position_part = <part>";
   t.Insert(Need(t.Find(kSong), kSong) + 1,
@@ -6537,13 +6553,14 @@ begin
 repeat <camera_count>
 endscript
 
-// The singer with a guitar (local_docs/108 section 14; the patches' notes above PatchSingerGuitarBuild). In Quickplay,
-// an imported song of $imported_vocalist_guitar_songs (its capture's singer plays a guitar): chosen at
+// The singer with a guitar (local_docs/108 section 14; the patches' notes above PatchSingerGuitarBuild). In Quickplay
+// and Party Play (the menu's demo too), an imported song of $imported_vocalist_guitar_songs (its capture's singer
+// plays a guitar) or a WT:DE song that says so (its props' ghwor_singer_plays, src/clonehero_songs.cpp): chosen at
 // persistent_band_prepare_for_song's start, until its end.
 script imported_vocalist_guitar_prepare
 Change imported_vocalist_guitar_now = 0
 gamemode_gettype
-if NOT ( <type> = quickplay )
+if NOT ( ( <type> = quickplay ) OR ( <type> = freeplay ) )
     return
 endif
 if NOT GotParam struct{song}
@@ -6552,6 +6569,14 @@ endif
 // 1 a guitar, 2 a bass (the converter's vocalist_bass).
 if StructureContains structure = $imported_vocalist_guitar_songs <song>
     Change imported_vocalist_guitar_now = ( $imported_vocalist_guitar_songs . <song> )
+endif
+if NOT ( ( <song> = null ) OR ( <song> = none ) OR ( <song> = jamsession ) )
+    get_song_struct song = <song>
+    if GotParam struct{song_struct}
+        if StructureContains structure = <song_struct> ghwor_singer_plays
+            Change imported_vocalist_guitar_now = ( <song_struct> . ghwor_singer_plays )
+        endif
+    endif
 endif
 // a [song] block's singer with a guitar while its game's band or guests are on (local_docs/174 step 3)
 if ScriptExists struct{imported_band_song_on}
@@ -6581,6 +6606,37 @@ if GotParam struct{built}
     return struct{part=guitar,has_mic=1}
 endif
 return struct{part=vocals_and_guitar,has_mic=1}
+endscript
+
+// Party Play's singer built again when the song's singer plays a guitar (or a bass) and this one has none, or the other
+// way round. One already being built for the song (persistent_band_get_correct_vocals_character) has the right part.
+script imported_freeplay_singer
+gamemode_gettype
+if NOT ( <type> = freeplay )
+    return
+endif
+played = vocals
+if ( $imported_vocalist_guitar_now = 1 )
+    played = guitar
+elseif ( $imported_vocalist_guitar_now = 2 )
+    played = bass
+endif
+imported_i = 0
+begin
+    data = ( $g_persistent_band_data [ <imported_i> ] )
+    player = ( <data> . player )
+    if ( <player> < 1 )
+        player = ( <imported_i> + 1 )
+    endif
+    GetPlayerInfo <player> part
+    if ( <part> = vocals )
+        if NOT ( ( ( <data> . instrument ) = <played> ) OR ( ( <data> . building ) = 1 ) )
+            imported_override = { character_id = ( <data> . character_id ) savegame = ( <data> . savegame ) part = vocals }
+            persistent_band_refresh_character index = <imported_i> player = <player> override = <imported_override>
+        endif
+    endif
+    imported_i = ( <imported_i> + 1 )
+repeat 4
 endscript
 
 // setup_character_anims' member for band member <name>: rhythm when it is the singer with a guitar and a rhythm member
