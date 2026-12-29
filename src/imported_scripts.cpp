@@ -247,9 +247,9 @@ void PatchRestore(Text& t) {
 }
 
 // ui_destroy_gameplay, the song left: the characters back (with imports), and Custom Settings' song speed back to 1
-// for the menus behind it (ghwor_cs_speed_reset, local_docs/174 step 4).
+// for the menus behind it (ghwor_cs_speed_reset, local_docs/174 step 4). Watch the Band's bot and modifiers back.
 void PatchDestroyGameplay(Text& t) {
-  t.Insert(1, "ghwor_cs_speed_reset");
+  t.Insert(1, "ghwor_cs_speed_reset\nghwor_cs_watch_restore");
   if (g_with_imports) PatchRestore(t);
 }
 
@@ -1775,12 +1775,22 @@ void PatchMoodOverride(Text& t) {
 // kit's, and four for a song of the player's own whose drums have four (imported_set_drum_lanes).
 // The game asks it when a player joins or takes the drums, before the song is known.
 void PatchInitPlayers(Text& t) {
+  // Watch the Band: the game gives a player whose bot_play is 1 another controller, and START from the player's own
+  // then opens no pause menu (#CF31957C in a retail build). A watched player keeps it, as with the game's bot
+  // switched on in a song (#BDBA6B5F in a retail build).
+  constexpr std::string_view kFirst = "if PlayerInfoEquals struct{1,bot_play=1}";
+  constexpr std::string_view kLast = "#3D485917 struct{PLAYER=4}";
+  const size_t first = Need(t.Find(kFirst), kFirst);
+  const size_t last = Need(t.Find(kLast, first), kLast);
+  t.Insert(last + 2, "endif");  // after kLast's own endif
+  t.Insert(first, "if ( $ghwor_cs_watching = 0 )");
   constexpr std::string_view kSong = "get_current_songs_struct";
   t.Insert(Need(t.Find(kSong), kSong),
            "// Custom Settings (local_docs/174): whether this song is played with nobody else (the game's cheats then\n"
            "// played with online play on: src/custom_settings.cpp).\n"
            "ghwor_cs_local_check\n"
            "ghwor_cs_speed_apply\n"
+           "ghwor_cs_watch_apply\n"
            "// The player's own songs (local_docs/138): whether this one's drums have four lanes.\n"
            "Playlist_GetCurrentSong\n"
            "four_lanes = 0\n"
@@ -1880,9 +1890,50 @@ void PatchCustomSettingsPanel(Text& t) {
 }
 
 // IsBandCheating: a song at another speed than 100 % is not saved (Gustavo: its scores go to a scoreboard of our own,
-// local_docs/168 7.1), as with the game's cheats.
+// local_docs/168 7.1), as with the game's cheats. Nor a song watched (Watch the Band).
 void PatchBandCheating(Text& t) {
+  t.Insert(1, "if ( $ghwor_cs_watching = 1 )\n    return struct{true}\nendif");
   t.Insert(1, "if NOT ( $current_speedfactor = 1.0 )\n    return struct{true}\nendif");
+}
+
+// Watch the Band (custom_settings.cpp's $ghwor_cs_watch): the game's bot plays the song, and nothing of it is saved.
+// $ghwor_cs_watching says so from the song's start to the next one's (ghwor_cs_watch_apply). IsBandCheating says yes
+// (no stars, scores or achievements), and the savers that do not ask it are passed over. The watch starts only if
+// all of these were changed (kWatchGuards, ghwor_cs_watch_guarded).
+constexpr std::string_view kWatchGuards[] = {"IsBandCheating", "quickplay_song_complete",
+                                             "challenge_qp_evaluate_progress", "GuitarEvent_SongWon"};
+unsigned g_watch_guarded = 0;  // a bit for each of kWatchGuards changed and compiled
+
+// quickplay_song_complete (the song's "song_complete" event): the stars, the best scores and the challenges.
+void PatchWatchSongComplete(Text& t) {
+  constexpr std::string_view kWon = "if ( #56AF1588 = <event> AND ( $#8478FC46 = 0 ) )";
+  const size_t won = Need(t.Find(kWon), kWon);
+  t[won] = "if ( ( $ghwor_cs_watching = 0 ) AND ( #56AF1588 = <event> ) AND ( $#8478FC46 = 0 ) )";
+  t.Insert(won,
+           "if ( $ghwor_cs_watching = 1 )\n"
+           "SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 6 newvalue = 1\nendif");
+}
+
+// challenge_qp_evaluate_progress: it saves a challenge's grade for a bot too (under the controller it replaced).
+void PatchWatchChallenge(Text& t) {
+  t.Insert(1,
+           "if ( $ghwor_cs_watching = 1 )\n"
+           "    SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 6 newvalue = 1\n    return\nendif");
+}
+
+// GuitarEvent_SongWon: a watched song does not go on to the game's end of song (#51E55096: the play records, the
+// statistics and "song_complete" event, the leaderboards, the autosave, the next or a random song and the results).
+// It starts again instead, as the pause menu's restart does (ghwor_cs_watch_again). The script's only patcher: with
+// imports, the players' own characters back (PatchRestore) on the game's way; a watched song keeps its band.
+void PatchWatchSongWon(Text& t) {
+  constexpr std::string_view kEnd = "SpawnScriptNow struct{#51E55096}";
+  t[Need(t.Find(kEnd), kEnd)] =
+      std::string("if ( $ghwor_cs_watching = 1 )\n") +
+      "SpawnScriptNow ghwor_cs_watch_again\n"
+      "else\n"
+      "SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 3 newvalue = 1\n" +
+      (g_with_imports ? "imported_band_restore\n" : "") +
+      std::string(kEnd) + "\nendif";
 }
 
 // A song's end turns off every cheat its players have not unlocked with the game's codes (invalidate_globaltags,
@@ -2080,7 +2131,13 @@ void PatchSetupHighway(Text& t) {
 
 // The in-game menu (src/ingame_menu.cpp, local_docs/155): the pause starts our watcher, which hides the pause's
 // elements while the panel is open.
-void PatchPauseMenu(Text& t) { t.Insert(1, "SpawnScriptNow ghwor_menu_pause_watch"); }
+void PatchPauseMenu(Text& t) {
+  t.Insert(1,
+           "SpawnScriptNow ghwor_menu_pause_watch\n"
+           "if ( $ghwor_cs_watching = 1 )\n"
+           "SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 7 newvalue = 1\n"
+           "endif");
+}
 
 // --- scene_swap_do (scripts/guitar/scene_swapping.qb): a scene name WoR does not know (local_docs/159) ---------------
 // The script knows z_Modular's scenes only (main, hypersphere, none, dream, temple, cube); for another name it asserts
@@ -2365,7 +2422,6 @@ constexpr Patcher kPatchers[] = {
     {"ui_create_character_selection", PatchCreatorList},
     {"band_lobby_select_rocker", PatchLobbyAccept, true},
     {"band_lobby_cancel_select_rocker", PatchLobbyCancel, true},
-    {"GuitarEvent_SongWon", PatchRestore},
     {"GuitarEvent_SongFailed", PatchRestore},
     {"ui_destroy_gameplay", PatchDestroyGameplay, true},
     {"is_venue_unlocked", PatchVenueUnlocked, true},
@@ -2429,6 +2485,9 @@ constexpr Patcher kPatchers[] = {
     {"ui_create_songlist_options", PatchCustomSettingsFlags, true},
     {"invalidate_globaltags", PatchCustomSettingsLocked, true},
     {"IsBandCheating", PatchBandCheating, true},
+    {"quickplay_song_complete", PatchWatchSongComplete, true},
+    {"challenge_qp_evaluate_progress", PatchWatchChallenge, true},
+    {"GuitarEvent_SongWon", PatchWatchSongWon, true},
     // The calibration's range (local_docs/179 step 1).
     {"ui_calibrate_lag_change", PatchCalibrationMenu, true},
     {"calibrate_highway_change_lag", PatchCalibrationHighway, true},
@@ -5559,6 +5618,134 @@ if NOT ( $current_speedfactor = 1.0 )
 endif
 endscript
 
+// Watch the Band, at each song's start (our guitar_support_init_players): in Quickplay+ with nobody else, every local
+// player is the game's bot (bot_play, before the game asks for it) with Performance Mode and HUD Free Mode on, and
+// nothing is saved (ghwor_cs_watching). What was there is kept the first time, for ghwor_cs_watch_restore.
+script ghwor_cs_watch_apply
+KillSpawnedScript struct{name=ghwor_cs_watch_again}
+watching = 0
+if ( ( $game_mode = quickplay ) AND ( $ghwor_cs_on = 1 ) AND ( $ghwor_cs_watch = 1 ) )
+    if ghwor_cs_allowed
+        if ghwor_cs_watch_guarded
+            watching = 1
+        endif
+    endif
+endif
+Change ghwor_cs_watching = <watching>
+if ( <watching> = 0 )
+    ghwor_cs_watch_restore
+    SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 1 newvalue = 1
+    return
+endif
+SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 0 newvalue = 1
+if ( $ghwor_cs_watch_performance = -1 )
+    ghwor_cs_state name = "PerformanceMode" player = 1
+    Change ghwor_cs_watch_performance = <state>
+endif
+if ( $ghwor_cs_watch_hud = -1 )
+    ghwor_cs_state name = "HUDFreeMode" player = 1
+    Change ghwor_cs_watch_hud = <state>
+endif
+ghwor_cs_set_state name = "PerformanceMode" player = 1 state = 1
+ghwor_cs_set_state name = "HUDFreeMode" player = 1 state = 1
+ghwor_cs_players
+GetArraySize <players>
+n = <array_size>
+if ( <n> > 0 )
+    i = 0
+    begin
+        p = ( <players> [ <i> ] )
+        if ( ( ( $ghwor_cs_watch_bot ) [ ( <p> - 1 ) ] ) = -1 )
+            GetPlayerInfo <p> bot_play
+            SetArrayElement ArrayName = ghwor_cs_watch_bot GlobalArray index = ( <p> - 1 ) newvalue = <bot_play>
+        endif
+        SetPlayerInfo <p> bot_play = 1
+        // The pause menu takes a bot's controller from #917569B3 (get_actual_controller).
+        GetPlayerInfo <p> controller
+        if ( ( <controller> >= 0 ) AND ( <controller> < 4 ) )
+            SetPlayerInfo <p> #917569B3 = <controller>
+        endif
+        i = ( <i> + 1 )
+    repeat <n>
+endif
+endscript
+
+// The players' bot_play and the two modifiers as they were before the watch (nothing kept: nothing done). A player
+// left with a bot's controller (the game keeps the own one in #917569B3) gets it back too.
+script ghwor_cs_watch_restore
+KillSpawnedScript struct{name=ghwor_cs_watch_again}
+p = 1
+begin
+    was = ( ( $ghwor_cs_watch_bot ) [ ( <p> - 1 ) ] )
+    if ( <was> >= 0 )
+        if ( <was> = 0 )
+            GetPlayerInfo <p> controller
+            GetPlayerInfo <p> #917569B3
+            if NOT ( ( <controller> >= 0 ) AND ( <controller> < 4 ) )
+                if ( ( <#917569B3> >= 0 ) AND ( <#917569B3> < 4 ) )
+                    SetPlayerInfo <p> controller = <#917569B3>
+                endif
+            endif
+        endif
+        SetPlayerInfo <p> bot_play = <was>
+        SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 5 newvalue = 1
+        SetArrayElement ArrayName = ghwor_cs_watch_bot GlobalArray index = ( <p> - 1 ) newvalue = -1
+    endif
+    p = ( <p> + 1 )
+repeat 8
+if NOT ( $ghwor_cs_watch_performance = -1 )
+    ghwor_cs_set_state name = "PerformanceMode" player = 1 state = ( $ghwor_cs_watch_performance )
+    Change ghwor_cs_watch_performance = -1
+endif
+if NOT ( $ghwor_cs_watch_hud = -1 )
+    ghwor_cs_set_state name = "HUDFreeMode" player = 1 state = ( $ghwor_cs_watch_hud )
+    Change ghwor_cs_watch_hud = -1
+endif
+endscript
+
+// A watched song's end (our GuitarEvent_SongWon): after some 3 s of the game not paused (180 frames), the game's
+// restart_song, the same song. None if the song is left, or started again from the pause menu meanwhile.
+script ghwor_cs_watch_again
+SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 2 newvalue = 1
+n = 0
+begin
+    if ScriptIsRunning struct{restart_song}
+        return
+    endif
+    if #9E0020DA
+        n = 0
+    else
+        n = ( <n> + 1 )
+    endif
+    if ( <n> >= 180 )
+        break
+    endif
+    wait struct{1,gameframe}
+repeat
+SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 4 newvalue = 1
+SpawnScriptLater restart_song
+endscript
+
+// Watch the Band's row, and its choice.
+script ghwor_cs_watch_text
+if ( $ghwor_cs_watch = 1 )
+    return text = ( ( $ghwor_cs_texts ) . watch_on )
+endif
+return text = ( ( $ghwor_cs_texts ) . watch_off )
+endscript
+
+script ghwor_cs_watch_toggle
+if ( $ghwor_cs_watch = 1 )
+    Change ghwor_cs_watch = 0
+    UI_SFX struct{menustate=setlist,uitype=ToggleOff}
+else
+    Change ghwor_cs_watch = 1
+    UI_SFX struct{menustate=setlist,uitype=ToggleOn}
+endif
+ghwor_cs_watch_text
+ghwor_cs_set_row_text text = <text>
+endscript
+
 // At each song's start (our guitar_support_init_players): nobody else in the game, Custom Settings on.
 script ghwor_cs_local_check
 local = 0
@@ -6222,6 +6409,12 @@ if ( <type> = ghwor_custom )
             ghwor_cs_add text = ( <texts> . chars ) choose = songlist_options_go_to_menu params = { type = ghwor_custom_characters }
             count = 3
         endif
+    endif
+    // Last: the pages' back_index are the rows above.
+    if ( $game_mode = quickplay )
+        ghwor_cs_watch_text
+        ghwor_cs_add text = <text> choose = ghwor_cs_watch_toggle
+        count = ( <count> + 1 )
     endif
 elseif ( <type> = ghwor_custom_modifiers )
     songlist_options : SE_SetProps songlist_options_text_text = ( <texts> . modifiers_title )
@@ -6928,6 +7121,7 @@ void SetBrokenSongs(bool on) {
 
 std::vector<std::string_view> PatchedScripts(bool with_imports) {
   g_with_imports = with_imports;  // create_band_member's imported characters' part (PatchCreateBandMember)
+  g_watch_guarded = 0;
   std::vector<std::string_view> names;
   for (const Patcher& p : kPatchers) {
     if (with_imports || p.always) names.push_back(p.name);
@@ -6966,6 +7160,9 @@ bool Patch(std::string_view name, std::span<const uint8_t> body, qb::Script& out
   if (!qb::Compile(joined, out.body, &e)) {
     if (error) *error = "not compiled with our lines: " + e;
     return false;
+  }
+  for (size_t i = 0; i < std::size(kWatchGuards); ++i) {
+    if (kWatchGuards[i] == name) g_watch_guarded |= 1u << i;
   }
   out.name = std::string(name);
   out.key = qb::Key(name);
@@ -7138,6 +7335,11 @@ bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_impo
   if (!qb::CompileFile(kSongScripts, out, error)) return false;
   if (!qb::CompileFile(kSongListScripts, out, error)) return false;
   if (!qb::CompileFile(kCustomSettingsScripts, out, error)) return false;
+  // Watch the Band only with every saver changed (Patch, called for each before this).
+  const bool guarded = g_watch_guarded == (1u << std::size(kWatchGuards)) - 1;
+  const std::string watch = std::string("script ghwor_cs_watch_guarded\nreturn struct{") +
+                            (guarded ? "true" : "False") + "}\nendscript\n";
+  if (!qb::CompileFile(watch, out, error)) return false;
   if (!qb::CompileFile(kCalibrationScripts, out, error)) return false;
   if (!qb::CompileFile(kVenueDrawScripts, out, error)) return false;
   if (!qb::CompileFile(kPlayerSlotScripts, out, error)) return false;

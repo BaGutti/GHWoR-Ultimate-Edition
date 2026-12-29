@@ -21,6 +21,27 @@ lobby's Extras do, which then show the same values), so the song plays them; the
 the score is not saved). They are not written into the save. All Strums is ours: the player's notes are neither HOPOs
 nor taps.
 
+**Watch the Band** (`$ghwor_cs_watch`, the first page's last row, Quickplay+ only, nobody else; off at each start of
+the game). At each song's start (`ghwor_cs_watch_apply`) every local player's `bot_play` is 1, so the game's own bot
+plays, and Performance Mode and HUD Free Mode are on; what was there is kept and put back when the song is left
+(`ghwor_cs_watch_restore`, from `ui_destroy_gameplay`, and at the next song's start). The game's scripts' names in
+`#...` are their keys.
+
+Nothing of a watched song is saved (`$ghwor_cs_watching`):
+- `GuitarEvent_SongWon` does not run the game's end of song (`#51E55096`): no play records, statistics,
+  "song_complete" event, leaderboards, friends' challenges, autosave, results screen or next song.
+- `IsBandCheating` answers yes: no stars, best scores or achievements (`should_update_achievements` asks it).
+- `quickplay_song_complete` does nothing and `challenge_qp_evaluate_progress` returns at once (it saves a challenge's
+  grade for a bot too).
+
+The watch starts only if those four were changed (`ghwor_cs_watch_guarded`): otherwise the song is played as usual.
+
+START opens the game's pause menu. The game gives a player with `bot_play = 1` another controller at a song's start,
+and then no START is that player's: a watched song passes that over (`guitar_support_init_players`).
+
+Three seconds after the song's end `ghwor_cs_watch_again` runs `restart_song`, as the pause menu's restart: the same
+song again (a list's other songs are not played). The log says each step (`[custom settings] watch: ...`).
+
 **How.** The panel is the game's own song-options panel; its pages are types of our own, drawn by our scripts
 (`src/imported_scripts.cpp`: `ghwor_cs_*`, and the game's `songlist_options_create_menu_options` and
 `ui_create_songlist_options`, whose first four items' flags are read by position). Their data and texts are globals

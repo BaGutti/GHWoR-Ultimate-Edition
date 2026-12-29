@@ -60,6 +60,7 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"guests_row", "G\xC3\xA4ste von %a: %b"}, {"kit_row", "Alex' Schlagzeug: %a"}, {"v_off", "Aus"},
               {"v_on", "An"}, {"v_normal", "Normal"}, {"v_80s", "80er"}, {"v_young", "Jung"}, {"v_zombie", "Zombie"},
               {"vocalist_male", "M\xC3\xA4nnerstimme: %a"}, {"vocalist_female", "Frauenstimme: %a"},
+              {"watch_off", "Band zusehen: Aus"}, {"watch_on", "Band zusehen: An"},
               {"vocalist_auto", "Automatisch"}};
     case 4:
       return {{"entry", "Param\xC3\xA8tres personnalis\xC3\xA9s >"}, {"title", "PARAM\xC3\x88TRES PERSONNALIS\xC3\x89S"},
@@ -75,6 +76,8 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"kit_row", "Batterie d'Alex : %a"}, {"v_off", "D\xC3\xA9sactiv\xC3\xA9"}, {"v_on", "Activ\xC3\xA9"},
               {"v_normal", "Normal"}, {"v_80s", "Ann\xC3\xA9" "es 80"}, {"v_young", "Jeune"}, {"v_zombie", "Zombie"},
               {"vocalist_male", "Voix masculine : %a"}, {"vocalist_female", "Voix f\xC3\xA9minine : %a"},
+              {"watch_off", "Regarder le groupe : D\xC3\xA9sactiv\xC3\xA9"},
+              {"watch_on", "Regarder le groupe : Activ\xC3\xA9"},
               {"vocalist_auto", "Automatique"}};
     case 5:
       return {{"entry", "Ajustes personalizados >"}, {"title", "AJUSTES PERSONALIZADOS"},
@@ -90,6 +93,7 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"v_on", "Activado"}, {"v_normal", "Normal"}, {"v_80s", "A\xC3\xB1os 80"}, {"v_young", "Joven"},
               {"v_zombie", "Zombi"},
               {"vocalist_male", "Voz masculina: %a"}, {"vocalist_female", "Voz femenina: %a"},
+              {"watch_off", "Ver a la banda: Desactivado"}, {"watch_on", "Ver a la banda: Activado"},
               {"vocalist_auto", "Autom\xC3\xA1" "tico"}};
     case 6:
       return {{"entry", "Impostazioni personalizzate >"}, {"title", "IMPOSTAZIONI PERSONALIZZATE"},
@@ -105,6 +109,7 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"v_on", "Attivato"}, {"v_normal", "Normale"}, {"v_80s", "Anni '80"}, {"v_young", "Giovane"},
               {"v_zombie", "Zombie"},
               {"vocalist_male", "Voce maschile: %a"}, {"vocalist_female", "Voce femminile: %a"},
+              {"watch_off", "Guarda la band: Disattivato"}, {"watch_on", "Guarda la band: Attivato"},
               {"vocalist_auto", "Automatico"}};
     default:
       return {{"entry", "Custom Settings >"}, {"title", "CUSTOM SETTINGS"},
@@ -119,6 +124,7 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"guests_row", "%a guests: %b"}, {"kit_row", "Alex's kit: %a"}, {"v_off", "Off"}, {"v_on", "On"},
               {"v_normal", "Normal"}, {"v_80s", "80s"}, {"v_young", "Young"}, {"v_zombie", "Zombie"},
               {"vocalist_male", "Male Vocals: %a"}, {"vocalist_female", "Female Vocals: %a"},
+              {"watch_off", "Watch the Band: Off"}, {"watch_on", "Watch the Band: On"},
               {"vocalist_auto", "Automatic"}};
   }
 }
@@ -184,6 +190,28 @@ bool LocalGame() {
   return node && base[node + 2] == kTypeInteger && L32(base, node + 12) == 1;
 }
 
+// Watch the Band's steps, as its scripts mark them in ghwor_cs_trace: logged and cleared.
+void LogWatch(uint8_t* base) {
+  static constexpr const char* kSteps[] = {"a song starts watched: nothing of it is saved",
+                                           "a song starts, not watched",
+                                           "the watched song ended: the game's end of song not run",
+                                           "a song ended: the game's own end of song",
+                                           "the watched song starts again (restart_song)",
+                                           "a player's bot_play given back",
+                                           "a saver passed over",
+                                           "the pause menu opens"};
+  const uint32_t node = GlobalNode(base, QbKey("ghwor_cs_trace"));
+  if (!node || base[node + 2] != kTypeArray) return;
+  const uint32_t array = L32(base, node + 12);
+  if (!array || L32(base, array + 4) < kMaxPlayers) return;
+  const uint32_t values = L32(base, array + 8);
+  for (uint32_t i = 0; i < std::size(kSteps); ++i) {
+    if (L32(base, values + 4 * i) != 1) continue;
+    S32(base, values + 4 * i, 0);
+    REXLOG_INFO("[custom settings] watch: {}", kSteps[i]);
+  }
+}
+
 }  // namespace
 
 namespace custom_settings {
@@ -195,15 +223,18 @@ std::map<std::string, std::string> MenuTexts() {
 }
 
 uint32_t GlobalsBytes() {
-  // 12 globals, the texts' struct (40 components and their texts), the All Strums array (8 values).
+  // 12 globals, the texts' struct (40 components and their texts), the All Strums array (8 values), and Watch the
+  // Band's 6 globals and its two arrays (8 values each).
   // And the calibration screen's step text and the main menu's quit pill (two globals with their texts, a flag).
-  return 12 * 20 + 8 + 40 * 16 + 40 * 112 + 12 + kMaxPlayers * 4 + 3 * 20 + 2 * 112;
+  return 12 * 20 + 8 + 40 * 16 + 40 * 112 + 12 + kMaxPlayers * 4 + 3 * 20 + 2 * 112 + 6 * 20 +
+         2 * (12 + kMaxPlayers * 4);
 }
 
 bool SetGlobals(uint8_t* base, Arena& arena) {
   StructBuilder texts(base, arena);
   for (const auto& [key, text] : Texts()) texts.Add(QbKey(key), kTypeWideString, GuestWideString(base, arena, text));
   const std::vector<uint32_t> strums(kMaxPlayers, 0);
+  const std::vector<uint32_t> not_kept(kMaxPlayers, uint32_t(-1));  // Watch the Band: no player's bot_play kept
   const bool on = ghwor::GetSettings().custom_settings.Get();
   const bool ok = !arena.failed() &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_on"), kTypeInteger, on ? 1 : 0) &&
@@ -219,6 +250,14 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
                   SetGlobal(base, arena, QbKey("ghwor_vocalist_voice"), kTypeName, kNone) &&
                   SetGlobal(base, arena, QbKey("ghwor_vocalist_slot"), kTypeInteger, 0) &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_speed"), kTypeInteger, 100) &&
+                  SetGlobal(base, arena, QbKey("ghwor_cs_watch"), kTypeInteger, 0) &&
+                  SetGlobal(base, arena, QbKey("ghwor_cs_watching"), kTypeInteger, 0) &&
+                  SetGlobal(base, arena, QbKey("ghwor_cs_watch_bot"), kTypeArray,
+                            MakeArray(base, arena, kTypeInteger, not_kept, 0)) &&
+                  SetGlobal(base, arena, QbKey("ghwor_cs_trace"), kTypeArray,
+                            MakeArray(base, arena, kTypeInteger, strums, 0)) &&
+                  SetGlobal(base, arena, QbKey("ghwor_cs_watch_performance"), kTypeInteger, uint32_t(-1)) &&
+                  SetGlobal(base, arena, QbKey("ghwor_cs_watch_hud"), kTypeInteger, uint32_t(-1)) &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_main_options"), kTypeArray,
                             MakeArray(base, arena, kTypeStruct, {}, 0x00010000)) &&
                   SetGlobal(base, arena, QbKey("ghwor_calibration_step_text"), kTypeWideString,
@@ -242,6 +281,7 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
 void OnMainFrame() {
   uint8_t* base = GuestBase();
   if (!base) return;
+  LogWatch(base);
   const uint32_t save = GlobalNode(base, QbKey("ghwor_cs_save"));
   if (!save || L32(base, save + 12) != 1) return;
   S32(base, save + 12, 0);
