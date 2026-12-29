@@ -139,6 +139,10 @@ class Settings final : public rex::SettingOwner {
   REX_SETTING(bool, clonehero_notes, true,
               "Notes the game's own charts hardly use can be hit: chords in a tap phrase, and a note "
               "on a lower fret than a sustain still held; false = as on the console (neither can be hit)");
+  // src/song_title_look.cpp (docs/technical/song-title-looks.md)
+  REX_SETTING(bool, song_title_looks, true,
+              "A song imported from another Guitar Hero shows its title at its start with that game's own fonts "
+              "and colors, when their pak (data\\pak\\ghwor_title_<game>.pak) is there; false = WoR's look");
   // src/lyrics.cpp
   // src/custom_settings.cpp
   REX_SETTING(bool, custom_settings, true,
