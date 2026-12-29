@@ -399,16 +399,15 @@ void PatchRestore(Text& t) {
   t.Insert(1, "// Imported characters (imported_band_apply): the players' own characters back.\nimported_band_restore");
 }
 
-// ui_destroy_gameplay, the song left: the characters back (with imports), and Custom Settings' song speed back to 1
-// for the menus behind it (ghwor_cs_speed_reset, local_docs/174 step 4).
+// ui_destroy_gameplay, the song's screen gone (the pause menu's too): the characters back (with imports).
 void PatchDestroyGameplay(Text& t) {
-  t.Insert(1, "ghwor_cs_speed_reset");
   if (g_with_imports) PatchRestore(t);
 }
 
-// ui_deinit_gameplay, the song's screen gone for good: Watch the Band's bot and modifiers back. Not in
-// ui_destroy_gameplay, which the pause menu runs too: a watched song resumed had no bot any more.
-void PatchDeinitGameplay(Text& t) { t.Insert(1, "ghwor_cs_watch_restore"); }
+// ui_deinit_gameplay, the song's screen gone for good: Custom Settings' song speed back to 1 for the menus behind it
+// (ghwor_cs_speed_reset, local_docs/174 step 4), and Watch the Band's bot and modifiers back. Not in
+// ui_destroy_gameplay, which the pause menu runs too: a song resumed went on at speed 1, a watched one with no bot.
+void PatchDeinitGameplay(Text& t) { t.Insert(1, "ghwor_cs_speed_reset\nghwor_cs_watch_restore"); }
 
 // persistent_band_get_correct_vocals_character: for a singer the game plays (a part no one plays, and the song says
 // the singer's sex) it takes the player's own character again (character_id, not the chosen one), so a song's band
@@ -5937,7 +5936,7 @@ endif
 Change current_speedfactor = <speed>
 endscript
 
-// The song left (our ui_destroy_gameplay): speed 1 again, the scene too (a song quit in the middle left it at the song's
+// The song left (our ui_deinit_gameplay): speed 1 again, the scene too (a song quit in the middle left it at the song's
 // speed; the song's end sets its own).
 script ghwor_cs_speed_reset
 if ( $game_mode = practice )
