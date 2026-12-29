@@ -34,6 +34,10 @@ bool SongShown();
 // The same without the pause menu: a song that goes on now.
 bool SongRuns();
 
+// Whether a song's results wait for the player, with a playlist's next song already set up behind them (its players
+// updated each frame): a menu, though the players' updates alone say a song.
+bool ResultsShown();
+
 // Once a frame on the game's main thread (GHWoRMainFrameHook): reads what the two above ask of the scripts.
 void UpdateSong();
 

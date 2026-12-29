@@ -52,6 +52,12 @@ bool DrawnRecently(const std::atomic<int64_t>& mark) {
 std::atomic<bool> g_song_on{false};
 std::atomic<bool> g_song_runs{false};
 
+// The scripts' flag of the results screens (no name known): each of them (ui_init_song_breakdown and its kin) sets it to
+// 1 and $playing_song to 0, leaving them sets it to 0, and start_gem_scroller waits for that before the next song's
+// $playing_song = 1. Both are asked, so that a flag left at 1 could not take a song's keys away.
+constexpr uint32_t kResultsWaitKey = 0x395B94FA;
+std::atomic<bool> g_results_shown{false};
+
 bool InSong() { return ghwor::SongShown() && !DrawnRecently(g_picture_drawn); }
 
 // Black over the sides of the image, where the 2D layer is not (the 16:9 area in the middle, as wide as the image over
@@ -97,6 +103,8 @@ bool SongShown() {
 
 bool SongRuns() { return g_song_runs.load(std::memory_order_relaxed) && !LoadingShown(); }
 
+bool ResultsShown() { return g_results_shown.load(std::memory_order_relaxed); }
+
 void UpdateSong() {
   static const uint32_t key = guest_qb::QbKey("playing_song");
   const uint8_t* base = GuestBase();
@@ -104,6 +112,8 @@ void UpdateSong() {
   const bool on = node && guest_qb::L32(base, node + 12) == 1;
   g_song_on.store(on, std::memory_order_relaxed);
   g_song_runs.store(on && !ingame_menu::SongPaused(), std::memory_order_relaxed);
+  const uint32_t wait = base ? guest_qb::GlobalNode(base, kResultsWaitKey) : 0;
+  g_results_shown.store(!on && wait && guest_qb::L32(base, wait + 12) == 1, std::memory_order_relaxed);
 }
 
 double AspectFactor() { return g_aspect_factor.load(std::memory_order_relaxed); }
