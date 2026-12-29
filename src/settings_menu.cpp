@@ -22,6 +22,7 @@
 #include "player_choices.h"
 #include "players.h"
 #include "settings.h"
+#include "song_filters.h"
 #include "startup.h"
 #include "widescreen.h"
 
@@ -525,6 +526,7 @@ Section GraphicsSection(const Builder& b, const Texts& t, const launcher::Texts&
                           "ghwor_fx_depth_of_field_strength", "ghwor_fx_motion_blur_strength"}) {
     section.rows.push_back(b.Option(key, When::kNow));
   }
+  section.rows.push_back(b.Option("ghwor_fx_song_filters", When::kNow, [] { song_filters::ApplySwitch(); }));
   section.rows.push_back(Group(t.image));
   section.rows.push_back(b.Option("ghwor_scene_every_frame", When::kRestart));
   if (!native_x_renderer::Renders()) return section;

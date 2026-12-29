@@ -517,6 +517,11 @@ class Settings final : public rex::SettingOwner {
   REX_SETTING(bool, fx_vignette, true,
               "Screen effects: the vignette, the corners darkened where a venue or a moment turns it on; "
               "false = off");
+  // src/song_filters.cpp
+  REX_SETTING(bool, fx_song_filters, true,
+              "Screen effects: the screen filters of the songs imported from GH Metallica, Smash Hits, GH Van Halen and "
+              "World Tour: Definitive Edition (parts of a song in black and white, sepia or a tint); false = off. They "
+              "need the color correction");
   // src/song_clock.cpp
   REX_SETTING(bool, song_clock_exact, true,
               "The song's clock advanced by the time between the vertical blanks themselves: it no longer gains "

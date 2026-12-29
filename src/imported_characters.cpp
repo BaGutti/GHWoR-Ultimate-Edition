@@ -61,6 +61,7 @@
 #include "imported_venues.h"
 #include "player_slots.h"
 #include "settings_menu.h"
+#include "song_filters.h"
 #include "qb_script.h"
 #include "song_sources.h"
 #include "custom_settings.h"
@@ -2121,8 +2122,8 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   need += 20;  // imported_round_now
   const std::vector<uint32_t> song_events = ImportedSongEvents();
   if (const uint32_t valid = GlobalArray(base, "g_valid_script_events")) {
-    // AddValidScriptEvent: up to three names and the songs' own events, a new list for each
-    const uint32_t names = 3 + uint32_t(song_events.size());
+    // AddValidScriptEvent: up to four names and the songs' own events, a new list for each
+    const uint32_t names = 4 + uint32_t(song_events.size());
     need += names * 4 * (L32(base, valid + 4) + names);
   }
   need += 20 + 8 + 16 * uint32_t(singer_guitar.size()) + 20 + 20;  // imported_vocalist_guitar_*, imported_drummer_mocap
@@ -2161,6 +2162,7 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   need += 20 + 16;  // ghwor_venue_bag, an empty struct
   need += 4 * 20 + 8 + 12 * 16 + 2048;  // the search's globals and texts (SongSearchTexts)
   need += custom_settings::GlobalsBytes();  // Custom Settings (src/custom_settings.cpp)
+  need += ghwor::song_filters::GlobalsBytes();  // the songs' screen filters (src/song_filters.cpp)
   need += wor_venues::GlobalsBytes();       // the game's venues switched off (src/venues.cpp)
   need += ghwor::player_slots::GlobalsBytes();  // the main menu's players (src/player_slots.cpp)
   need += ghwor::settings_menu::GlobalsBytes();  // the item of Options (src/settings_menu.cpp)
@@ -2224,6 +2226,8 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   custom_settings::SetGlobals(base, arena);
   // The game's own venues switched off in the launcher (src/venues.cpp; our is_venue_unlocked).
   wor_venues::SetGlobals(base, arena);
+  // The songs' screen filters (src/song_filters.cpp; our imported_screen_filter).
+  ghwor::song_filters::SetGlobals(base, arena);
   // The players who joined on the main menu (src/player_slots.cpp; our ghwor_slots_*).
   ghwor::player_slots::SetGlobals(base, arena);
   // The launcher's settings in the game's Options (src/settings_menu.cpp; our ghwor_open_settings).
@@ -2357,6 +2361,9 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   if (!AddValidScriptEvent(base, arena, "BandManager_ShowInstrument")) {
     REXLOG_WARN("[imported songs] BandManager_ShowInstrument not made a valid scriptevent: an instrument a community "
                 "song hides with it stays hidden");
+  }
+  if (!AddValidScriptEvent(base, arena, "imported_screen_filter")) {
+    REXLOG_WARN("[song filters] imported_screen_filter not made a valid scriptevent: the songs' screen filters not shown");
   }
   int events_made = 0;
   for (const uint32_t key : song_events) events_made += AddValidScriptEventKey(base, arena, key) ? 1 : 0;
