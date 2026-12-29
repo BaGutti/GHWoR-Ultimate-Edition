@@ -1052,6 +1052,7 @@ constexpr std::pair<const char*, const char*> kGames[] = {
 //                          drummer, vocalist (a profile the game has, or none)}]: a member switched off is another look
 //                          of the same character when one is on
 //   imported_band_saved    the players' own characters while a band plays (imported_band_restore)
+//   imported_freeplay_saved  the same for Party Play's band members (imported_freeplay_band)
 constexpr uint8_t kTypeLocalString = 0x1C;
 constexpr const char* kPositions[] = {"guitarist", "bassist", "drummer", "vocalist"};
 
@@ -1428,12 +1429,13 @@ bool SetSongBands(uint8_t* base, rex::kernel::ISystemHeap* memory, const std::ve
     if (guest_games.count(game)) row("guests", game, text);
     if (std::string_view(game) == "ghvh" && alex_kits) row("kit", game, text);
   }
-  StructBuilder saved(base, arena);
+  StructBuilder saved(base, arena), freeplay_saved(base, arena);
   bool ok = !arena.failed() &&
             SetGlobal(base, arena, QbKey("imported_song_bands"), kTypeArray,
                       MakeStructArray(base, arena, entries, empty_word)) &&
             SetGlobal(base, arena, QbKey("imported_band_songs"), kTypeStruct, flags.address()) &&
             SetGlobal(base, arena, QbKey("imported_band_saved"), kTypeStruct, saved.address()) &&
+            SetGlobal(base, arena, QbKey("imported_freeplay_saved"), kTypeStruct, freeplay_saved.address()) &&
             SetGlobal(base, arena, QbKey("imported_auto_assign"), kTypeName, QbKey(mode)) &&
             SetGlobal(base, arena, QbKey("ghwor_cs_character_rows"), kTypeArray,
                       MakeStructArray(base, arena, rows, empty_word));

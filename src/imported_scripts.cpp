@@ -1583,6 +1583,12 @@ void PatchSingerPrepare(Text& t) {
       "persistent_band_get_correct_vocals_character player = ( <player_infos_in_use> [ <#1993C98E> ] )";
   constexpr std::string_view kEach = "repeat 4";
   t.Insert(Need(t.Find(kEach, Need(t.Find(kFreeplay), kFreeplay)), kEach) + 1, "imported_freeplay_singer");
+  if (g_with_imports) {
+    constexpr std::string_view kPlayers = "get_player_infos_in_use";
+    t.Insert(Need(t.Find(kPlayers), kPlayers),
+             "// Imported characters: Party Play's band for the song, before its singer's sex is looked at.\n"
+             "imported_freeplay_band");
+  }
   constexpr std::string_view kSong = "Playlist_GetCurrentSong";
   constexpr std::string_view kPosition = "position_part = <part>";
   t.Insert(Need(t.Find(kSong), kSong) + 1,
@@ -3172,22 +3178,9 @@ endif
 return on = <on> singer = ( <flags> . singer ) guest = ( <flags> . guest )
 endscript
 
-// Called at change_band_for_song's end outside career. In Quickplay+ off the network, a song of $imported_song_bands
-// (its name or its title and artist) gets its band: each part's player the member of that part ($imported_auto_assign: bots, the
-// parts no one plays; all, every part); a guitarist with the song's guitar is a profile of its own (the C++'s variant).
-script imported_band_apply
-imported_band_restore
-if ( $imported_auto_assign = off )
-    return
-endif
-// online with someone else (with online play on, alone is an internet session too: local_docs/174)
-if NOT ghwor_cs_allowed
-    return
-endif
-gamemode_gettype
-if NOT ( <type> = quickplay )
-    return
-endif
+// The current song's entry of $imported_song_bands that plays now (band), by its name or by its title and artist
+// (local_docs/164 section 5): its band in its game's look now, or its guests while they are on (imported_band_entry_on).
+script imported_band_for_song
 Playlist_GetCurrentSong
 if ( <current_song> = null OR <current_song> = none )
     return
@@ -3238,7 +3231,29 @@ begin
     endif
     i = ( <i> + 1 )
 repeat <num_songs>
-if ( <found> = 0 )
+if ( <found> = 1 )
+    return band = <band>
+endif
+endscript
+
+// Called at change_band_for_song's end outside career. In Quickplay+ off the network, a song of $imported_song_bands
+// (its name or its title and artist) gets its band: each part's player the member of that part ($imported_auto_assign: bots, the
+// parts no one plays; all, every part); a guitarist with the song's guitar is a profile of its own (the C++'s variant).
+script imported_band_apply
+imported_band_restore
+if ( $imported_auto_assign = off )
+    return
+endif
+// online with someone else (with online play on, alone is an internet session too: local_docs/174)
+if NOT ghwor_cs_allowed
+    return
+endif
+gamemode_gettype
+if NOT ( <type> = quickplay )
+    return
+endif
+imported_band_for_song
+if NOT GotParam struct{band}
     return
 endif
 saved = { }
@@ -3306,6 +3321,31 @@ repeat <max_players>
 Change imported_band_saved = { }
 endscript
 
+// A look's kit variant now (variant), for a look of $imported_kit_variants: the chosen kit's, or the venue's.
+script imported_kit_variant_now
+variant = ( ( $imported_kit_variants ) . <look> )
+// a look whose kit is chosen (Alex's, $imported_kit_now_ghvh: Custom Settings changes it)
+if StructureContains structure = ( $imported_kit_choices ) <look>
+    choices = ( ( $imported_kit_choices ) . <look> )
+    GetArraySize <choices>
+    k = ( ( $imported_kit_now_ghvh ) - 1 )
+    if ( ( <k> >= 0 ) AND ( <k> < <array_size> ) )
+        if NOT ( ( <choices> [ <k> ] ) = none )
+            variant = ( <choices> [ <k> ] )
+        endif
+    endif
+endif
+venue_kits = ( $imported_kit_venue_variants )
+if StructureContains structure = <venue_kits> <look>
+    per_venue = ( <venue_kits> . <look> )
+    level = ( $current_level )
+    if StructureContains structure = <per_venue> <level>
+        variant = ( <per_venue> . <level> )
+    endif
+endif
+return variant = <variant>
+endscript
+
 // Called after imported_band_apply (local_docs/114). A look with a drum kit of its own ($imported_kit_variants: Lars
 // Ulrich's, Alex Van Halen's) that drums a song whose clips give the drummer a capture ($imported_drummer_capture_songs)
 // plays its kit variant there: the same look with that kit, and its drummer skeleton with the kit's pieces where the
@@ -3346,26 +3386,7 @@ begin
             look = <character_id>
         endif
         if StructureContains structure = <kits> <look>
-            variant = ( <kits> . <look> )
-            // a look whose kit is chosen (Alex's, $imported_kit_now_ghvh: Custom Settings changes it)
-            if StructureContains structure = ( $imported_kit_choices ) <look>
-                choices = ( ( $imported_kit_choices ) . <look> )
-                GetArraySize <choices>
-                k = ( ( $imported_kit_now_ghvh ) - 1 )
-                if ( ( <k> >= 0 ) AND ( <k> < <array_size> ) )
-                    if NOT ( ( <choices> [ <k> ] ) = none )
-                        variant = ( <choices> [ <k> ] )
-                    endif
-                endif
-            endif
-            venue_kits = ( $imported_kit_venue_variants )
-            if StructureContains structure = <venue_kits> <look>
-                per_venue = ( <venue_kits> . <look> )
-                level = ( $current_level )
-                if StructureContains structure = <per_venue> <level>
-                    variant = ( <per_venue> . <level> )
-                endif
-            endif
+            imported_kit_variant_now look = <look>
             GetPlayerInfo <player> chosen_character_savegame
             FormatText checksumname = key "player%i" i = <player>
             AddParam structure_name = saved name = <key> value = { id = <chosen_character_id> savegame = <chosen_character_savegame> member = <variant> }
@@ -3404,10 +3425,130 @@ repeat <max_players>
 Change imported_kit_saved = { }
 endscript
 
-// true while the player plays the member imported_band_apply gave it (persistent_band_get_correct_vocals_character
+// The song's band in Party Play and the menu's demo, which keep their band ($g_persistent_band_data) from song to song
+// and never read the players' chosen characters: called before the game looks at the singer's sex there
+// (PatchSingerPrepare). Each member plays the song's artist of its part, or its own character again, kept in
+// $imported_freeplay_saved while an artist has its place ($imported_auto_assign bots: the parts no one plays). The new
+// character is written into the band's data at once: the game writes it only when the model is built, and
+// persistent_band_get_correct_vocals_character and imported_freeplay_singer read it before.
+script imported_freeplay_band
+gamemode_gettype
+if NOT ( <type> = freeplay )
+    return
+endif
+no_band = { guitarist = none bassist = none drummer = none vocalist = none }
+song_band = <no_band>
+if NOT ( $imported_auto_assign = off )
+    if ghwor_cs_allowed
+        imported_band_for_song
+        if GotParam struct{band}
+            song_band = <band>
+        endif
+    endif
+endif
+// the characters being built (the menu's band, on the way back from it) finished first, as the game waits for these
+// after us: the band's data has the former ones until then
+begin
+    #8E3BF692
+    if #66F6D3FA
+        break
+    endif
+    wait struct{1,gameframe}
+repeat
+old_saved = ( $imported_freeplay_saved )
+saved = { }
+given = { }
+i = 0
+begin
+    data = ( $g_persistent_band_data [ <i> ] )
+    player = ( <data> . player )
+    if ( <player> < 1 )
+        player = ( <i> + 1 )
+    endif
+    GetPlayerInfo <player> part
+    // its own character: the one kept, unless another took the artist's place meanwhile
+    own = ( <data> . character_id )
+    own_savegame = ( <data> . savegame )
+    FormatText checksumname = key "musician%i" i = <i>
+    if StructureContains structure = <old_saved> <key>
+        entry = ( <old_saved> . <key> )
+        if ( <own> = ( <entry> . member ) )
+            own = ( <entry> . id )
+            own_savegame = ( <entry> . savegame )
+        endif
+    endif
+    member = none
+    if ( <part> = guitar )
+        member = ( <song_band> . guitarist )
+    elseif ( <part> = bass )
+        member = ( <song_band> . bassist )
+    elseif ( <part> = drum )
+        member = ( <song_band> . drummer )
+    elseif ( <part> = vocals )
+        member = ( <song_band> . vocalist )
+    endif
+    if ( $imported_auto_assign = bots )
+        GetPlayerInfo <player> freeplay_state
+        if NOT ( <freeplay_state> = dropped )
+            member = none
+        endif
+    endif
+    if NOT ( <member> = none )
+        if StructureContains structure = <given> <member>
+            member = none
+        endif
+    endif
+    target = <own>
+    target_savegame = <own_savegame>
+    if NOT ( <member> = none )
+        AddParam structure_name = given name = <member> value = 1
+        // a drummer with a kit of its own in a song of a drummer's capture (imported_kit_apply)
+        if ( <part> = drum )
+            Playlist_GetCurrentSong
+            if StructureContains structure = ( $imported_drummer_capture_songs ) <current_song>
+                if StructureContains structure = ( $imported_kit_variants ) <member>
+                    imported_kit_variant_now look = <member>
+                    member = <variant>
+                    Change imported_kit_cymbal_4_now = 1
+                endif
+            endif
+        endif
+        AddParam structure_name = saved name = <key> value = { id = <own> savegame = <own_savegame> member = <member> }
+        target = <member>
+        if ( <target_savegame> < 0 )
+            get_persistent_band_savegame
+            target_savegame = <savegame>
+        endif
+    endif
+    if NOT ( ( <data> . character_id ) = <target> )
+        #AB26B571 index = <i> character_id = <target> savegame = <target_savegame>
+        imported_override = { character_id = <target> savegame = <target_savegame> part = <part> }
+        persistent_band_refresh_character index = <i> player = <player> override = <imported_override>
+    endif
+    i = ( <i> + 1 )
+repeat 4
+Change imported_freeplay_saved = <saved>
+endscript
+
+// true while the player plays the member imported_band_apply (or, in Party Play, imported_freeplay_band) gave it (persistent_band_get_correct_vocals_character
 // leaves it then).
 script imported_band_holds
 RequireParams struct{[n:player],all}
+if ( $game_mode = freeplay )
+    GetPlayerInfo <player> band_member
+    persistent_band_get_index_from_object_id object = <band_member>
+    if NOT GotParam struct{index}
+        return struct{false}
+    endif
+    saved = ( $imported_freeplay_saved )
+    FormatText checksumname = key "musician%i" i = <index>
+    if StructureContains structure = <saved> <key>
+        if ( ( ( $g_persistent_band_data [ <index> ] ) . character_id ) = ( ( <saved> . <key> ) . member ) )
+            return struct{true}
+        endif
+    endif
+    return struct{false}
+endif
 saved = ( $imported_band_saved )
 FormatText checksumname = key "player%i" i = <player>
 if StructureContains structure = <saved> <key>
