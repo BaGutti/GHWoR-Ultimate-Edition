@@ -2030,8 +2030,8 @@ void PatchContentLost(Text& t) {
 // ghwor_song_note: 1 the song starts loading, 2 it was given up (or nothing is loading), 3 its pak failed, 4 its audio.
 // (5, the content was lost, is PatchDownloadLost's: which song it was is the host's to say.)
 constexpr std::string_view kBrokenSongScripts = R"qb(
-script ghwor_song_note
-struct{song=none,what=0}
+// The defaults go on the name's own line: on the next one the engine does not take them as such.
+script ghwor_song_note struct{song=none,what=0}
 Change ghwor_song_note_song = <song>
 Change ghwor_song_note_what = <what>
 if ( <what> > 2 )
