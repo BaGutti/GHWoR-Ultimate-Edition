@@ -247,11 +247,15 @@ void PatchRestore(Text& t) {
 }
 
 // ui_destroy_gameplay, the song left: the characters back (with imports), and Custom Settings' song speed back to 1
-// for the menus behind it (ghwor_cs_speed_reset, local_docs/174 step 4). Watch the Band's bot and modifiers back.
+// for the menus behind it (ghwor_cs_speed_reset, local_docs/174 step 4).
 void PatchDestroyGameplay(Text& t) {
-  t.Insert(1, "ghwor_cs_speed_reset\nghwor_cs_watch_restore");
+  t.Insert(1, "ghwor_cs_speed_reset");
   if (g_with_imports) PatchRestore(t);
 }
+
+// ui_deinit_gameplay, the song's screen gone for good: Watch the Band's bot and modifiers back. Not in
+// ui_destroy_gameplay, which the pause menu runs too: a watched song resumed had no bot any more.
+void PatchDeinitGameplay(Text& t) { t.Insert(1, "ghwor_cs_watch_restore"); }
 
 // persistent_band_get_correct_vocals_character: for a singer the game plays (a part no one plays, and the song says
 // the singer's sex) it takes the player's own character again (character_id, not the chosen one), so a song's band
@@ -1936,6 +1940,13 @@ void PatchWatchSongWon(Text& t) {
       std::string(kEnd) + "\nendif";
 }
 
+// GuitarEvent_SongFailed: a watched song goes on, whatever notes the bot missed (the machine too slow for it), as with
+// the game's No Fail, which is a player's own option and is left alone.
+void PatchWatchSongFailed(Text& t) {
+  if (g_with_imports) PatchRestore(t);
+  t.Insert(1, "if ( $ghwor_cs_watching = 1 )\n    return\nendif");  // before the characters go back
+}
+
 // A song's end turns off every cheat its players have not unlocked with the game's codes (invalidate_globaltags,
 // from kill_gem_scroller): with Custom Settings on they are chosen in the song list, unlocked or not, and stay.
 void PatchCustomSettingsLocked(Text& t) {
@@ -2422,8 +2433,9 @@ constexpr Patcher kPatchers[] = {
     {"ui_create_character_selection", PatchCreatorList},
     {"band_lobby_select_rocker", PatchLobbyAccept, true},
     {"band_lobby_cancel_select_rocker", PatchLobbyCancel, true},
-    {"GuitarEvent_SongFailed", PatchRestore},
+    {"GuitarEvent_SongFailed", PatchWatchSongFailed, true},
     {"ui_destroy_gameplay", PatchDestroyGameplay, true},
+    {"ui_deinit_gameplay", PatchDeinitGameplay, true},
     {"is_venue_unlocked", PatchVenueUnlocked, true},
     {"is_moment_flag_enabled", PatchMomentFlag},
     {"band_lobby_build_select_venue_submenu", PatchVenueMenu},
@@ -5623,6 +5635,9 @@ endscript
 // nothing is saved (ghwor_cs_watching). What was there is kept the first time, for ghwor_cs_watch_restore.
 script ghwor_cs_watch_apply
 KillSpawnedScript struct{name=ghwor_cs_watch_again}
+KillSpawnedScript struct{name=ghwor_cs_watch_pause}
+repeated = ( $ghwor_cs_watch_repeat )
+Change ghwor_cs_watch_repeat = 0
 watching = 0
 if ( ( $game_mode = quickplay ) AND ( $ghwor_cs_on = 1 ) AND ( $ghwor_cs_watch = 1 ) )
     if ghwor_cs_allowed
@@ -5638,6 +5653,9 @@ if ( <watching> = 0 )
     return
 endif
 SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 0 newvalue = 1
+if ( <repeated> = 1 )
+    SpawnScriptLater ghwor_cs_watch_pause
+endif
 if ( $ghwor_cs_watch_performance = -1 )
     ghwor_cs_state name = "PerformanceMode" player = 1
     Change ghwor_cs_watch_performance = <state>
@@ -5674,6 +5692,7 @@ endscript
 // left with a bot's controller (the game keeps the own one in #917569B3) gets it back too.
 script ghwor_cs_watch_restore
 KillSpawnedScript struct{name=ghwor_cs_watch_again}
+KillSpawnedScript struct{name=ghwor_cs_watch_pause}
 p = 1
 begin
     was = ( ( $ghwor_cs_watch_bot ) [ ( <p> - 1 ) ] )
@@ -5704,8 +5723,11 @@ endif
 endscript
 
 // A watched song's end (our GuitarEvent_SongWon): after some 3 s of the game not paused (180 frames), the game's
-// restart_song, the same song. None if the song is left, or started again from the pause menu meanwhile.
+// restart_song, the same song. No START meanwhile, as at the game's own end of a song (#51E55096): a song paused and
+// resumed there did not start again. ghwor_cs_watch_pause gives it back. None if the song is left, or started again
+// from the pause menu meanwhile.
 script ghwor_cs_watch_again
+disable_pause
 SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 2 newvalue = 1
 n = 0
 begin
@@ -5723,7 +5745,33 @@ begin
     wait struct{1,gameframe}
 repeat
 SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 4 newvalue = 1
+Change ghwor_cs_watch_repeat = 1
 SpawnScriptLater restart_song
+endscript
+
+// START in the song started again (ghwor_cs_watch_apply). restart_song takes it away (disable_pause), and the pause
+// menu gives it back as it closes: with no menu, here, once the song is under way, by what the game waits for as a
+// song's screen opens (#59148BCA), and with its opening over.
+script ghwor_cs_watch_pause
+begin
+    ready = 1
+    if ScriptIsRunning struct{restart_song}
+        ready = 0
+    endif
+    if ScriptIsRunning struct{restart_gem_scroller}
+        ready = 0
+    endif
+    if NOT ( $current_playing_transition = none )
+        ready = 0
+    endif
+    if ( <ready> = 1 )
+        break
+    endif
+    wait struct{1,gameframe}
+repeat
+if ( $ghwor_cs_watching = 1 )
+    enable_pause
+endif
 endscript
 
 // Watch the Band's row, and its choice.

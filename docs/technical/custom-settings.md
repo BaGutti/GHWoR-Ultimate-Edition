@@ -24,7 +24,7 @@ nor taps.
 **Watch the Band** (`$ghwor_cs_watch`, the first page's last row, Quickplay+ only, nobody else; off at each start of
 the game). At each song's start (`ghwor_cs_watch_apply`) every local player's `bot_play` is 1, so the game's own bot
 plays, and Performance Mode and HUD Free Mode are on; what was there is kept and put back when the song is left
-(`ghwor_cs_watch_restore`, from `ui_destroy_gameplay`, and at the next song's start). The game's scripts' names in
+(`ghwor_cs_watch_restore`, from `ui_deinit_gameplay`, and at the next song's start). The game's scripts' names in
 `#...` are their keys.
 
 Nothing of a watched song is saved (`$ghwor_cs_watching`):
@@ -36,11 +36,20 @@ Nothing of a watched song is saved (`$ghwor_cs_watching`):
 
 The watch starts only if those four were changed (`ghwor_cs_watch_guarded`): otherwise the song is played as usual.
 
+With Guitar Hero III's layout on (`gamepad_guitar_layout`, `keyboard_guitar_layout`) the gameplay takes the player for a
+controller, and the bot then hits no note and fails the song. In a watched song the layout is left out
+(`custom_settings::Watching`, asked by `src/controller_layout.cpp`); the next song has it again.
+
+A watched song cannot be failed: `GuitarEvent_SongFailed` returns at once. The game's No Fail is not touched.
+
 START opens the game's pause menu. The game gives a player with `bot_play = 1` another controller at a song's start,
 and then no START is that player's: a watched song passes that over (`guitar_support_init_players`).
 
 Three seconds after the song's end `ghwor_cs_watch_again` runs `restart_song`, as the pause menu's restart: the same
-song again (a list's other songs are not played). The log says each step (`[custom settings] watch: ...`).
+song again (a list's other songs are not played). START does nothing from the song's end until the song has started
+again: a song paused and resumed in those seconds did not start again, and the game takes START away at its own end of
+a song too. `restart_song` does not give it back (the pause menu does as it closes), so `ghwor_cs_watch_pause` does,
+once the song is under way. The log says each step (`[custom settings] watch: ...`).
 
 **How.** The panel is the game's own song-options panel; its pages are types of our own, drawn by our scripts
 (`src/imported_scripts.cpp`: `ghwor_cs_*`, and the game's `songlist_options_create_menu_options` and

@@ -37,6 +37,7 @@
 // one goes on. A fret pressed outside the note still ends it all, and a sustain without an earlier note's is GH III's.
 // docs/technical/controller-gh3-layout.md, local_docs/21-gh3-controller.md.
 
+#include "custom_settings.h"
 #include "keyboard.h"
 
 #include <rex/hid/input_system.h>
@@ -63,11 +64,12 @@ bool PlaysGh3Layout(uint32_t port) {
     return false;  // no controller of this PC (a remote or computer player)
   }
   rex::hid::IInputSystem* input = ghwor::InputSystem();
-  const bool gh3 = input && input->PlaysGh3Layout(port);
+  // A watched song's players are the game's bot, which plays a guitar: on the controller code it hits no note.
+  const bool gh3 = input && input->PlaysGh3Layout(port) && !custom_settings::Watching();
   if (g_logged[port].exchange(gh3 ? 1 : 0) != (gh3 ? 1 : 0)) {
     REXLOG_INFO("[controller layout] port {}: {}", port,
                 gh3 ? "a controller (or the keyboard) on Guitar Hero III's layout, played by the game's controller code"
-                    : "a guitar (or a controller or the keyboard as one), played as one");
+                    : "a guitar (or a controller or the keyboard as one, or the game's bot), played as one");
   }
   return gh3;
 }
