@@ -905,8 +905,16 @@ void PatchZoneCompare(Text& t) {
 // start_gem_scroller: the music not started yet (the lyrics' display waits for it, below), and the zone's compare.
 void PatchGemScrollerStart(Text& t) {
   t.Insert(1, "// The music not started yet: the lyrics' display stays hidden until it does (local_docs/191).\n"
-              "Change ghwor_music_started = 0");
+              "Change ghwor_music_started = 0\n"
+              "imported_screen_filter_off");
   if (g_with_imports) PatchZoneCompare(t);
+}
+
+// The song's screen filter (kSongFilterScripts) off as the song ends, however it does: won, failed, restarted or left.
+void PatchFilterOff(Text& t) { t.Insert(1, "imported_screen_filter_off"); }
+void PatchSongEnd(Text& t) {
+  if (g_with_imports) PatchRestore(t);
+  PatchFilterOff(t);
 }
 
 // The band lobby's venue line shows LevelZones' title: an encore entry's gets " (Encore)" as the venue menu's does.
@@ -1196,38 +1204,8 @@ else
 endif
 // Imported venues (src/imported_venues.cpp): the screen saturation of the venue's own game (GH Metallica's
 // MetallicaFX) and the brightness the launcher gives its game's venues, through WoR's Brightness___Saturation (off in
-// WoR); WoR's back after it.
-if StructureContains structure = $imported_venue_colors <pak>
-    imported_color = ( $imported_venue_colors . <pak> )
-    if ScreenFX_FXInstanceExists viewport = <viewport> name = Brightness___Saturation
-        ScreenFX_UpdateFXInstanceParams {
-            viewport = <viewport>
-            name = Brightness___Saturation
-            scefName = Brightness___Saturation
-            type = bright_sat
-            on = 1
-            contrast = 1.0
-            hue = 1.0
-            <imported_color>
-        }
-        Change struct{imported_color_applied=1}
-    endif
-elseif ( $imported_color_applied = 1 )
-    if ScreenFX_FXInstanceExists viewport = <viewport> name = Brightness___Saturation
-        ScreenFX_UpdateFXInstanceParams {
-            viewport = <viewport>
-            name = Brightness___Saturation
-            scefName = Brightness___Saturation
-            type = bright_sat
-            on = 0
-            brightness = 1.0
-            saturation = 1.0
-        }
-    endif
-    if ( <viewport> = bg_viewport )
-        Change struct{imported_color_applied=0}
-    endif
-endif
+// WoR); WoR's back after it. A song's screen filter goes through the same script.
+imported_screen_color viewport = <viewport>
 // Imported venues (src/imported_venues.cpp): the tone map turned on again after a venue without one (WoR's own scripts
 // never pass `on`, and the effect keeps what it was given last).
 if NOT StructureContains structure = $imported_venue_no_tone_map <pak>
@@ -2365,8 +2343,9 @@ constexpr Patcher kPatchers[] = {
     {"ui_create_character_selection", PatchCreatorList},
     {"band_lobby_select_rocker", PatchLobbyAccept, true},
     {"band_lobby_cancel_select_rocker", PatchLobbyCancel, true},
-    {"GuitarEvent_SongWon", PatchRestore},
-    {"GuitarEvent_SongFailed", PatchRestore},
+    {"GuitarEvent_SongWon", PatchSongEnd, true},
+    {"GuitarEvent_SongFailed", PatchSongEnd, true},
+    {"kill_gem_scroller", PatchFilterOff, true},
     {"ui_destroy_gameplay", PatchDestroyGameplay, true},
     {"is_venue_unlocked", PatchVenueUnlocked, true},
     {"is_moment_flag_enabled", PatchMomentFlag},
@@ -4540,12 +4519,16 @@ begin
         endif
     endif
     // An action the panel asks for (src/ingame_menu.cpp): 1 the highways reshaped with the values changed, 2
-    // the lyrics on screen shown or not, and their size, 3 the highways' color only.
+    // the lyrics on screen shown or not, and their size, 3 the highways' color only, 4 the song's screen filter.
     if NOT ( $ghwor_menu_action = 0 )
         <action> = ( $ghwor_menu_action )
         Change ghwor_menu_action = 0
         if ( <action> = 1 )
             ghwor_menu_reshape_highways
+        endif
+        // The songs' screen filters switched on or off (src/song_filters.cpp).
+        if ( <action> = 4 )
+            imported_screen_filter_apply
         endif
         if ( <action> = 3 )
             // The look only (style, opacity): each highway's color set again from highway_normal (Star Power's
@@ -6283,6 +6266,140 @@ songlist_options_go_to_menu type = ghwor_custom use_back_index = 1 back_index = 
 endscript
 )qb";
 
+// The songs' screen filters (src/song_filters.cpp, docs/technical/song-filters.md): with or without anything imported, as
+// World Tour: Definitive Edition's songs need no other import.
+constexpr std::string_view kSongFilterScripts = R"qb(
+// A song's event, at the camera cut that puts the filter on: `look` the game whose filter it is, `filter` its name there,
+// `default` for none. The games read it a frame after the cut. As there, none in the tutorials and the practice.
+script imported_screen_filter
+RequireParams struct{[n:look,filter],all}
+if ( $game_mode = training OR $game_mode = tutorial OR $game_mode = practice )
+    return
+endif
+wait struct{1,gameframe}
+Change imported_screen_filter_look = <look>
+Change imported_screen_filter_now = <filter>
+imported_screen_filter_apply
+endscript
+
+script imported_screen_filter_off
+if NOT ( $imported_screen_filter_now = none )
+    Change imported_screen_filter_now = none
+    imported_screen_filter_apply
+endif
+endscript
+
+// The filter on now as `preset`; nothing with none on, one its game does not have, or the switch off.
+script imported_screen_filter_preset
+if ( $ghwor_song_filters = 0 )
+    return
+endif
+imported_look = ( $imported_screen_filter_look )
+imported_filter = ( $imported_screen_filter_now )
+if NOT StructureContains structure = $imported_screen_filters <imported_look>
+    return
+endif
+imported_filters = ( $imported_screen_filters . <imported_look> )
+if StructureContains structure = <imported_filters> <imported_filter>
+    preset = ( <imported_filters> . <imported_filter> )
+    return preset = <preset>
+endif
+endscript
+
+script imported_screen_filter_apply
+preset = ( $imported_screen_filter_none )
+imported_screen_filter_preset
+imported_screen_color
+imported_params = ( <preset> . bloom )
+if ScreenFX_FXInstanceExists viewport = bg_viewport name = Bloom__simplified_
+    ScreenFX_UpdateFXInstanceParams {
+        viewport = bg_viewport
+        name = Bloom__simplified_
+        scefName = Bloom__simplified_
+        type = bloom2
+        <imported_params>
+    }
+endif
+imported_params = ( <preset> . grain )
+if ScreenFX_FXInstanceExists viewport = bg_viewport name = Noise_Lite
+    ScreenFX_UpdateFXInstanceParams {
+        viewport = bg_viewport
+        name = Noise_Lite
+        scefName = Noise_Lite
+        type = Noise2
+        <imported_params>
+    }
+endif
+// The venues have no vignette of their own: made by the first filter with one.
+imported_params = ( <preset> . vignette )
+if ScreenFX_FXInstanceExists viewport = bg_viewport name = vignette
+    ScreenFX_UpdateFXInstanceParams {
+        viewport = bg_viewport
+        name = vignette
+        scefName = vignette
+        type = vignette
+        <imported_params>
+    }
+elseif ( ( <imported_params> . on ) = 1 )
+    ScreenFX_AddFXInstance {
+        viewport = bg_viewport
+        name = vignette
+        scefName = vignette
+        type = vignette
+        <imported_params>
+    }
+endif
+endscript
+
+// Brightness___Saturation, off in this game: the one script that writes it. The venue's own ($imported_venue_colors, an
+// imported venue's saturation and the launcher's brightness for its game), and over it the song's filter, whose
+// brightness is the venue's times its own.
+script imported_screen_color
+struct{viewport=bg_viewport}
+if NOT ScreenFX_FXInstanceExists viewport = <viewport> name = Brightness___Saturation
+    return
+endif
+imported_on = 0
+imported_none = ( $imported_screen_filter_none )
+imported_color = ( <imported_none> . color )
+if ExistsPakManMap struct{map=zones}
+    GetPakManCurrent struct{map=zones}
+    if StructureContains structure = $imported_venue_colors <pak>
+        imported_venue_color = ( $imported_venue_colors . <pak> )
+        imported_color = { <imported_color> <imported_venue_color> }
+        imported_on = 1
+    endif
+endif
+if ( <viewport> = bg_viewport )
+    imported_screen_filter_preset
+    if GotParam struct{preset}
+        imported_filter_color = ( <preset> . color )
+        imported_brightness = ( ( <imported_color> . brightness ) * ( <imported_filter_color> . brightness ) )
+        imported_color = { <imported_color> <imported_filter_color> brightness = <imported_brightness> }
+        imported_on = 1
+    endif
+endif
+if ( <imported_on> = 0 )
+    if ( $imported_color_applied = 0 )
+        return
+    endif
+endif
+ScreenFX_UpdateFXInstanceParams {
+    viewport = <viewport>
+    name = Brightness___Saturation
+    scefName = Brightness___Saturation
+    type = bright_sat
+    on = <imported_on>
+    <imported_color>
+}
+if ( <imported_on> = 1 )
+    Change struct{imported_color_applied=1}
+elseif ( <viewport> = bg_viewport )
+    Change struct{imported_color_applied=0}
+endif
+endscript
+)qb";
+
 constexpr std::string_view kSongScripts = R"qb(
 // BandManager_UnhideInstrument by a name no game has: a community song calls it to give a member back the instrument
 // BandManager_HideInstrument took (El Noa Noa's bassist after his verse; local_docs/159). Without it the instrument
@@ -7136,6 +7253,7 @@ bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_impo
   if (!qb::CompileFile(kMenuScripts, out, error)) return false;
   if (!qb::CompileFile(kOnlineScripts, out, error)) return false;
   if (!qb::CompileFile(kSongScripts, out, error)) return false;
+  if (!qb::CompileFile(kSongFilterScripts, out, error)) return false;
   if (!qb::CompileFile(kSongListScripts, out, error)) return false;
   if (!qb::CompileFile(kCustomSettingsScripts, out, error)) return false;
   if (!qb::CompileFile(kCalibrationScripts, out, error)) return false;

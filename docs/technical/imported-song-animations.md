@@ -75,7 +75,9 @@ And the game:
 
 The imports take 40 to 126 MB more on disk each.
 
-**Not brought:** the screen effects of a cut (GH Metallica's camera notes 81-88, 101-108 and 110-127); the finger, strum, face
+**The screen filters** of a cut (camera notes 81-88 and 110-127) have [a page of their own](song-filters.md).
+
+**Not brought:** the flashes and fades of a cut (GH Metallica's camera notes 101-108); the finger, strum, face
 and crowd animations, which are Warriors of Rock's.
 
 **Turning it off.** There is no setting: a song plays what its import has.

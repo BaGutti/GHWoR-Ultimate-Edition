@@ -280,6 +280,9 @@ constexpr Default kDefaults[] = {
     {"ghwor.fx_grain", "true"},
     {"ghwor.fx_color", "true"},
     {"ghwor.fx_vignette", "true"},
+    // The imported songs' screen filters (src/song_filters.cpp): GH Metallica's, Smash Hits', GH Van Halen's and World Tour:
+    // Definitive Edition's songs have parts in black and white, sepia or a tint. Through the color correction above.
+    {"ghwor.fx_song_filters", "true"},
     // The motion blur (src/screen_fx.cpp, local_docs/105): the 3D scene smeared along the camera's and the band's moves
     // (the venues' and the menus' scenes; not at camera cuts). false turns it off and skips its pass. Its length in percent
     // (the game's camera and object multipliers): 100 = the game's own; above 60 FPS its streaks are shorter than the
