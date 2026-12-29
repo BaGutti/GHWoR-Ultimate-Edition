@@ -209,6 +209,9 @@ void LogWatch(uint8_t* base) {
   for (uint32_t i = 0; i < std::size(kSteps); ++i) {
     if (L32(base, values + 4 * i) != 1) continue;
     S32(base, values + 4 * i, 0);
+    static bool saver_logged = false;  // the savers are called all through a song: once in each
+    if (i == 6 && std::exchange(saver_logged, true)) continue;
+    if (i <= 1) saver_logged = false;
     REXLOG_INFO("[custom settings] watch: {}", kSteps[i]);
   }
 }
@@ -225,9 +228,9 @@ std::map<std::string, std::string> MenuTexts() {
 
 uint32_t GlobalsBytes() {
   // 12 globals, the texts' struct (40 components and their texts), the All Strums array (8 values), and Watch the
-  // Band's 6 globals and its two arrays (8 values each).
+  // Band's 7 globals and its two arrays (8 values each).
   // And the calibration screen's step text and the main menu's quit pill (two globals with their texts, a flag).
-  return 12 * 20 + 8 + 40 * 16 + 40 * 112 + 12 + kMaxPlayers * 4 + 3 * 20 + 2 * 112 + 6 * 20 +
+  return 12 * 20 + 8 + 40 * 16 + 40 * 112 + 12 + kMaxPlayers * 4 + 3 * 20 + 2 * 112 + 7 * 20 +
          2 * (12 + kMaxPlayers * 4) +
          song_title_look::GlobalsBytes();  // the song titles' looks, set up with these (SetGlobals)
 }
@@ -255,6 +258,7 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
                   SetGlobal(base, arena, QbKey("ghwor_cs_speed"), kTypeInteger, 100) &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_watch"), kTypeInteger, 0) &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_watching"), kTypeInteger, 0) &&
+                  SetGlobal(base, arena, QbKey("ghwor_cs_watch_repeat"), kTypeInteger, 0) &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_watch_bot"), kTypeArray,
                             MakeArray(base, arena, kTypeInteger, not_kept, 0)) &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_trace"), kTypeArray,
@@ -281,6 +285,13 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
 
 // Special Characters' choices (our scripts set $ghwor_cs_save = 1 after one): written into the launcher's options
 // file under its names, so the launcher shows them after the game and the next start begins with them.
+bool Watching() {
+  static const uint32_t kKey = QbKey("ghwor_cs_watching");
+  const uint8_t* base = GuestBase();
+  const uint32_t node = base ? GlobalNode(base, kKey) : 0;
+  return node && base[node + 2] == kTypeInteger && L32(base, node + 12) == 1;
+}
+
 void OnMainFrame() {
   song_title_look::OnMainFrame();
   uint8_t* base = GuestBase();
