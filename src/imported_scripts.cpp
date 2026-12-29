@@ -193,12 +193,29 @@ constexpr std::string_view kWorBack = R"qb(if GotParam struct{wor_list}
     AddParam structure_name = select_rocker_options name = back_params value = { menu = <games_menu> player = <player> submenu_index = <submenu_index> }
 endif)qb";
 
+// Whether the imports' scripts are loaded too (PatchedScripts' with_imports).
+bool g_with_imports = true;
+
+size_t BlockEnd(Text& t, size_t i);
+
 void PatchRockerMenu(Text& t) {
   constexpr std::string_view kRequire = "RequireParams struct{[n:player,submenu_index],all}";
   constexpr std::string_view kList = "CharacterProfileGetList savegame = <savegame>";
   constexpr std::string_view kAdd = "band_lobby_add_characters_to_menu {";
   constexpr std::string_view kState =
       "AddParam structure_name = submenu_states name = <select_rocker> value = <select_rocker_options>";
+  constexpr std::string_view kPart = "GetPlayerInfo <player> part";
+  // A vocalist for a voice (ghwor_vocalist_open): "Automatic" in the place of the rockers to make.
+  t.Insert(Need(t.Find(kPart), kPart),
+           "if ( $ghwor_vocalist_voice != none )\n"
+           "    array = [ ]\n"
+           "    menu_index = 0\n"
+           "    if NOT GotParam struct{wor_list}\n"
+           "        ghwor_vocalist_automatic array = <array>\n"
+           "        menu_index = 1\n"
+           "    endif\n"
+           "endif");
+  if (!g_with_imports) return;
   size_t i = Need(t.Find(kRequire), kRequire);
   t.Insert(i + 1, kGamesFirst);
   i = Need(t.Find(kList), kList);
@@ -223,10 +240,8 @@ void PatchChangeBand(Text& t) {
            "imported_kit_apply");
 }
 
-// The players' own characters back once the song is over: won, failed, or left (and at the next apply).
-// Whether the imports' scripts are loaded too (PatchedScripts' with_imports).
-bool g_with_imports = true;
 
+// The players' own characters back once the song is over: won, failed, or left (and at the next apply).
 void PatchRestore(Text& t) {
   t.Insert(1, "// Imported characters (imported_band_apply): the players' own characters back.\nimported_band_restore");
 }
@@ -241,11 +256,20 @@ void PatchDestroyGameplay(Text& t) {
 // persistent_band_get_correct_vocals_character: for a singer the game plays (a part no one plays, and the song says
 // the singer's sex) it takes the player's own character again (character_id, not the chosen one), so a song's band
 // kept the player's vocalist (local_docs/94 section 9). A member the band gave is left in place.
-// ghwor_demo_mode: the player's own singer too, whatever the song's voice.
+// The player's vocalist for the song's voice ($ghwor_vocalist_male, $ghwor_vocalist_female) comes before the game's own
+// choice, any character of that sex. ghwor_demo_mode: without one, the player's own singer, whatever the song's voice.
 void PatchVocals(Text& t) {
   constexpr std::string_view kRequire = "RequireParams struct{[n:player],all}";
+  constexpr std::string_view kSex = "if #BA548A7E character_id = <character_id> savegame = <character_savegame>";
+  t.Insert(BlockEnd(t, Need(t.Find(kSex), kSex)) + 1,
+           "ghwor_vocalist_for voice = <#38B8F5BD> savegame = <character_savegame>\n"
+           "if GotParam struct{ghwor_vocalist}\n"
+           "    character_id = <ghwor_vocalist>\n"
+           "    RemoveParameter struct{#C5A187A3}\n"
+           "elseif ( ( $ghwor_demo_mode = 1 ) AND ( $game_mode = freeplay ) )\n"
+           "    return struct{false}\n"
+           "endif");
   const size_t i = Need(t.Find(kRequire), kRequire);
-  t.Insert(i + 1, "if ( ( $ghwor_demo_mode = 1 ) AND ( $game_mode = freeplay ) )\nreturn struct{false}\nendif");
   if (!g_with_imports) return;
   t.Insert(i + 1,
            "// Imported characters (imported_band_apply): a song's band member stays.\n"
@@ -423,6 +447,14 @@ void PatchCreatorList(Text& t) {
 // no back). Ours go to imported_accept_rocker<i>, the same options with the back to their variants
 // (imported_build_rocker_variants makes it).
 void PatchLobbyAccept(Text& t) {
+  constexpr std::string_view kRequire =
+      "RequireParams struct{[n:savegame,character_id,character_savegame,player,submenu_index],all}";
+  t.Insert(Need(t.Find(kRequire), kRequire) + 1,
+           "if ghwor_vocalist_choosing submenu_index = <submenu_index>\n"
+           "    ghwor_vocalist_choose character_id = <character_id> player = <player> submenu_index = <submenu_index>\n"
+           "    return\n"
+           "endif");
+  if (!g_with_imports) return;
   constexpr std::string_view kGhRocker = "if is_ghrocker id = <character_id>";
   const size_t i = Need(t.Find(kGhRocker), kGhRocker);
   t.Insert(BlockEnd(t, i) + 1,
@@ -2184,9 +2216,12 @@ void PatchQuitPill(Text& t) {
 // The players who joined on the main menu (src/player_slots.cpp): into the band lobby after the one who opened it,
 // into Party Play after the one it joins itself; and who was in the lobby, before it forgets them.
 void PatchLobbyInit(Text& t) {
+  t.Insert(1, "ghwor_vocalist_add_rows");
   constexpr std::string_view kJoined = "NetSessionFunc struct{obj=live_settings,func=get_settings}";
   t.Insert(Need(t.Find(kJoined), kJoined) + 1, "ghwor_slots_join_lobby device_num = <device_num>");
 }
+// The list left without a choice: no vocalist's voice being chosen any more.
+void PatchLobbyCancel(Text& t) { t.Insert(1, "Change ghwor_vocalist_voice = none"); }
 void PatchLobbyDeinit(Text& t) { t.Insert(1, "ghwor_slots_from_lobby"); }
 void PatchFreeplayJoin(Text& t) {
   constexpr std::string_view kJoins =
@@ -2297,7 +2332,7 @@ constexpr Patcher kPatchers[] = {
     {"setup_character_anims", PatchSingerAnimMember, true},
     {"band_load_single_anim_pak", PatchSingerAnimLoad, true},
     {"register_initial_character_profiles", PatchRegister},
-    {"band_lobby_build_select_rocker_submenu", PatchRockerMenu},
+    {"band_lobby_build_select_rocker_submenu", PatchRockerMenu, true},
     {"change_band_for_song", PatchChangeBand},
     {"persistent_band_get_correct_vocals_character", PatchVocals, true},
     {"profile_can_be_modified", PatchCanBeModified},
@@ -2306,7 +2341,8 @@ constexpr Patcher kPatchers[] = {
     {"ui_create_customize_character", PatchCustomizeHub},
     {"ui_init_character_selection", PatchCreatorInit},
     {"ui_create_character_selection", PatchCreatorList},
-    {"band_lobby_select_rocker", PatchLobbyAccept},
+    {"band_lobby_select_rocker", PatchLobbyAccept, true},
+    {"band_lobby_cancel_select_rocker", PatchLobbyCancel, true},
     {"GuitarEvent_SongWon", PatchRestore},
     {"GuitarEvent_SongFailed", PatchRestore},
     {"ui_destroy_gameplay", PatchDestroyGameplay, true},
@@ -2452,6 +2488,9 @@ else
 endif
 games = ( ( $imported_rocker_menu ) . games )
 array = [ ]
+if ( $ghwor_vocalist_voice != none )
+    ghwor_vocalist_automatic array = <array>
+endif
 AddArrayElement {
     array = <array>
     element = {
@@ -5743,6 +5782,146 @@ repeat <num_band>
 ghwor_cs_add text = ( <texts> . reset ) choose = ghwor_cs_modifiers_off
 count = ( <count> + 1 )
 return count = <count>
+endscript
+
+// The vocalist for each voice (docs/technical/vocalists.md): the band lobby's menu of a singer the game plays has a row
+// for the songs a man sings and one for the songs a woman sings. Each opens the rocker list; the choice is a global
+// (none: the game's own rule), written into the launcher's options file (src/custom_settings.cpp).
+// $ghwor_vocalist_voice: the voice being chosen (none, male, female), $ghwor_vocalist_slot: in which player's menu.
+script ghwor_vocalist_for
+RequireParams struct{[n:voice,savegame],all}
+if ( <voice> = male )
+    chosen = ( $ghwor_vocalist_male )
+else
+    chosen = ( $ghwor_vocalist_female )
+endif
+if ( <chosen> = none )
+    return
+endif
+// A character no longer there (its import taken out): the game's own rule.
+if NOT #B5B30DC1 savegame = <savegame> name = <chosen>
+    return
+endif
+return ghwor_vocalist = <chosen>
+endscript
+
+script ghwor_vocalist_add_rows
+Change ghwor_vocalist_voice = none
+states = ( $band_lobby_submenu_states )
+menu = ( <states> . manage_member )
+if StructureContains structure = <menu> ghwor_vocalists
+    return
+endif
+options = ( <menu> . options )
+AddArrayElement {
+    array = <options>
+    element = {
+        text = ( ( $ghwor_cs_texts ) . vocalist_male )
+        choose_script = ghwor_vocalist_open
+        select_params = { voice = male }
+        text_params = ghwor_vocalist_male_text
+        condition = ghwor_vocalist_row_on
+    }
+}
+options = <array>
+AddArrayElement {
+    array = <options>
+    element = {
+        text = ( ( $ghwor_cs_texts ) . vocalist_female )
+        choose_script = ghwor_vocalist_open
+        select_params = { voice = female }
+        text_params = ghwor_vocalist_female_text
+        condition = ghwor_vocalist_row_on
+    }
+}
+AddParam structure_name = menu name = options value = <array>
+AddParam structure_name = menu name = ghwor_vocalists value = 1
+AddParam structure_name = states name = manage_member value = <menu>
+Change band_lobby_submenu_states = <states>
+endscript
+
+script ghwor_vocalist_row_on
+RequireParams struct{[n:submenu_index],all}
+FormatText checksumname = submenu_data "band_lobby_submenu_data_%i" i = <submenu_index>
+GetPlayerInfo ( $ <submenu_data> . player ) part
+if ( <part> = vocals )
+    return struct{true}
+endif
+return struct{false}
+endscript
+
+script ghwor_vocalist_name
+RequireParams struct{[n:voice,player],all}
+get_savegame_from_player player = <player>
+ghwor_vocalist_for voice = <voice> savegame = <savegame>
+if GotParam struct{ghwor_vocalist}
+    get_fullname_of_character savegame = <savegame> id = <ghwor_vocalist> profanity_allowed
+    return fullname = <fullname>
+endif
+return fullname = ( ( $ghwor_cs_texts ) . vocalist_auto )
+endscript
+
+script ghwor_vocalist_male_text
+RequireParams struct{[n:player],all}
+ghwor_vocalist_name voice = male player = <player>
+return text_params = { a = <fullname> }
+endscript
+
+script ghwor_vocalist_female_text
+RequireParams struct{[n:player],all}
+ghwor_vocalist_name voice = female player = <player>
+return text_params = { a = <fullname> }
+endscript
+
+script ghwor_vocalist_open
+RequireParams struct{[n:voice,player,submenu_index],all}
+Change ghwor_vocalist_voice = <voice>
+Change ghwor_vocalist_slot = <submenu_index>
+band_lobby_build_select_rocker_submenu player = <player> submenu_index = <submenu_index>
+endscript
+
+script ghwor_vocalist_choosing
+RequireParams struct{[n:submenu_index],all}
+if ( $ghwor_vocalist_voice = none )
+    return struct{false}
+endif
+if ( $ghwor_vocalist_slot = <submenu_index> )
+    return struct{true}
+endif
+return struct{false}
+endscript
+
+// The list's first row: no vocalist of the player's for this voice.
+script ghwor_vocalist_automatic
+RequireParams struct{[n:array],all}
+AddArrayElement {
+    array = <array>
+    element = {
+        text = ( ( $ghwor_cs_texts ) . vocalist_auto )
+        checksum = none
+        choose_script = ghwor_vocalist_choose
+        select_params = { character_id = none }
+    }
+}
+return array = <array>
+endscript
+
+script ghwor_vocalist_choose
+RequireParams struct{[n:character_id,player,submenu_index],all}
+if ( $ghwor_vocalist_voice = male )
+    Change ghwor_vocalist_male = <character_id>
+else
+    Change ghwor_vocalist_female = <character_id>
+endif
+Change ghwor_cs_save = 1
+// Back over all the list's levels at once: the focus of each level forgotten, as the game's own accept does.
+FormatText checksumname = submenu_data "band_lobby_submenu_data_%i" i = <submenu_index>
+array = ( $ <submenu_data> . #7713F93A )
+SetArrayElement struct{arrayname=array,index=0,newvalue=0}
+SetArrayElement struct{arrayname=array,index=1,newvalue=0}
+SetArrayElement struct{arrayname=array,index=2,newvalue=0}
+#1053BCE0 submenu_index = <submenu_index> element = #7713F93A value = <array>
+band_lobby_cancel_select_rocker menu = manage_member player = <player> submenu_index = <submenu_index>
 endscript
 
 // Special Characters (local_docs/174 step 3): who gets a song's band ($imported_auto_assign), each game's band look,
