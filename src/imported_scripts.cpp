@@ -6309,7 +6309,7 @@ endscript
 script imported_screen_filter_apply
 preset = ( $imported_screen_filter_none )
 imported_screen_filter_preset
-imported_screen_color
+imported_screen_color viewport = bg_viewport
 imported_params = ( <preset> . bloom )
 if ScreenFX_FXInstanceExists viewport = bg_viewport name = Bloom__simplified_
     ScreenFX_UpdateFXInstanceParams {
@@ -6353,15 +6353,19 @@ endscript
 
 // Brightness___Saturation, off in this game: the one script that writes it. The venue's own ($imported_venue_colors, an
 // imported venue's saturation and the launcher's brightness for its game), and over it the song's filter, whose
-// brightness is the venue's times its own.
+// brightness is the venue's times its own. This game's effect has a second set of the same values, which the other games'
+// has not: the first is for the dark of the picture, the second for its light, mixed between `target` and #F379A940
+// (sub_826371E8). A filter gives both the same, as it is there; without one the second is neutral, as the venues have it.
+// Called with its `viewport` always: a default written here as a line of its own is not filled in.
 script imported_screen_color
-struct{viewport=bg_viewport}
+RequireParams struct{[n:viewport],all}
 if NOT ScreenFX_FXInstanceExists viewport = <viewport> name = Brightness___Saturation
     return
 endif
 imported_on = 0
 imported_none = ( $imported_screen_filter_none )
 imported_color = ( <imported_none> . color )
+imported_light = ( <imported_none> . color )
 if ExistsPakManMap struct{map=zones}
     GetPakManCurrent struct{map=zones}
     if StructureContains structure = $imported_venue_colors <pak>
@@ -6376,6 +6380,7 @@ if ( <viewport> = bg_viewport )
         imported_filter_color = ( <preset> . color )
         imported_brightness = ( ( <imported_color> . brightness ) * ( <imported_filter_color> . brightness ) )
         imported_color = { <imported_color> <imported_filter_color> brightness = <imported_brightness> }
+        imported_light = <imported_color>
         imported_on = 1
     endif
 endif
@@ -6391,6 +6396,19 @@ ScreenFX_UpdateFXInstanceParams {
     type = bright_sat
     on = <imported_on>
     <imported_color>
+    #4516BFA6 = ( <imported_light> . brightness )
+    #AF822676 = ( <imported_light> . saturation )
+    #A361D559 = ( <imported_light> . contrast )
+    #1758FA1E = ( <imported_light> . hue )
+    #51F3742A = ( <imported_light> . red_mix_r )
+    #3634D387 = ( <imported_light> . red_mix_g )
+    #01EA23B5 = ( <imported_light> . red_mix_b )
+    #A787B31E = ( <imported_light> . green_mix_r )
+    #C04014B3 = ( <imported_light> . green_mix_g )
+    #F79EE481 = ( <imported_light> . green_mix_b )
+    #EFE00AC5 = ( <imported_light> . blue_mix_r )
+    #8827AD68 = ( <imported_light> . blue_mix_g )
+    #BFF95D5A = ( <imported_light> . blue_mix_b )
 }
 if ( <imported_on> = 1 )
     Change struct{imported_color_applied=1}
