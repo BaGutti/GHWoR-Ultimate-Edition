@@ -198,9 +198,9 @@ void ApplyChosenSingers(const std::filesystem::path& path, std::vector<Song>& so
 // A WT:DE song whose singer plays: its song.ini names a band for it (Band=Band_Singing_Guitarist, its _NoB.. kinds,
 // Band_Singing_Bassist, or a mod's own such as Band_singingguitarist). The singer's animations hold the instrument
 // whoever sings, so the song says it here (singer_plays=guitar or bass) for imported_vocalist_guitar_prepare
-// (src/imported_scripts.cpp). Band_Hendrix's singer plays too, as World Tour's Jimi Hendrix does. The band's name itself
-// (wtde_band, letters and digits in lower case) is for AddOwnSongsArtists (src/imported_characters.cpp). Read from the song's folder: a library
-// made before this needs no new scan.
+// (src/imported_scripts.cpp). Band_Hendrix's singer plays too, as World Tour's Jimi Hendrix does. The band's name
+// itself (wtde_band, letters and digits in lower case) is for AddOwnSongsArtists (src/imported_characters.cpp). Read
+// from the song's folder: a library made before this needs no new scan.
 void ReadSingersInstruments(std::vector<Song>& songs) {
   int found = 0;
   for (Song& song : songs) {

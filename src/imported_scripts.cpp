@@ -3179,7 +3179,8 @@ return on = <on> singer = ( <flags> . singer ) guest = ( <flags> . guest )
 endscript
 
 // The current song's entry of $imported_song_bands that plays now (band), by its name or by its title and artist
-// (local_docs/164 section 5): its band in its game's look now, or its guests while they are on (imported_band_entry_on).
+// (local_docs/164 section 5): its band in its game's look now, or its guests while they are on
+// (imported_band_entry_on).
 script imported_band_for_song
 Playlist_GetCurrentSong
 if ( <current_song> = null OR <current_song> = none )
@@ -3237,8 +3238,9 @@ endif
 endscript
 
 // Called at change_band_for_song's end outside career. In Quickplay+ off the network, a song of $imported_song_bands
-// (its name or its title and artist) gets its band: each part's player the member of that part ($imported_auto_assign: bots, the
-// parts no one plays; all, every part); a guitarist with the song's guitar is a profile of its own (the C++'s variant).
+// (its name or its title and artist) gets its band: each part's player the member of that part ($imported_auto_assign:
+// bots, the parts no one plays; all, every part); a guitarist with the song's guitar is a profile of its own (the C++'s
+// variant).
 script imported_band_apply
 imported_band_restore
 if ( $imported_auto_assign = off )
@@ -3530,8 +3532,8 @@ repeat 4
 Change imported_freeplay_saved = <saved>
 endscript
 
-// true while the player plays the member imported_band_apply (or, in Party Play, imported_freeplay_band) gave it (persistent_band_get_correct_vocals_character
-// leaves it then).
+// true while the player plays the member imported_band_apply (or, in Party Play, imported_freeplay_band) gave it
+// (persistent_band_get_correct_vocals_character leaves it then).
 script imported_band_holds
 RequireParams struct{[n:player],all}
 if ( $game_mode = freeplay )

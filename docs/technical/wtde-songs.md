@@ -25,13 +25,30 @@ face from its lyrics.
 **A singer who plays.** Some of these songs animate the singer with a guitar, and say so in `song.ini` with the band:
 `Band=Band_Singing_Guitarist` (and its `_NoB`, `_NoD`... kinds), `Band_Singing_Bassist`, or a mod's own
 `Band_singingguitarist`. The game reads that line from the song's folder as it lists the songs
-(`ReadSingersInstruments`, `src/clonehero_songs.cpp`; case and underscores do not matter), so no new scan is needed, and gives the singer the
-instrument whoever sings (`imported_vocalist_guitar_prepare`, `src/imported_scripts.cpp`). Without it the hands played a
-guitar that was not there. The bands of artists (`Band_Hendrix`, `Band_GH3`...) are not used.
+(`ReadSingersInstruments`, `src/clonehero_songs.cpp`; case and underscores do not matter), so no new scan is needed,
+and gives the singer the instrument whoever sings (`imported_vocalist_guitar_prepare`, `src/imported_scripts.cpp`).
+Without it the hands played a guitar that was not there.
+
+**Artists.** Some of the bands named there are an artist the imports have. That artist then plays their part of the song
+as a guest, and the other parts keep the player's own band (`kOwnSongArtists`, `src/imported_characters.cpp`):
+
+| `Band=` | Artist | Part | From |
+|---|---|---|---|
+| `Band_Slash` | Slash | guitar | Guitar Hero III |
+| `Band_TomMorello`, `Band_TomBossBattle` | Tom Morello | guitar | Guitar Hero III |
+| `Band_Hendrix` | Jimi Hendrix | voice, with his guitar | Guitar Hero World Tour |
+
+They need that game's characters imported, and follow the launcher's options for guest artists. With the guests off,
+the singer of a `Band_Hendrix` song still gets a guitar. Other bands (`Band_GH3`...) are not used.
 
 In Party Play, whose band stays from song to song, the singer is built again when the next song needs the instrument or
 no longer does (`imported_freeplay_singer`). This holds for the discs' songs as well (GH Metallica's, GH5's Nirvana).
 Seen in the game on 2026-12-28 with "Aerials", in Quickplay+ and in Party Play.
+
+A song's artists, of these songs and of the imported games', also play in Party Play and in the demo
+(`imported_freeplay_band`). That band is kept apart from the players' characters, so before each song the script waits
+until no character is being built, gives each part the song's artist, and gives the parts without one their own
+character back.
 
 **The music.** The banks are already the game's kind (FSB4, MP3 at 48 kHz). Nothing is copied: the game reads them
 from the player's folder and encrypts them as it reads, with the key of the name the song has here (`BankFileReader`,
