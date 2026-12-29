@@ -8,6 +8,7 @@
 #include "hit_window_band.h"
 #include "lyrics.h"
 #include "player_gem_colors.h"
+#include "song_title_look.h"
 
 #include <algorithm>
 #include <optional>
@@ -192,6 +193,158 @@ constexpr std::string_view kWorBack = R"qb(if GotParam struct{wor_list}
     AddParam structure_name = select_rocker_options name = back_script value = imported_rocker_back
     AddParam structure_name = select_rocker_options name = back_params value = { menu = <games_menu> player = <player> submenu_index = <submenu_index> }
 endif)qb";
+
+// --- intro_song_info (the song's title at its start) --------------------------------------------------------------
+// A song of another game shows its title with that game's look (song_title_look.h): its fonts' pak asked for as soon
+// as the script runs, the element restyled once it is made, before it fades in. WoR's songs, a missing pak or a failed
+// load leave the game's own look.
+void PatchSongTitle(Text& t) {
+  constexpr std::string_view kBegin = "begin";
+  constexpr std::string_view kFadeIn = "#43823ACA : SE_SetProps alpha = 1";
+  const size_t first = Need(t.Find(kBegin), kBegin);
+  t.Insert(first, "Playlist_GetCurrentSong\nghwor_title_prepare song = <current_song>");
+  const size_t fade = Need(t.Find(kFadeIn, 0, true), kFadeIn);
+  t.Insert(fade, "ghwor_title_style element = #43823ACA title = <song_title> artist = <song_artist>\n"
+                 "Change ghwor_title_note_shown = 1");
+  constexpr std::string_view kGone = "DestroyScreenElement struct{iD=#43823ACA}";
+  const size_t gone = Need(t.Find(kGone, fade), kGone);
+  t.Insert(gone + 1, "Change ghwor_title_note_shown = 2");
+}
+
+// Our scripts of the title's looks, one branch for each look (ghwor_title_prepare, _load, _style).
+std::string TitleScripts() {
+  std::string prepare =
+      "script ghwor_title_prepare\nRequireParams struct{[n:song],all}\nChange ghwor_title_want = none\n"
+      "if NOT ( $ghwor_title_on = 1 )\n    return\nendif\n";
+  std::string load = "script ghwor_title_load\nif ( $ghwor_title_loaded = $ghwor_title_want )\n    return\nendif\n";
+  std::string fetch;
+  std::string style =
+      "script ghwor_title_style\nRequireParams struct{[n:element,title,artist],all}\n"
+      "if ( $ghwor_title_want = none )\n    return\n"
+      "endif\nbegin\n    if NOT ScriptIsRunning ghwor_title_load\n        break\n    endif\n"
+      "    wait struct{1,gameframe}\nrepeat\n"
+      // The host checks the texts against the look's fonts and answers in the next frame or so.
+      "FormatText textname = gh_title \"%a\" a = <title>\nFormatText textname = gh_artist \"%a\" a = <artist>\n"
+      "Change ghwor_title_note_title = <gh_title>\nChange ghwor_title_note_artist = <gh_artist>\n"
+      "Change ghwor_title_note_fits = -1\ngh_frames = 0\nbegin\n"
+      "    if NOT ( $ghwor_title_note_fits = -1 )\n        break\n    endif\n"
+      "    if ( <gh_frames> > 4 )\n        break\n    endif\n"
+      "    wait struct{1,gameframe}\n    gh_frames = ( <gh_frames> + 1 )\nrepeat\n"
+      "if ( $ghwor_title_note_fits = 0 )\n    return\nendif\ndone = 0\nsteps = 0\n"
+      // What the element is, for the log; with no children in the frame it is made, a frame is waited.
+      "if ScreenElementExists iD = <element>\n    Change ghwor_title_note_element = 1\nendif\n"
+      "ghwor_title_count element = <element>\nif ( <gh_kids> = 0 )\n    wait struct{1,gameframe}\n"
+      "    Change ghwor_title_note_waited = 1\n    ghwor_title_count element = <element>\nendif\n"
+      "Change ghwor_title_note_kids = <gh_kids>\n"
+      "element_made = <element>\n"
+      // Step 0, the descriptor's root: by index only when the element has one child (else it is the root).
+      "root_index = -1\nif ( <gh_kids> = 1 )\n    root_index = 0\nendif\n";
+  // Step n (song_title_look::kSteps): its part into <step_n>, how it was reached into <steps>.
+  const auto find = [](int n) {
+    const song_title_look::Step& step = song_title_look::kSteps[n];
+    const std::string from = step.parent < 0 ? std::string("element") : "step_" + std::to_string(step.parent);
+    const std::string index = step.parent < 0 ? std::string("<root_index>") : std::to_string(step.index);
+    return "ghwor_title_child want_parent = <" + from + "> want_id = " + step.local_id + " want_index = " + index +
+           "\nstep_" + std::to_string(n) + " = <part>\nsteps = ( <steps> + ( <how> * " +
+           std::to_string(1 << (2 * n)) + " ) )\n";
+  };
+  // Step n, its props set if it was reached; `inner` then runs inside the same block.
+  const auto reach = [&](int n, const std::string& props, const std::string& inner) {
+    std::string text = find(n) + "if ( <how> > 0 )\n";
+    if (!props.empty()) text += "    <step_" + std::to_string(n) + "> : SE_SetProps " + props + "\n";
+    return text + inner + "endif\n";
+  };
+  // The artist's text: left as WoR's when only its font lacks a character (the host's answer 2).
+  const auto names = [&](int n, const std::string& props) {
+    return reach(n, "", "    if NOT ( $ghwor_title_note_fits = 2 )\n        <step_" + std::to_string(n) +
+                            "> : SE_SetProps " + props + "\n        done = ( <done> + 1 )\n    endif\n");
+  };
+  // A text: counted.
+  const auto words = [&](int n, const std::string& props) { return reach(n, props, "    done = ( <done> + 1 )\n"); };
+  style += find(0) + "if ( <how> = 0 )\n    step_0 = <element>\nendif\n";
+  for (const song_title_look::Look& look : song_title_look::kLooks) {
+    const std::string id = look.id, list = look.songlist, fonts = "ghwor_" + id;
+    const std::string pak = "\"pak/ghwor_title_" + id + ".pak\"";
+    prepare += "if ( $ghwor_title_has_" + id + " = 1 )\n    if GlobalExists struct{name=" + list + "}\n" +
+               "        if FastStructureContains structure = $" + list + " name = <song>\n" +
+               "            Change ghwor_title_want = " + id + "\n        endif\n    endif\nendif\n";
+    // One look's pak at a time: the one before goes first.
+    load += "if ( $ghwor_title_loaded = " + id + " )\n    UnloadPakAsync pak_name = " + pak +
+            "\n    Change ghwor_title_loaded = none\nendif\n";
+    fetch += "if ( $ghwor_title_want = " + id + " )\n    if LoadPakAsync pak_name = " + pak +
+             " heap = bottomupheap async = 1\n        Change ghwor_title_loaded = " + id +
+             "\n        Change ghwor_title_note_load = 1\n    else\n        Change ghwor_title_note_load = 2\n"
+             "    endif\nendif\n";
+    const std::string title_font = "font = " + fonts + "_title", small = "font = " + fonts + "_small ",
+                      artist = "font = " + fonts + "_artist ";
+    const std::string tint = look.cover_rgba ? std::string(" rgba = ") + look.cover_rgba : std::string();
+    style += "if ( $ghwor_title_want = " + id + " AND $ghwor_title_loaded = " + id + " )\n";
+    std::string parts = reach(1, look.stacker,
+                              words(2, title_font + " " + look.title) +
+                                  reach(3, look.row, words(4, small + look.small) + names(5, artist + look.artist)));
+    // A cover's layout: WoR's places are GH5's and Band Hero's, so the fonts (and an older game's colour).
+    parts += reach(6, "",
+                   reach(7, "",
+                         words(8, title_font + tint) +
+                             reach(9, "", words(10, small + tint) + names(11, artist + tint) +
+                                              words(12, small + tint) + names(13, artist + tint))));
+    parts += reach(14, look.gradient ? look.gradient : "", "");
+    if (look.emblem) {
+      parts += "CreateScreenElement parent = <step_0> type = SpriteElement texture = " + fonts +
+               "_emblem Pos = " + look.emblem +
+               " pos_anchor = [ 0.0 0.0 ] just = [ 0.0 0.0 ] dims = (256.0,256.0) alpha = 0.5 z_priority = 0"
+               " flip_v = true\n";
+    }
+    style += parts + "endif\n";
+  }
+  prepare += "Change ghwor_title_note_want = $ghwor_title_want\nif ( $ghwor_title_want = none )\n    return\nendif\n"
+             "if NOT ScriptIsRunning ghwor_title_load\n    SpawnScriptNow ghwor_title_load\nendif\nendscript\n";
+  load += fetch + "endscript\n";
+  // The tree, for the log, only when some part was not reached by its local_id.
+  style += "if NOT ( <steps> = " + std::to_string(song_title_look::kAllByLocalId) +
+           " )\n    ghwor_title_walk gh_node = <element_made> gh_depth = 0 gh_place = 0 gh_n = 0\nendif\n"
+           "Change ghwor_title_note_steps = <steps>\nChange ghwor_title_note_style = <done>\nendscript\n";
+  // One part of a descriptor's element, by the routes the game's scripts use: local_id (ResolveScreenElementID's
+  // array form), then each child's props' local_id (GetScreenElementProps); by index last, and only among children
+  // with no local_id. Our names are unlike any element prop's, which GetScreenElementProps adds to the script's.
+  const std::string child =
+      "script ghwor_title_count\nRequireParams struct{[n:element],all}\ngh_kids = 0\nchildren = [ ]\n"
+      "if GetScreenElementChildren iD = <element>\n    GetArraySize <children>\n    gh_kids = <array_size>\nendif\n"
+      "return { gh_kids = <gh_kids> gh_list = <children> }\nendscript\n"
+      "script ghwor_title_child\nRequireParams struct{[n:want_parent,want_id,want_index],all}\n"
+      "if ResolveScreenElementID iD = [ { iD = <want_parent> } { local_id = <want_id> } ]\n"
+      "    return { part = <resolved_id> how = 1 }\nendif\n"
+      "children = [ ]\nghwor_title_count element = <want_parent>\ngh_named = 0\n"
+      "if ( <gh_kids> > 0 )\n    gh_i = 0\n    begin\n        gh_one = ( <gh_list> [ <gh_i> ] )\n"
+      "        RemoveParameter local_id\n        GetScreenElementProps iD = <gh_one>\n"
+      "        if GotParam local_id\n            gh_named = 1\n            if ( <local_id> = <want_id> )\n"
+      "                return { part = <gh_one> how = 2 }\n            endif\n        endif\n"
+      "        gh_i = ( <gh_i> + 1 )\n    repeat <gh_kids>\nendif\n"
+      "if ( ( <gh_named> = 0 ) AND ( <want_index> > -1 ) )\n"
+      "    if ResolveScreenElementID iD = [ { iD = <want_parent> } { index = <want_index> } ]\n"
+      "        return { part = <resolved_id> how = 3 }\n    endif\nendif\n"
+      "return { part = none how = 0 }\nendscript\n";
+  // The element's tree, node by node, for the log (song_title_look.cpp: depth * 10000 + place * 100 + children).
+  std::string walk =
+      "script ghwor_title_walk\nRequireParams struct{[n:gh_node,gh_depth,gh_place,gh_n],all}\n"
+      "children = [ ]\nghwor_title_count element = <gh_node>\ngh_id = none\ngh_type = none\n"
+      "RemoveParameter local_id\nRemoveParameter type\nGetScreenElementProps iD = <gh_node>\n"
+      "if GotParam local_id\n    gh_id = <local_id>\nendif\nif GotParam type\n    gh_type = <type>\nendif\n"
+      "gh_info = ( ( <gh_depth> * 10000 ) + ( <gh_place> * 100 ) + <gh_kids> )\n"
+      "ghwor_title_record gh_slot = <gh_n> gh_id = <gh_id> gh_type = <gh_type> gh_info = <gh_info>\n"
+      "gh_n = ( <gh_n> + 1 )\n"
+      "if ( <gh_depth> < " + std::to_string(song_title_look::kTreeDepth) + " AND <gh_kids> > 0 )\n    gh_i = 0\n"
+      "    begin\n        gh_one = ( <gh_list> [ <gh_i> ] )\n"
+      "        ghwor_title_walk gh_node = <gh_one> gh_depth = ( <gh_depth> + 1 ) gh_place = <gh_i> gh_n = <gh_n>\n"
+      "        gh_i = ( <gh_i> + 1 )\n    repeat <gh_kids>\nendif\nreturn { gh_n = <gh_n> }\nendscript\n"
+      "script ghwor_title_record\nRequireParams struct{[n:gh_slot,gh_id,gh_type,gh_info],all}\n";
+  for (int n = 0; n < song_title_look::kTreeSlots; ++n) {
+    const std::string slot = "ghwor_title_tree" + std::to_string(n);
+    walk += "if ( <gh_slot> = " + std::to_string(n) + " )\n    Change " + slot + "_id = <gh_id>\n    Change " + slot +
+            "_type = <gh_type>\n    Change " + slot + "_info = <gh_info>\nendif\n";
+  }
+  return prepare + load + child + walk + "endscript\n" + style;
+}
 
 // Whether the imports' scripts are loaded too (PatchedScripts' with_imports).
 bool g_with_imports = true;
@@ -2449,6 +2602,8 @@ constexpr Patcher kPatchers[] = {
     {"freeplay_setup_root_helper_pills", PatchFreeplayPills, true},
     {"persistent_band_force_traditional_band", PatchFreeplayParts, true},
     {"ui_create_options", PatchOptions, true},
+    // The song's title with its own game's look (docs/technical/song-title-looks.md).
+    {"intro_song_info", PatchSongTitle, true},
 };
 
 // "Elige un rockero" by game (local_docs/87 "The rocker menu by game"): the games (GH WoR first, its list the game's
@@ -7144,6 +7299,7 @@ bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_impo
   if (!qb::CompileFile(kGemColorScripts, out, error)) return false;
   if (!qb::CompileFile(kSongTimeScripts, out, error)) return false;
   if (g_broken_songs && !qb::CompileFile(kBrokenSongScripts, out, error)) return false;
+  if (!qb::CompileFile(TitleScripts(), out, error)) return false;
   if (!with_imports) return true;
   return qb::CompileFile(kOwnScripts, out, error) && qb::CompileFile(kBandScripts, out, error) &&
          qb::CompileFile(kVenueScripts, out, error);

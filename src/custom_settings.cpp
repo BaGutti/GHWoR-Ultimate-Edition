@@ -19,6 +19,7 @@
 #include "guest_qb.h"
 #include "ingame_menu.h"
 #include "settings.h"
+#include "song_title_look.h"
 
 #include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
@@ -197,10 +198,12 @@ std::map<std::string, std::string> MenuTexts() {
 uint32_t GlobalsBytes() {
   // 12 globals, the texts' struct (40 components and their texts), the All Strums array (8 values).
   // And the calibration screen's step text and the main menu's quit pill (two globals with their texts, a flag).
-  return 12 * 20 + 8 + 40 * 16 + 40 * 112 + 12 + kMaxPlayers * 4 + 3 * 20 + 2 * 112;
+  return 12 * 20 + 8 + 40 * 16 + 40 * 112 + 12 + kMaxPlayers * 4 + 3 * 20 + 2 * 112 +
+         song_title_look::GlobalsBytes();  // the song titles' looks, set up with these (SetGlobals)
 }
 
 bool SetGlobals(uint8_t* base, Arena& arena) {
+  song_title_look::SetGlobals(base, arena);
   StructBuilder texts(base, arena);
   for (const auto& [key, text] : Texts()) texts.Add(QbKey(key), kTypeWideString, GuestWideString(base, arena, text));
   const std::vector<uint32_t> strums(kMaxPlayers, 0);
@@ -240,6 +243,7 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
 // Special Characters' choices (our scripts set $ghwor_cs_save = 1 after one): written into the launcher's options
 // file under its names, so the launcher shows them after the game and the next start begins with them.
 void OnMainFrame() {
+  song_title_look::OnMainFrame();
   uint8_t* base = GuestBase();
   if (!base) return;
   const uint32_t save = GlobalNode(base, QbKey("ghwor_cs_save"));
