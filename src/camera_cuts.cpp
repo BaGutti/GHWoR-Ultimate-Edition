@@ -64,6 +64,7 @@
 #include <string>
 
 #include "options.h"
+#include "song_filters.h"
 
 // src/split_render.cpp's: true = the main view's 3D scene whole in every frame, the split render off; false = over two
 // frames as on the console (D159's pairs).
@@ -110,6 +111,7 @@ void GHWoRCameraCutHook() {
 // [[midasm_hook]] 0x8255A0FC (sub_82559FD0, the main thread handing its frame to the render thread: before "stw
 // r8,136(r31)", in the critical section 0x82A81CDC; r8 = the frame, 0 when none was built). Once a frame.
 void GHWoRFrameHandOffHook(PPCRegister& r8) {
+  if (r8.u32 != 0) ghwor::song_filters::OnFrameHandedOver();
   if (r8.u32 != 0 && g_cut_built.load(std::memory_order_relaxed) != 0) {
     g_cut_handed.store(g_cut_built.exchange(0, std::memory_order_relaxed), std::memory_order_relaxed);
   }
@@ -118,6 +120,7 @@ void GHWoRFrameHandOffHook(PPCRegister& r8) {
 // [[midasm_hook]] 0x8255343C (sub_825533F8, the render thread taking the frame handed over: before "stw r9,140(r31)",
 // in the same critical section). Once a frame, before the frame's draws.
 void GHWoRFrameTakenHook() {
+  ghwor::song_filters::OnFrameTaken();
   if (g_cut_handed.load(std::memory_order_relaxed) != 0) {
     const uint32_t cut = g_cut_handed.exchange(0, std::memory_order_relaxed);
     if (cut != 0) {

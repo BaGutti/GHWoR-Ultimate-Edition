@@ -11,11 +11,14 @@
 
 #include "song_filters.h"
 
+#include <algorithm>
+#include <atomic>
 #include <bit>
 #include <iterator>
 #include <string_view>
 #include <vector>
 
+#include <native_x_renderer/native_x_renderer.h>
 #include <rex/logging/log_category.h>
 
 #include "guest_qb.h"
@@ -51,6 +54,12 @@ struct Filter {
   Vignette vignette;
   Grain grain;
 };
+
+// The most of NativeXRenderer's bounced light while a filter is on. The filters raise the dark of the picture, black and
+// white most of all, and the light that bounces is added there: with the setting at 3 it came out as a white haze.
+constexpr double kBouncedLight = 1.0, kNoLimit = 4.0;
+
+std::atomic<bool> g_handed{false};  // a filter is on in the frame handed to the render thread
 
 uint32_t constexpr K(std::string_view name) {
   uint32_t crc = 0xFFFFFFFF;
@@ -491,6 +500,30 @@ void SetGlobals(uint8_t* base, Arena& arena) {
          ok;
   }
   if (!ok || !ready) REXLOG_WARN("[song filters] their globals not made: the songs' screen filters not shown");
+}
+
+void OnFrameHandedOver() {
+  uint8_t* base = GuestBase();
+  if (!base) return;
+  // Looked for each time: a global's node is not kept from the start to a song.
+  const uint32_t look_node = GlobalNode(base, QbKey("imported_screen_filter_look")),
+                 now_node = GlobalNode(base, QbKey("imported_screen_filter_now")),
+                 switch_node = GlobalNode(base, QbKey("ghwor_song_filters"));
+  if (!look_node || !now_node || !switch_node) return;
+  const uint32_t now = L32(base, now_node + 12), look = L32(base, look_node + 12);
+  const auto its = [&](const Filter& f) {
+    return f.key == now && (QbKey(f.game) == look || (f.game == "ghm" && look == QbKey("wtde")));
+  };
+  g_handed.store(now != QbKey("none") && L32(base, switch_node + 12) != 0 && std::ranges::any_of(kFilters, its),
+                 std::memory_order_relaxed);
+}
+
+void OnFrameTaken() {
+  static bool limited = false;  // only the render thread
+  const bool on = g_handed.load(std::memory_order_relaxed);
+  if (on == limited) return;
+  limited = on;
+  native_x_renderer::SetBouncedLightLimit(on ? kBouncedLight : kNoLimit);
 }
 
 void ApplySwitch() {

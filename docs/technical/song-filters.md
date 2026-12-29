@@ -40,6 +40,11 @@ song converted now.
 - There are none in the tutorials and the practice, as in those games.
 - The switch applies at once in a paused song.
 
+While a filter is on, NativeXRenderer's bounced light stays at 1 at most: the filters raise the dark of the picture,
+where that light is added, and with the setting at 3 a black and white stretch was a white haze. The setting is not
+changed, and the limit starts and ends in the filter's own frame (`OnFrameHandedOver`, `OnFrameTaken`). Bloom needs no
+limit: 1 and 1.5 look alike under a filter.
+
 ## Not brought
 
 - GH Metallica's film scratches (`Streaks`) and Smash Hits' old `noise`: this game has no such effects.

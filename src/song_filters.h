@@ -19,6 +19,12 @@ uint32_t GlobalsBytes();
 // imported_venues::Register, whose globals the color's script also reads: made empty here when nothing is imported.
 void SetGlobals(uint8_t* base, guest_qb::Arena& arena);
 
+// While a filter is on, NativeXRenderer's bounced light stays at 1 at most (the setting is not changed), from the same
+// frame as the filter: the main thread's frame handed over, and the render thread taking it (src/camera_cuts.cpp's
+// hooks).
+void OnFrameHandedOver();
+void OnFrameTaken();
+
 // The switch changed in the game's settings: at once in a paused song.
 void ApplySwitch();
 
