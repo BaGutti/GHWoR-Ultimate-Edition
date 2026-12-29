@@ -5,8 +5,9 @@ and white, sepia or tinted for parts of some songs (Enter Sandman, King Nothing)
 here. **Song filters** (launcher: Settings > Effects; the game's own menu: Graphics; `ghwor_fx_song_filters`) is on by
 default. It needs the color correction.
 
-**Status.** Built. Checked on the songs' data and by changing the game's scripts outside the game; not yet seen in the
-game.
+**Status.** Seen in the game with one song or two of each game: the black and white, the sepia, the tints, and the return to
+color at the cut. Seen too: the filter off when a song is left, failed or restarted, none in the practice, and the switch off
+at the start. Not tried: the switch changed in a paused song.
 
 **What has to be imported again.** The songs of GH Metallica, Smash Hits and GH Van Halen, from their discs, and World Tour:
 Definitive Edition's. A song converted before has no filter events and plays as it did. An older game drops the events of a
@@ -27,6 +28,11 @@ song converted now.
   Metallica's without the grain.
 - `imported_screen_filter` (`kSongFilterScripts` in `src/imported_scripts.cpp`) sets the color, the bloom, the grain and the
   vignette. At `default` they go back to the game's own values.
+- The filter's bloom is used only in venues of games without a tone map (World Tour, GH Metallica, Smash Hits, GH Van Halen:
+  `imported_venue_no_tone_map`), which the filters were made for. Over this game's brighter venues it burned the picture
+  white, so there, and in GH5's and Band Hero's, the venue keeps its own.
+- This game's color effect has two sets of values, for the dark and the light of the picture, where those games have one.
+  A filter gives both the same.
 - `imported_screen_color` is the only script that writes `Brightness___Saturation`. It joins the venue's values
   (`imported_venue_colors`) and the filter's: the filter replaces the saturation, and its brightness is multiplied by the
   venue's, so Mods > Stage's brightness still counts.

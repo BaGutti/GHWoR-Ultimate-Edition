@@ -441,8 +441,8 @@ constexpr uint32_t kFilterBytes = 2 * (kStruct + 5 * kField) + (kStruct + 13 * k
 }  // namespace
 
 uint32_t GlobalsBytes() {
-  return uint32_t(std::size(kFilters)) * kFilterBytes + 7 * kGlobal + 5 * (kStruct + 4 * kField) +
-         (kStruct + 13 * kField) + 3 * (kStruct + kField) + kStruct;
+  return uint32_t(std::size(kFilters)) * kFilterBytes + 8 * kGlobal + 5 * (kStruct + 4 * kField) +
+         (kStruct + 13 * kField) + 3 * (kStruct + kField) + 2 * kStruct;
 }
 
 void SetGlobals(uint8_t* base, Arena& arena) {
@@ -485,6 +485,10 @@ void SetGlobals(uint8_t* base, Arena& arena) {
   if (!GlobalNode(base, QbKey("imported_venue_colors"))) {
     ok = SetGlobal(base, arena, QbKey("imported_venue_colors"), kTypeStruct, StructBuilder(base, arena).address()) && ok;
     ok = SetGlobal(base, arena, QbKey("imported_color_applied"), kTypeInteger, 0) && ok;
+  }
+  if (!GlobalNode(base, QbKey("imported_venue_no_tone_map"))) {
+    ok = SetGlobal(base, arena, QbKey("imported_venue_no_tone_map"), kTypeStruct, StructBuilder(base, arena).address()) &&
+         ok;
   }
   if (!ok || !ready) REXLOG_WARN("[song filters] their globals not made: the songs' screen filters not shown");
 }

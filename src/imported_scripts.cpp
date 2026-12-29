@@ -6310,7 +6310,20 @@ script imported_screen_filter_apply
 preset = ( $imported_screen_filter_none )
 imported_screen_filter_preset
 imported_screen_color viewport = bg_viewport
+// The bloom only where the venue is of a game without a tone map (GH Metallica's and its like), as the filters' games
+// are: over a brighter one, as this game's own, it burned the picture white. There the venue's own stays.
 imported_params = ( <preset> . bloom )
+imported_own_bloom = 1
+if ExistsPakManMap struct{map=zones}
+    GetPakManCurrent struct{map=zones}
+    if StructureContains structure = $imported_venue_no_tone_map <pak>
+        imported_own_bloom = 0
+    endif
+endif
+if ( <imported_own_bloom> = 1 )
+    imported_none = ( $imported_screen_filter_none )
+    imported_params = ( <imported_none> . bloom )
+endif
 if ScreenFX_FXInstanceExists viewport = bg_viewport name = Bloom__simplified_
     ScreenFX_UpdateFXInstanceParams {
         viewport = bg_viewport
