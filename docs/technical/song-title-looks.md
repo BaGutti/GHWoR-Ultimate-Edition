@@ -52,14 +52,16 @@ says. `flip_h` changes nothing (the texture is uniform across). No script of tho
 World Tour, Metallica and Van Halen ship the same picture (same pixels), drawn with `flip_v`, but the last two
 descriptors have it `hiddenLocal = true`, so only World Tour's look draws it. Smash Hits' descriptor has none.
 
-## The importer's part (plan, not built)
+## The importer's part
 
-- **When:** importing a game's songs, or on its own from DLC > Import, the launcher reads that disc: the three fonts
-  and World Tour's picture, renamed `ghwor_<id>_*`, into one pak with `ghqb::WritePak`. Never in a repository
-  or a download: each player makes them from their own disc.
-- **Where:** `data\pak\ghwor_title_<id>.pak.xen` in a pack of its own beside the game's imports, removed with them.
-- **Versions:** a kind of its own, `ImportKind::kTitles` (`import_versions.h`), so a change to the fonts asks only for
-  the titles again, not for the songs. Recorded in `import_versions.txt`.
+In the launcher (`modules/guitar_hero/title_looks.cpp`), with the songs' import of each of the six games:
+
+- **What:** the three fonts and World Tour's picture read from the player's own disc, renamed `ghwor_<id>_*`, into one
+  pak with `ghqb::WritePak`, the same bytes as the prototype's. Never in a repository or a download.
+- **Where:** `data\pak\ghwor_title_<id>.pak.xen` in a mod pack of its own, `imported-<id>-titles`, switched on when it
+  first appears and removed with the game's imports.
+- **Versions:** the game's `songs` version went up (`import_versions.cpp`), so its songs are offered again.
+- **A font not found** is a note in the log: the songs are imported and show Warriors of Rock's title.
 - **Size:** 0.9 to 2.5 MB a game, 9.2 MB for the six. One loaded at a time, in the bottom-up heap.
 
 ## GH3, Aerosmith and World Tour: Definitive Edition
