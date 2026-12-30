@@ -534,6 +534,13 @@ class Settings final : public rex::SettingOwner {
               "With ghwor_star_power_reverb: dB added to World Tour's send of the player's instrument into the "
               "echo and the reverb (0 = World Tour's level; +4 to +8 for more of the effect; the send stops at "
               "4x, +12 dB, the engine's limit)");
+  // src/strum_arm.cpp
+  REX_SETTING(f64, strum_elbow_degrees, 0.0,
+              "Test: how far a guitarist's or bassist's strumming elbow is swung forward, out of the guitar, in "
+              "degrees (-90 to 90), while the game ties the hand to it. 0 = as the game bends the arm");
+  REX_SETTING(f64, strum_twist_degrees, 0.0,
+              "Test: added to the angle of the strumming elbow by which the game chooses the hand's clips, in degrees "
+              "(-90 to 90). 0 = the angle as it is");
   // src/thread_waits.cpp
   REX_SETTING(bool, job_wake_one, true,
               "With ghwor_wait_smart, a job queued wakes one waiting job worker (an auto-reset event "
