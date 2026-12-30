@@ -10,8 +10,12 @@
 //
 // GHWoRStrumElbowHook swings the elbow about the line from the shoulder to the hand, so the hand stays where it is. It
 // runs inside sub_825D5B48, after a chain is bent and before the game blends the result with the clip's pose by the
-// chain's strength (IK_SetChainStrength): so the swing comes and goes with the hand's own tie. The pose holds each bone
-// in its parent's space, so what hangs from the arm (its twist bones, the cloth) follows.
+// chain's strength (IK_SetChainStrength). A chain on its way from one target to another swings as much as it is on the
+// guitar's: so the swing comes and goes with the hand's own tie. The pose holds each bone in its parent's space, so what
+// hangs from the arm (its twist bones, the cloth) follows.
+// The tree bends the same arm twice in a frame: a node of this chain alone (id righthandik), and at the end the body's
+// (id Ik, script ik_params), which has the other hand and the feet too. Each starts from the elbow the last one left, so
+// only the body's swings it: with both, 20 degrees were 40.
 // GHWoRStrumTwistHook adds to the twist the first node measures.
 
 #include "settings.h"
@@ -68,18 +72,21 @@ std::atomic<bool> g_elbow_logged{false}, g_twist_logged{false};
 }  // namespace
 
 // [[midasm_hook]] 0x825D7BE4 (hooks/strum_arm.toml; sub_825D5B48, a chain bent, not blended yet): r31 = the chain + 28
-// (-12, -8, -4 its bones, 0 the target), r30 = the pose, r29 = the skeleton's data.
-void GHWoRStrumElbowHook(PPCRegister& r29, PPCRegister& r30, PPCRegister& r31) {
-  const double degrees = std::clamp(ghwor::GetSettings().strum_elbow_degrees.Get(), -90.0, 90.0);
-  if (degrees == 0.0) return;
+// (-12, -8, -4 its bones, 0 the target, +4 the new target, +32 how far it is on the new one, 0 to 1), r30 = the pose,
+// r29 = the skeleton's data, r1 + 2340 = the node's chains.
+void GHWoRStrumElbowHook(PPCRegister& r1, PPCRegister& r29, PPCRegister& r30, PPCRegister& r31) {
+  const double most = std::clamp(ghwor::GetSettings().strum_elbow_degrees.Get(), -90.0, 90.0);
+  if (most == 0.0) return;
   uint8_t* base = GuestBase();
-  if (!base) return;
+  if (!base || Load32(base + r1.u32 + 2340) < 2) return;
   const uint8_t* chain = base + r31.u32;
   const uint32_t upper = Load32(chain - 12), fore = Load32(chain - 8), hand = Load32(chain - 4);
-  if (BoneName(base, r29.u32, Load32(chain)) != kStrumTarget || BoneName(base, r29.u32, hand) != kHand ||
-      upper >= 136 || fore >= 136) {
-    return;
-  }
+  if (BoneName(base, r29.u32, hand) != kHand || upper >= 136 || fore >= 136) return;
+  const double moved = std::clamp(LoadFloat(chain + 32), 0.0, 1.0);
+  const double tied = (BoneName(base, r29.u32, Load32(chain)) == kStrumTarget ? 1.0 - moved : 0.0) +
+                      (BoneName(base, r29.u32, Load32(chain + 4)) == kStrumTarget ? moved : 0.0);
+  const double degrees = most * tied;
+  if (degrees == 0.0) return;
   uint8_t* pose = base + r30.u32;
   const auto turn = [pose](uint32_t bone) {
     const uint8_t* p = pose + 16 * bone;
@@ -96,7 +103,7 @@ void GHWoRStrumElbowHook(PPCRegister& r29, PPCRegister& r30, PPCRegister& r31) {
     StoreFloat(pose + 16 * hand + 4 * k, arm.hand[k]);
   }
   if (!g_elbow_logged.exchange(true, std::memory_order_relaxed)) {
-    REXLOG_INFO("[strum arm] the strumming elbow is swung {:.1f} degrees", degrees);
+    REXLOG_INFO("[strum arm] the strumming elbow is swung {:.1f} degrees", most);
   }
 }
 

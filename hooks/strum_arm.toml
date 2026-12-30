@@ -3,7 +3,7 @@
 [[midasm_hook]]
 address = 0x825D7BE4   # lfs f0,0(r25) (sub_825D5B48, the Ik nodes' solver: a chain is bent; its strength's blend follows)
 name = "GHWoRStrumElbowHook"
-registers = ["r29", "r30", "r31"]
+registers = ["r1", "r29", "r30", "r31"]
 # ghwor_strum_twist_degrees: added to the elbow's twist, by which the strumming hand's clips are mixed.
 [[midasm_hook]]
 address = 0x821085D8   # stfs f0,44(r31) (sub_82108318, the chordhand nodes' angles: f0 = the twist in degrees)
