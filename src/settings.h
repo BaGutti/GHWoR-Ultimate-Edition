@@ -357,6 +357,14 @@ class Settings final : public rex::SettingOwner {
               "Shorten the videos at the game's start: the logos (played while the game loads) end as soon as the "
               "game has loaded, and the intro movie after them is not played: the autosave notice and the main "
               "menu right after the loading; false = as on the console");
+  // src/imported_scripts.cpp (PatchVocals, ghwor_vocalist_*), src/custom_settings.cpp
+  REX_SETTING(std::string, vocalist_male, "",
+              "The singer the game plays in the songs a man sings, chosen in the band lobby (its vocalist's menu): "
+              "the character's key in hexadecimal; empty = the band's vocalist, or one of the game's when that is a "
+              "woman");
+  REX_SETTING(std::string, vocalist_female, "",
+              "The same in the songs a woman sings; empty = the band's vocalist, or one of the game's when that is a "
+              "man");
   // src/settings_menu.cpp
   REX_SETTING(bool, settings_menu, true,
               "The launcher's settings inside the game: START + BACK held for a second (F1 on the keyboard, an item in "

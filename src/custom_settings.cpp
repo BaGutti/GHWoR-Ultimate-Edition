@@ -23,6 +23,8 @@
 #include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
 
+#include <charconv>
+#include <cstdio>
 #include <cstring>
 #include <map>
 #include <string>
@@ -38,6 +40,7 @@ const uint32_t kAllStrumsKey = QbKey("ghwor_cs_all_strums");
 const uint32_t kLocalKey = QbKey("ghwor_cs_local");
 const uint32_t kGuitar = QbKey("guitar");
 const uint32_t kBass = QbKey("bass");
+const uint32_t kNone = QbKey("none");
 
 // The texts in the game's language (kernel.user_language: 3 German, 4 French, 5 Spanish, 6 Italian, else English).
 // The modifiers' own rows are the game's texts (guitar_hero_cheats' options, "All HOPOs: On"); All Strums is ours.
@@ -55,7 +58,9 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"chars", "Besondere Charaktere >"}, {"chars_title", "BESONDERE CHARAKTERE"}, {"who", "Wer sie spielt: %a"},
               {"who_all", "Alle"}, {"who_bots", "Nur Bots"}, {"who_off", "Niemand"}, {"band_row", "Band von %a: %b"},
               {"guests_row", "G\xC3\xA4ste von %a: %b"}, {"kit_row", "Alex' Schlagzeug: %a"}, {"v_off", "Aus"},
-              {"v_on", "An"}, {"v_normal", "Normal"}, {"v_80s", "80er"}, {"v_young", "Jung"}, {"v_zombie", "Zombie"}};
+              {"v_on", "An"}, {"v_normal", "Normal"}, {"v_80s", "80er"}, {"v_young", "Jung"}, {"v_zombie", "Zombie"},
+              {"vocalist_male", "M\xC3\xA4nnerstimme: %a"}, {"vocalist_female", "Frauenstimme: %a"},
+              {"vocalist_auto", "Automatisch"}};
     case 4:
       return {{"entry", "Param\xC3\xA8tres personnalis\xC3\xA9s >"}, {"title", "PARAM\xC3\x88TRES PERSONNALIS\xC3\x89S"},
               {"modifiers", "Modificateurs >"}, {"modifiers_title", "MODIFICATEURS"},
@@ -68,7 +73,9 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"who", "Qui les joue : %a"}, {"who_all", "Tout le monde"}, {"who_bots", "Bots seulement"},
               {"who_off", "Personne"}, {"band_row", "Groupe de %a : %b"}, {"guests_row", "Invit\xC3\xA9s de %a : %b"},
               {"kit_row", "Batterie d'Alex : %a"}, {"v_off", "D\xC3\xA9sactiv\xC3\xA9"}, {"v_on", "Activ\xC3\xA9"},
-              {"v_normal", "Normal"}, {"v_80s", "Ann\xC3\xA9" "es 80"}, {"v_young", "Jeune"}, {"v_zombie", "Zombie"}};
+              {"v_normal", "Normal"}, {"v_80s", "Ann\xC3\xA9" "es 80"}, {"v_young", "Jeune"}, {"v_zombie", "Zombie"},
+              {"vocalist_male", "Voix masculine : %a"}, {"vocalist_female", "Voix f\xC3\xA9minine : %a"},
+              {"vocalist_auto", "Automatique"}};
     case 5:
       return {{"entry", "Ajustes personalizados >"}, {"title", "AJUSTES PERSONALIZADOS"},
               {"modifiers", "Modificadores >"}, {"modifiers_title", "MODIFICADORES"},
@@ -81,7 +88,9 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"who_all", "Todos"}, {"who_bots", "Solo bots"}, {"who_off", "Nadie"}, {"band_row", "Banda de %a: %b"},
               {"guests_row", "Invitados de %a: %b"}, {"kit_row", "Kit de Alex: %a"}, {"v_off", "Desactivado"},
               {"v_on", "Activado"}, {"v_normal", "Normal"}, {"v_80s", "A\xC3\xB1os 80"}, {"v_young", "Joven"},
-              {"v_zombie", "Zombi"}};
+              {"v_zombie", "Zombi"},
+              {"vocalist_male", "Voz masculina: %a"}, {"vocalist_female", "Voz femenina: %a"},
+              {"vocalist_auto", "Autom\xC3\xA1" "tico"}};
     case 6:
       return {{"entry", "Impostazioni personalizzate >"}, {"title", "IMPOSTAZIONI PERSONALIZZATE"},
               {"modifiers", "Modificatori >"}, {"modifiers_title", "MODIFICATORI"},
@@ -94,7 +103,9 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"who_all", "Tutti"}, {"who_bots", "Solo bot"}, {"who_off", "Nessuno"}, {"band_row", "Band di %a: %b"},
               {"guests_row", "Ospiti di %a: %b"}, {"kit_row", "Batteria di Alex: %a"}, {"v_off", "Disattivato"},
               {"v_on", "Attivato"}, {"v_normal", "Normale"}, {"v_80s", "Anni '80"}, {"v_young", "Giovane"},
-              {"v_zombie", "Zombie"}};
+              {"v_zombie", "Zombie"},
+              {"vocalist_male", "Voce maschile: %a"}, {"vocalist_female", "Voce femminile: %a"},
+              {"vocalist_auto", "Automatico"}};
     default:
       return {{"entry", "Custom Settings >"}, {"title", "CUSTOM SETTINGS"},
               {"modifiers", "Modifiers >"}, {"modifiers_title", "MODIFIERS"},
@@ -106,7 +117,9 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"chars", "Special Characters >"}, {"chars_title", "SPECIAL CHARACTERS"}, {"who", "Who plays them: %a"},
               {"who_all", "Everyone"}, {"who_bots", "Bots only"}, {"who_off", "Nobody"}, {"band_row", "%a band: %b"},
               {"guests_row", "%a guests: %b"}, {"kit_row", "Alex's kit: %a"}, {"v_off", "Off"}, {"v_on", "On"},
-              {"v_normal", "Normal"}, {"v_80s", "80s"}, {"v_young", "Young"}, {"v_zombie", "Zombie"}};
+              {"v_normal", "Normal"}, {"v_80s", "80s"}, {"v_young", "Young"}, {"v_zombie", "Zombie"},
+              {"vocalist_male", "Male Vocals: %a"}, {"vocalist_female", "Female Vocals: %a"},
+              {"vocalist_auto", "Automatic"}};
   }
 }
 
@@ -144,6 +157,14 @@ const char* QuitText() {
   }
 }
 
+// A vocalist's setting: the character's key in hexadecimal, empty for the game's own rule.
+uint32_t VocalistKey(const std::string& setting) {
+  uint32_t key = 0;
+  const char* end = setting.data() + setting.size();
+  const auto [last, error] = std::from_chars(setting.data(), end, key, 16);
+  return error == std::errc() && last == end && key ? key : kNone;
+}
+
 // Whether player `player` (1-8) has All Strums on.
 bool AllStrums(const uint8_t* base, uint32_t player) {
   if (!base || player < 1 || player > kMaxPlayers) return false;
@@ -174,9 +195,9 @@ std::map<std::string, std::string> MenuTexts() {
 }
 
 uint32_t GlobalsBytes() {
-  // 8 globals, the texts' struct (32 components and their texts), the All Strums array (8 values).
+  // 12 globals, the texts' struct (40 components and their texts), the All Strums array (8 values).
   // And the calibration screen's step text and the main menu's quit pill (two globals with their texts, a flag).
-  return 8 * 20 + 8 + 32 * 16 + 32 * 112 + 12 + kMaxPlayers * 4 + 3 * 20 + 2 * 112;
+  return 12 * 20 + 8 + 40 * 16 + 40 * 112 + 12 + kMaxPlayers * 4 + 3 * 20 + 2 * 112;
 }
 
 bool SetGlobals(uint8_t* base, Arena& arena) {
@@ -191,6 +212,12 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
                   SetGlobal(base, arena, QbKey("ghwor_cs_player"), kTypeInteger, 0) &&
                   SetGlobal(base, arena, kLocalKey, kTypeInteger, 0) &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_save"), kTypeInteger, 0) &&
+                  SetGlobal(base, arena, QbKey("ghwor_vocalist_male"), kTypeName,
+                            VocalistKey(ghwor::GetSettings().vocalist_male.Get())) &&
+                  SetGlobal(base, arena, QbKey("ghwor_vocalist_female"), kTypeName,
+                            VocalistKey(ghwor::GetSettings().vocalist_female.Get())) &&
+                  SetGlobal(base, arena, QbKey("ghwor_vocalist_voice"), kTypeName, kNone) &&
+                  SetGlobal(base, arena, QbKey("ghwor_vocalist_slot"), kTypeInteger, 0) &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_speed"), kTypeInteger, 100) &&
                   SetGlobal(base, arena, QbKey("ghwor_cs_main_options"), kTypeArray,
                             MakeArray(base, arena, kTypeStruct, {}, 0x00010000)) &&
@@ -248,6 +275,14 @@ void OnMainFrame() {
   }
   const std::string who = name_of("imported_auto_assign", {"all", "bots", "off"});
   if (!who.empty()) values["ghwor_auto_assign_characters"] = "\"" + who + "\"";
+  for (const char* voice : {"male", "female"}) {
+    const uint32_t node = GlobalNode(base, QbKey(std::string("ghwor_vocalist_") + voice));
+    if (!node || base[node + 2] != kTypeName) continue;
+    const uint32_t key = L32(base, node + 12);
+    char text[16] = "";
+    if (key != kNone) std::snprintf(text, sizeof(text), "%08X", key);
+    values[std::string("ghwor_vocalist_") + voice] = std::string("\"") + text + "\"";
+  }
   if (!values.empty()) ghwor::ingame_menu::SaveOptions(std::move(values));
 }
 

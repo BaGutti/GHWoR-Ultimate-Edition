@@ -495,6 +495,9 @@ inline constexpr const char* kGameVenuesOffCvar = "ghwor_venues_off";
 // Who plays a song's band and guests (DLC > Import, a game's characters; the game's Custom Settings > Special
 // Characters writes it too): src/settings.h's auto_assign_characters (issue #30).
 inline constexpr const char* kAutoAssignCharactersCvar = "ghwor_auto_assign_characters";
+// The singers chosen in the band lobby (src/settings.h's vocalist_male and vocalist_female): kept, with no row here.
+inline constexpr const char* kMaleVocalistCvar = "ghwor_vocalist_male";
+inline constexpr const char* kFemaleVocalistCvar = "ghwor_vocalist_female";
 
 // Settings > General > Background: the game's own pictures, 1024 x 512, read from the player's files. The career map's
 // illustrations of the characters, as they are and as warriors, which the game stretches over its 16:9 screen, and the
