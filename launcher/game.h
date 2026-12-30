@@ -248,11 +248,14 @@ inline constexpr std::array<Language, 5> kLanguages{{
 //   strength rows below, at 0 % off (src/screen_fx.cpp, local_docs/105).
 // - Customize > Gameplay: the song's time over its progress bar, off as on the console (src/imported_scripts.cpp,
 //   docs/technical/song-time.md).
-inline constexpr std::array<Toggle, 24> kToggles{{
+// - Settings > Effects: the imported songs' screen filters, off (src/song_filters.cpp,
+//   docs/technical/song-filters.md).
+inline constexpr std::array<Toggle, 25> kToggles{{
     {"ghwor_fx_bloom", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_color", true, ToggleGroup::kScreenEffects},
     {"ghwor_fx_grain", true, ToggleGroup::kScreenEffects, "ghwor_fx_color"},
     {"ghwor_fx_vignette", true, ToggleGroup::kScreenEffects},
+    {"ghwor_fx_song_filters", false, ToggleGroup::kScreenEffects, "ghwor_fx_color"},
     {"ghwor_scene_every_frame", false, ToggleGroup::kSmoothness},
     {"ghwor_upscale_after_effects", false, ToggleGroup::kUpscaling, nullptr, ToggleShown::kSceneUpscaled},
     {"native_x_renderer_upscale_late", false, ToggleGroup::kUpscaling, nullptr, ToggleShown::kDlssUpscales},

@@ -29,7 +29,7 @@ choice does.
 
 ## ✨ Effects (**Settings → Effects**)
 
-Bloom, color correction, film grain, vignette, depth of field and motion blur, each with its own switch or strength.
+Bloom, color correction, film grain, vignette, the imported songs' filters, depth of field and motion blur, each with its own switch or strength.
 All on by default, as on the console.
 
 ## 🐢 Tips for slower PCs

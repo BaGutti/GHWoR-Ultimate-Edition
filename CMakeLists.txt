@@ -84,6 +84,7 @@ set(GHWOR_HOST_SOURCES
     src/script_pools.cpp
     src/settings.cpp
     src/song_clock.cpp
+    src/song_filters.cpp
     src/song_texts.cpp
     src/broken_songs.cpp
     src/song_lists.cpp
