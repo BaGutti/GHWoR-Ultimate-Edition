@@ -99,6 +99,7 @@ set(GHWOR_HOST_SOURCES
     src/song_sources.cpp
     src/song_title_look.cpp
     src/song_sync.cpp
+    src/strum_arm.cpp
     src/split_render.cpp
     src/star_power_reverb.cpp
     src/startup.cpp
