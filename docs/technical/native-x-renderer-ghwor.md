@@ -489,6 +489,18 @@ Sharper, Sharpest): the 3D view's textures half a mip level or a whole one sharp
 With DLSS, DLAA or FSR 3.1, `native_x_renderer_upscaler_lod_bias = -1` adds the vendors' extra mip (no launcher row;
 Gustavo's look to decide).
 
+## The bloom spread as through a lens (NativeXRenderer D-next)
+
+**What it is:** the game's bloom is a 320x180 picture its composite enlarges, so its halos are short and show steps. With
+`native_x_renderer_bloom` above 0 the composite gets that picture spread farther and smoother in its place. The light is
+moved from the near glow to the far one, not added.
+
+**How:** `src/screen_fx.cpp` calls `native_x_renderer::SpreadBloom()` after sub_82638158 (the bloom2 effect's passes), whose
+last resolve is that picture. Not with `ghwor_fx_bloom = false`.
+
+**Off, the default:** `native_x_renderer_bloom = 0`: the call does nothing. 1 is the strength it was made with, 2 the most.
+It is read at startup; if it was above 0 then, it can be changed while the game runs. No launcher or pause menu row yet.
+
 ## V-Sync in a window (NativeXRenderer D182, 2026-11-22)
 
 **Symptom:** with V-Sync in a window, frames held a refresh longer now and then (a 1 % low of 56 FPS at 160), only while
