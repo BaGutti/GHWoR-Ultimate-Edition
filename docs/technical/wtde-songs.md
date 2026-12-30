@@ -41,6 +41,11 @@ as a guest, and the other parts keep the player's own band (`kOwnSongArtists`, `
 They need that game's characters imported, and follow the launcher's options for guest artists. With the guests off,
 the singer of a `Band_Hendrix` song still gets a guitar. Other bands (`Band_GH3`...) are not used.
 
+Not when the song hides its singer (Green Day: Rock Band's songs, whose guitarist sings): the launcher writes
+`singer_hidden=1` in the song's block of `library.txt` as it converts it, and the singer gets no instrument. With one, the
+singer did not play the loop that keeps them under the stage and stood inside the guitarist. A song converted before has
+no such line and is played as it was.
+
 In Party Play, whose band stays from song to song, the singer is built again when the next song needs the instrument or
 no longer does (`imported_freeplay_singer`). This holds for the discs' songs as well (GH Metallica's, GH5's Nirvana).
 Seen in the game on 2026-12-28 with "Aerials", in Quickplay+ and in Party Play.

@@ -219,7 +219,9 @@ void ReadSingersInstruments(std::vector<Song>& songs) {
       }
       song.fields["wtde_band"] = band;
       const bool guitar = band.find("singingguitarist") != std::string::npos || band == "bandhendrix";
-      if (guitar || band.find("singingbassist") != std::string::npos) {
+      // Not a singer the song hides (singer_hidden=1, of the launcher): the guitarist sings, and a singer built with an
+      // instrument does not play the loop that keeps them under the stage.
+      if (song.Get("singer_hidden") != "1" && (guitar || band.find("singingbassist") != std::string::npos)) {
         song.fields["singer_plays"] = guitar ? "guitar" : "bass";
         ++found;
       }
