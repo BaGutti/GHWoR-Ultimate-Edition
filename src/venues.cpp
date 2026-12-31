@@ -103,24 +103,49 @@ std::string_view CurrentZone(const uint8_t* base, uint32_t& level) {
 }
 
 // The playlist finished, emptied or cancelled, by whatever path: the game's list of the songs still to play
-// ($#B50594F8, each taken out as it ends) has nothing left, and the next one is a new one.
+// ($#B50594F8, each taken out as it ends) has nothing left, and the next one is a new one. So is a venue chosen by hand
+// for what was started, once back in the song list (3, docs/technical/song-venue.md).
 void EndEmptyPlaylist(uint8_t* base) {
   static const uint32_t set_key = QbKey("ghwor_venue_random_set");
+  static const uint32_t hand_key = QbKey("ghwor_song_venue_by_hand");
   constexpr uint32_t kPlaylist = 0xB50594F8;
-  const uint32_t set = GlobalNode(base, set_key);
-  if (!set || L32(base, set + 12) != 1) return;
+  const uint32_t set = GlobalNode(base, set_key), hand = GlobalNode(base, hand_key);
+  const bool set_open = set && L32(base, set + 12) == 1, hand_open = hand && L32(base, hand + 12) == 3;
+  if (!set_open && !hand_open) return;
   const uint32_t list = GlobalNode(base, kPlaylist);
   if (!list || base[list + 2] != kTypeArray) return;
   const uint32_t array = L32(base, list + 12);
   if (array && L32(base, array + 4) != 0) return;
-  S32(base, set + 12, 0);
-  REXLOG_INFO("[random venue] the playlist is over: the next one draws");
+  if (set_open) {
+    S32(base, set + 12, 0);
+    REXLOG_INFO("[random venue] the playlist is over: the next one draws");
+  }
+  if (hand_open) {
+    S32(base, hand + 12, 0);
+    REXLOG_INFO("[song venue] what was started in the venue chosen by hand is over");
+  }
+}
+
+// What a song's own venue did ($ghwor_song_venue_event, our ghwor_song_venue_*), to the log.
+void LogSongVenue(uint8_t* base) {
+  static const uint32_t event_key = QbKey("ghwor_song_venue_event");
+  const uint32_t event = GlobalNode(base, event_key);
+  if (!event) return;
+  const uint32_t what = L32(base, event + 12);
+  if (what == 0 || what > 3) return;
+  S32(base, event + 12, 0);
+  uint32_t level = 0;
+  const std::string_view zone = CurrentZone(base, level);
+  REXLOG_INFO("[song venue] {} ({:08X}): {}", zone, level,
+              what == 1   ? "the song's own"
+              : what == 2 ? "the one before the song's own again"
+                          : "chosen by hand, kept for a song with its own");
 }
 
 }  // namespace
 
-// The switched-off venues, and the random venue's globals and text (7 globals and the text's).
-uint32_t GlobalsBytes() { return 20 + 8 + 16 * uint32_t(std::size(kVenues)) + 9 * 20 + 64; }
+// The switched-off venues, the random venue's globals and text (7 globals and the text's) and the songs' venues' 4.
+uint32_t GlobalsBytes() { return 20 + 8 + 16 * uint32_t(std::size(kVenues)) + 13 * 20 + 64; }
 
 bool SetGlobals(uint8_t* base, Arena& arena) {
   const std::vector<std::string> off = Off();
@@ -152,6 +177,15 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
     made = SetGlobal(base, arena, QbKey(name), kTypeInteger, 0) && made;
   }
   if (!made) REXLOG_WARN("[random venue] its globals not made");
+  // A song's own venue (our ghwor_song_venue_*, docs/technical/song-venue.md).
+  made = true;
+  for (const char* name : {"ghwor_song_venue_before", "ghwor_song_venue_seen"}) {
+    made = SetGlobal(base, arena, QbKey(name), kTypeName, QbKey("none")) && made;
+  }
+  for (const char* name : {"ghwor_song_venue_by_hand", "ghwor_song_venue_event"}) {
+    made = SetGlobal(base, arena, QbKey(name), kTypeInteger, 0) && made;
+  }
+  if (!made) REXLOG_WARN("[song venue] its globals not made");
   if (!left_out.empty()) {
     REXLOG_INFO("[venues] switched off in the launcher (out of the lobby, Party Play and the random venues): {}", names);
   }
@@ -173,6 +207,7 @@ void OnMainFrame() {
   uint8_t* base = GuestBase();
   if (!base) return;
   EndEmptyPlaylist(base);
+  LogSongVenue(base);
   static const uint32_t event_key = QbKey("ghwor_venue_random_event");
   const uint32_t event = GlobalNode(base, event_key);
   if (!event) return;

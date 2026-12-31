@@ -803,8 +803,14 @@ void PatchRandomVenueOff(Text& t) {
   t.Insert(Need(t.Find(kChange), kChange),
            "if ( <global> = g_band_lobby_current_level )\n"
            "    Change ghwor_venue_random = 0\n"
+           "    // Chosen by hand: what is started next plays there, a song with its own venue too (ghwor_song_venue_*).\n"
+           "    Change ghwor_song_venue_by_hand = 1\n"
+           "    Change ghwor_song_venue_before = none\n"
            "endif");
 }
+
+// The lobby's first venue is the one played last ($current_level): not a venue a song brought with it.
+void PatchSongVenueLobby(Text& t) { t.Insert(1, "ghwor_song_venue_restore"); }
 
 // start_gem_scroller: the venue drawn (or kept) before the game compares the loaded zone with current_level, so the
 // game itself loads it, once. Not in its preload (#C2C76F4B), which loads no venue.
@@ -812,7 +818,10 @@ void PatchRandomVenueStart(Text& t) {
   constexpr std::string_view kZone = "GetPakManCurrent";
   t.Insert(Need(t.Find(kZone, 0, true), kZone),
            "if ( <#C2C76F4B> = 0 )\n"
+           "    Change ghwor_song_venue_seen = ( $current_level )\n"
+           "    ghwor_song_venue_restore\n"
            "    ghwor_venue_random_start\n"
+           "    ghwor_song_venue_start song = <song>\n"
            "endif");
 }
 
@@ -2121,6 +2130,9 @@ void PatchSongListCreate(Text& t) {
   // The random venue: what is played from this list is a new choice.
   t.Insert(Need(t.Find(kMoreInfo), kMoreInfo),
            "Change ghwor_venue_random_restart = 0\nChange ghwor_venue_random_index = 0");
+  // A venue chosen by hand was for what was started: over once the game's list of songs to play is empty (venues.cpp).
+  t.Insert(Need(t.Find(kMoreInfo), kMoreInfo),
+           "if ( $ghwor_song_venue_by_hand = 2 )\n    Change ghwor_song_venue_by_hand = 3\nendif");
 }
 
 // --- Custom Settings (src/custom_settings.cpp, local_docs/174; our scripts ghwor_cs_* in kCustomSettingsScripts) ----
@@ -2754,6 +2766,8 @@ constexpr Patcher kPatchers[] = {
     // "Random" in the venue list (docs/technical/random-venue.md).
     {"band_lobby_change_global", PatchRandomVenueOff, true},
     {"restart_song", PatchRandomVenueRestart, true},
+    // A song's own venue (docs/technical/song-venue.md).
+    {"band_lobby_pick_default_venue", PatchSongVenueLobby, true},
     // The calibration's range (local_docs/179 step 1).
     {"ui_calibrate_lag_change", PatchCalibrationMenu, true},
     {"calibrate_highway_change_lag", PatchCalibrationHighway, true},
@@ -5747,6 +5761,7 @@ endscript
 script ghwor_venue_random_choose
 RequireParams struct{[n:player,submenu_index,menu,action],all}
 Change ghwor_venue_random = 1
+Change ghwor_song_venue_by_hand = 0
 Change ghwor_venue_random_index = 0
 Change ghwor_venue_random_set = 0
 band_lobby_change_menu menu = <menu> action = <action> player = <player> submenu_index = <submenu_index>
@@ -5823,6 +5838,66 @@ if NOT ( <before> = $current_level )
         Transition_SelectTransition
     endif
 endif
+endscript
+)qb";
+
+// A song's own venue (docs/technical/song-venue.md): Tool's three songs of the World Tour disc have no camera cuts, for
+// they were made for Tool's venue. All from start_gem_scroller, before the zone is compared and loaded, around the
+// random venue's script. $ghwor_song_venue_by_hand: 0 no venue chosen by hand, 1 chosen, 2 playing what was started
+// with it, 3 back in the song list (src/venues.cpp makes it 0 when no song is left to play). $ghwor_song_venue_event
+// says to src/venues.cpp what to log: 1 the song's venue, 2 the venue before it again, 3 the one chosen by hand kept.
+constexpr std::string_view kSongVenueScripts = R"qb(
+// The venue there was before a song's own, unless another was set since.
+script ghwor_song_venue_restore
+if ( $ghwor_song_venue_before = none )
+    return
+endif
+if ( $current_level = load_z_tool )
+    Change current_level = ( $ghwor_song_venue_before )
+    Change ghwor_song_venue_event = 2
+endif
+Change ghwor_song_venue_before = none
+endscript
+
+script ghwor_song_venue_start
+RequireParams struct{[song],all}
+ghwor_song_venue_choose song = <song>
+// The song's intro was chosen for the venue there was (as in ghwor_venue_random_start).
+if NOT ( $ghwor_song_venue_seen = $current_level )
+    if ( ( $current_transition = encore ) OR ( $current_transition = restartencore ) OR ( $current_transition = fastintro ) )
+        Transition_SelectTransition
+    endif
+endif
+endscript
+
+script ghwor_song_venue_choose
+RequireParams struct{[song],all}
+gamemode_gettype
+if NOT ( ( <type> = quickplay ) OR ( <type> = competitive ) OR ( <type> = pro_faceoff ) )
+    return
+endif
+if ( $ghwor_song_venue_by_hand = 1 )
+    Change ghwor_song_venue_by_hand = 2
+endif
+if NOT ( ( <song> = dlc302 ) OR ( <song> = dlc313 ) OR ( <song> = dlc331 ) )
+    return
+endif
+if ghwor_venue_random_online
+    return
+endif
+if ( $ghwor_song_venue_by_hand > 0 )
+    Change ghwor_song_venue_event = 3
+    return
+endif
+// Not imported, or switched off in the launcher.
+if NOT StructureContains structure = $LevelZones load_z_tool
+    return
+endif
+if NOT ( $current_level = load_z_tool )
+    Change ghwor_song_venue_before = ( $current_level )
+    Change current_level = load_z_tool
+endif
+Change ghwor_song_venue_event = 1
 endscript
 )qb";
 
@@ -7936,6 +8011,7 @@ bool CompileOwn(std::vector<qb::Script>& out, std::string* error, bool with_impo
   if (!qb::CompileFile(kCalibrationScripts, out, error)) return false;
   if (!qb::CompileFile(kVenueDrawScripts, out, error)) return false;
   if (!qb::CompileFile(kRandomVenueScripts, out, error)) return false;
+  if (!qb::CompileFile(kSongVenueScripts, out, error)) return false;
   if (!qb::CompileFile(kPlayerSlotScripts, out, error)) return false;
   if (!qb::CompileFile(kGemColorScripts, out, error)) return false;
   if (!qb::CompileFile(kSongTimeScripts, out, error)) return false;
