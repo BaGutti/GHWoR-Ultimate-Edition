@@ -211,18 +211,67 @@ void PatchSongTitle(Text& t) {
   t.Insert(gone + 1, "Change ghwor_title_note_shown = 2");
 }
 
+// The looks with lines of their own (song_title_look::Lines), a part of ghwor_title_style: the host makes the three texts
+// upper case (ghwor_title_upper_*), then WoR's block and band are hidden and ours made beside them, under the same root,
+// so they fade and go with it. Whatever is missing leaves WoR's look.
+std::string LineLooks() {
+  std::string text;
+  for (const song_title_look::Look& look : song_title_look::kLooks) {
+    if (!look.lines.title) continue;
+    const std::string id = look.id;
+    text += "if ( $ghwor_title_want = " + id + " )\n    if NOT ( $ghwor_title_loaded = " + id + " )\n        return\n"
+            "    endif\n    Playlist_GetCurrentSong\n    get_song_artist song = <current_song> with_year = 0\n"
+            "    get_song_artist_text song = <current_song>\n"
+            "    FormatText textname = gh_title \"%a\" a = <title>\n"
+            "    FormatText textname = gh_by \"%a\" a = <song_artist_text>\n"
+            "    FormatText textname = gh_artist \"%a\" a = <song_artist>\n"
+            "    Change ghwor_title_note_title = <gh_title>\n    Change ghwor_title_note_by = <gh_by>\n"
+            "    Change ghwor_title_note_artist = <gh_artist>\n    Change ghwor_title_note_fits = -1\n    gh_frames = 0\n"
+            "    begin\n        if NOT ( $ghwor_title_note_fits = -1 )\n            break\n        endif\n"
+            "        if ( <gh_frames> > 4 )\n            break\n        endif\n"
+            "        wait struct{1,gameframe}\n        gh_frames = ( <gh_frames> + 1 )\n    repeat\n"
+            "    if NOT ( $ghwor_title_note_fits = 1 )\n        return\n    endif\n"
+            "    if NOT ResolveScreenElementID iD = [ { iD = <element> } { local_id = song_intro_master_container } ]\n"
+            "        return\n    endif\n    gh_root = <resolved_id>\n"
+            "    if NOT ResolveScreenElementID iD = [ { iD = <gh_root> } { local_id = intro_info_stacker } ]\n"
+            "        return\n    endif\n    <resolved_id> : SE_SetProps alpha = 0\n"
+            "    if ResolveScreenElementID iD = [ { iD = <gh_root> } { local_id = gradient_256 } ]\n"
+            "        <resolved_id> : SE_SetProps alpha = 0\n    endif\n";
+    for (const auto& [part, props] : {std::pair{"title", look.lines.title}, std::pair{"small", look.lines.small},
+                                      std::pair{"artist", look.lines.artist}}) {
+      const std::string name = part == std::string("small") ? "by" : part;
+      // fit_width "scale each line if larger", fit_height "expand dims".
+      text += "    CreateScreenElement parent = <gh_root> type = TextBlockElement font = ghwor_" + id + "_" + part +
+              " text = $ghwor_title_upper_" + name + " " + props +
+              " pos_anchor = [ 0.0 0.0 ] just = [ -1.0 -1.0 ] internal_just = [ -1.0 -1.0 ] single_line = false"
+              " fit_width = #D87251D6 fit_height = #DFB72292 scale_mode = proportional blend = blend use_shadow = true"
+              " shadow_rgba = [ 0 0 0 255 ] shadow_offs = (1.0,1.0) z_priority = 2\n";
+    }
+    text += "    Change ghwor_title_note_steps = " + std::to_string(song_title_look::kAllByLocalId) +
+            "\n    Change ghwor_title_note_style = 3\n    return\nendif\n";
+  }
+  return text;
+}
+
 // Our scripts of the title's looks, one branch for each look (ghwor_title_prepare, _load, _style).
 std::string TitleScripts() {
   std::string prepare =
       "script ghwor_title_prepare\nRequireParams struct{[n:song],all}\nChange ghwor_title_want = none\n"
       "if NOT ( $ghwor_title_on = 1 )\n    return\nendif\n";
+  // A library song says its game in its own props (src/clonehero_songs.cpp). Nested ifs,
+  // since the game's evaluator (sub_823E6600) has no case for a NOT inside brackets: it reads it again for ever.
+  std::string library =
+      "if ( $ghwor_title_want = none )\nif NOT ( ( <song> = null ) OR ( <song> = none ) OR ( <song> = jamsession ) )\n"
+      "    get_song_struct song = <song>\n    if GotParam struct{song_struct}\n"
+      "        if StructureContains structure = <song_struct> ghwor_title_game\n"
+      "            gh_game = ( <song_struct> . ghwor_title_game )\n";
   std::string load = "script ghwor_title_load\nif ( $ghwor_title_loaded = $ghwor_title_want )\n    return\nendif\n";
   std::string fetch;
   std::string style =
       "script ghwor_title_style\nRequireParams struct{[n:element,title,artist],all}\n"
       "if ( $ghwor_title_want = none )\n    return\n"
       "endif\nbegin\n    if NOT ScriptIsRunning ghwor_title_load\n        break\n    endif\n"
-      "    wait struct{1,gameframe}\nrepeat\n"
+      "    wait struct{1,gameframe}\nrepeat\n" + LineLooks() +
       // The host checks the texts against the look's fonts and answers in the next frame or so.
       "FormatText textname = gh_title \"%a\" a = <title>\nFormatText textname = gh_artist \"%a\" a = <artist>\n"
       "Change ghwor_title_note_title = <gh_title>\nChange ghwor_title_note_artist = <gh_artist>\n"
@@ -268,6 +317,8 @@ std::string TitleScripts() {
     prepare += "if ( $ghwor_title_has_" + id + " = 1 )\n    if GlobalExists struct{name=" + list + "}\n" +
                "        if FastStructureContains structure = $" + list + " name = <song>\n" +
                "            Change ghwor_title_want = " + id + "\n        endif\n    endif\nendif\n";
+    library += "            if ( ( <gh_game> = " + id + " ) AND ( $ghwor_title_has_" + id + " = 1 ) )\n" +
+               "                Change ghwor_title_want = " + id + "\n            endif\n";
     // One look's pak at a time: the one before goes first.
     load += "if ( $ghwor_title_loaded = " + id + " )\n    UnloadPakAsync pak_name = " + pak +
             "\n    Change ghwor_title_loaded = none\nendif\n";
@@ -275,6 +326,7 @@ std::string TitleScripts() {
              " heap = bottomupheap async = 1\n        Change ghwor_title_loaded = " + id +
              "\n        Change ghwor_title_note_load = 1\n    else\n        Change ghwor_title_note_load = 2\n"
              "    endif\nendif\n";
+    if (look.lines.title) continue;  // LineLooks
     const std::string title_font = "font = " + fonts + "_title", small = "font = " + fonts + "_small ",
                       artist = "font = " + fonts + "_artist ";
     const std::string tint = look.cover_rgba ? std::string(" rgba = ") + look.cover_rgba : std::string();
@@ -297,6 +349,7 @@ std::string TitleScripts() {
     }
     style += parts + "endif\n";
   }
+  prepare += library + "        endif\n    endif\nendif\nendif\n";
   prepare += "Change ghwor_title_note_want = $ghwor_title_want\nif ( $ghwor_title_want = none )\n    return\nendif\n"
              "if NOT ScriptIsRunning ghwor_title_load\n    SpawnScriptNow ghwor_title_load\nendif\nendscript\n";
   load += fetch + "endscript\n";

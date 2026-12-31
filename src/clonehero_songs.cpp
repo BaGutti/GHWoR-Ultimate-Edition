@@ -29,6 +29,8 @@
 //   source=wtde             a song made for Guitar Hero World Tour: Definitive Edition (local_docs/194): in the list's
 //                           "WT:DE" source; its banks are the game's own kind already (FSB4, MP3), read from the
 //                           player's folder and encrypted with the new name's key as the game reads them:
+//   game=gh3               the game it is from (song.ini's GameCategory, lower case): its title's look at the song's
+//                           start (src/song_title_look.h); none, or one with no look there: Warriors of Rock's
 //   bank=<1|2|3|preview>|<host path>|<size>[|<name>]   a bank; <name>: it is encrypted, with this name's key
 //   volume_db=-1.5  countoff=hihat01  vocals_scroll_speed=1.2  thin_8=1 180  thin_16=1 120   the song's own entry in
 //                           World Tour's list (the song's volume, its count-off's sound, how fast its lyrics go, the
@@ -68,6 +70,7 @@
 #include "settings.h"
 #include "song_lists.h"
 #include "song_search.h"
+#include "song_title_look.h"
 
 #include <rex/filesystem/file_system_error.h>
 #include <rex/filesystem/file_system_provider.h>
@@ -595,6 +598,9 @@ uint32_t SongProps(uint8_t* base, Arena& arena, const Song& song, uint32_t chall
   s.Add(QbKey("singer"), kTypeName, QbKey(song.Get("singer").empty() ? "male" : song.Get("singer")));
   if (const std::string plays = song.Get("singer_plays"); !plays.empty()) {
     s.Add(QbKey("ghwor_singer_plays"), kTypeInteger, plays == "bass" ? 2 : 1);  // as $imported_vocalist_guitar_now
+  }
+  if (const char* look = song_title_look::LookOfLibraryGame(song.Get("game"))) {
+    s.Add(QbKey("ghwor_title_game"), kTypeName, QbKey(look));  // read by ghwor_title_prepare
   }
   s.Add(QbKey("title"), kTypeWideString, GuestWideString(base, arena, song.Get("title")));
   s.Add(QbKey("year"), kTypeInteger, uint32_t(song.GetInt("year", 0)));

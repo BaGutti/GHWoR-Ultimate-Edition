@@ -7,12 +7,22 @@
 
 #include <array>
 #include <cstdint>
+#include <string_view>
 
 namespace guest_qb {
 class Arena;
 }
 
 namespace song_title_look {
+
+// A look with texts of its own in place of WoR's element's (GH3's, made by its script, not a descriptor): the title, the
+// song's "by" and the artist without the year, in upper case, each on its line. Pos from the centre of 1280 x 720 (there
+// 255 across, at 75, 135 and 150); a line too long for its dims is drawn smaller.
+struct Lines {
+  const char* title = nullptr;  // null: WoR's element restyled
+  const char* small = nullptr;
+  const char* artist = nullptr;
+};
 
 struct Look {
   const char* id;        // the pak's and our files' names: ghwor_title_<id>.pak, ghwor_<id>_title / _small / _artist
@@ -31,9 +41,14 @@ struct Look {
   const char* emblem;      // the picture behind (ghwor_<id>_emblem, 256 x 256, drawn upside down as there): Pos from the centre.
                            // World Tour's only: Metallica's and Van Halen's descriptors keep theirs hidden (hiddenLocal)
   const char* cover_rgba;  // a cover's texts, null where WoR's colour is the same
+  Lines lines = {};        // with these, the parts above are not used
 };
 
-inline constexpr std::array<Look, 6> kLooks = {{
+inline constexpr std::array<Look, 7> kLooks = {{
+    {"gh3", "gh3_songlist_props", 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+     {"Pos = (-385.0,-285.0) dims = (985.0,64.0) internal_scale = (1.23,1.23) rgba = [ 210 210 210 250 ]",
+      "Pos = (-385.0,-225.0) dims = (985.0,26.0) internal_scale = (1.0,0.5) rgba = [ 230 205 160 255 ]",
+      "Pos = (-385.0,-210.0) dims = (985.0,52.0) internal_scale = (1.0,1.0) rgba = [ 255 190 70 255 ]"}},
     {"gh5", "gh5_0_songlist_props", u'(',
      "Pos = (129.0,60.0) spacing_between = -11",
      "rgba = [ 150 220 255 255 ] internal_scale = (0.68,0.68) internal_just = [ -1.0 -1.0 ] blend = Add "
@@ -90,6 +105,24 @@ inline constexpr std::array<Look, 6> kLooks = {{
      nullptr, "[ 255 0 0 255 ]"},
 }};
 
+// The look of a library song's game (library.txt's game=: the category its song.ini names, in lower case), null for a
+// game with none here.
+struct LibraryGame {
+  const char* game;
+  const char* look;  // its id in kLooks
+};
+inline constexpr std::array<LibraryGame, 11> kLibraryGames = {{
+    {"gh3", "gh3"}, {"gh3dlc", "gh3"},
+    {"gh5", "gh5"}, {"gh5dlc", "gh5"}, {"bh", "bh"}, {"ghwt", "ghwt"}, {"ghwtdlc", "ghwt"}, {"ghm", "ghm"},
+    {"ghsh", "ghsh"}, {"ghshits", "ghsh"}, {"ghvh", "ghvh"},
+}};
+constexpr const char* LookOfLibraryGame(std::string_view game) {
+  for (const LibraryGame& g : kLibraryGames) {
+    if (game == g.game) return g.look;
+  }
+  return nullptr;
+}
+
 // The element's parts our style script reaches, in the descriptor's tree (uidesc_song_intro, the same shape in every
 // game): local_id, the parent's step and the place among its children. The script's element (#43823ACA) holds the
 // descriptor's root as its only child (seen in game), so the root is a step too (0: the element itself if not there).
@@ -118,6 +151,9 @@ inline constexpr std::array<Step, 15> kSteps = {{
     {"cover_intro_artist", 9, 3},                 // 13
     {"gradient_256", 0, 1},                       // 14
 }};
+
+// The longest upper-case text the host makes for a look with lines of its own, in characters.
+inline constexpr int kUpperText = 255;
 
 inline constexpr uint32_t kAllByLocalId = ((1u << (2 * kSteps.size())) - 1) / 3;
 
