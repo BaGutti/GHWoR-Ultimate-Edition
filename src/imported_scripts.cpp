@@ -1970,6 +1970,16 @@ void PatchQuitPill(Text& t) {
   if (!found) throw Missing{std::string(kYellow)};
 }
 
+// The debug menu's bot (docs/technical/fixes-from-gh-metallica.md, "The game's debug menu"): the player's own controller
+// noted as the one it replaces. The game does it in SetupBotController, which BotPlayOn runs "if NOT RetailBuild" only:
+// left at -1, that controller's scores were asked for at the song's end, and the game stopped there.
+void PatchBotPlayOn(Text& t) {
+  constexpr std::string_view kOn = "SetPlayerInfo <player> bot_play = 1";
+  t.Insert(Need(t.Find(kOn), kOn) + 1,
+           "GetPlayerInfo <player> controller\n"
+           "SetPlayerInfo <player> bot_original_controller = <controller>");
+}
+
 // The players who joined on the main menu (src/player_slots.cpp): into the band lobby after the one who opened it,
 // into Party Play after the one it joins itself; and who was in the lobby, before it forgets them.
 void PatchLobbyInit(Text& t) {
@@ -2127,6 +2137,8 @@ constexpr Patcher kPatchers[] = {
     {"news_feed_fix_main_menu_button_helpers", PatchQuitPill, true},
     {"news_feed_signin_change_cleanup", PatchQuitPill, true},
     {"ff_cleanup_expanded_view", PatchQuitPill, true},
+    // The debug menu's bot.
+    {"BotPlayOn", PatchBotPlayOn, true},
     // The players who joined on the main menu (docs/technical/player-slots.md).
     {"ui_init_band_lobby", PatchLobbyInit, true},
     {"ui_deinit_band_lobby", PatchLobbyDeinit, true},
