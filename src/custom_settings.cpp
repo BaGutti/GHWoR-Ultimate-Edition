@@ -62,6 +62,7 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"v_on", "An"}, {"v_normal", "Normal"}, {"v_80s", "80er"}, {"v_young", "Jung"}, {"v_zombie", "Zombie"},
               {"vocalist_male", "M\xC3\xA4nnerstimme: %a"}, {"vocalist_female", "Frauenstimme: %a"},
               {"watch_off", "Band zusehen: Aus"}, {"watch_on", "Band zusehen: An"},
+              {"watch_highway", "Band zusehen: An, mit Notenbahn"},
               {"vocalist_auto", "Automatisch"}};
     case 4:
       return {{"entry", "Param\xC3\xA8tres personnalis\xC3\xA9s >"}, {"title", "PARAM\xC3\x88TRES PERSONNALIS\xC3\x89S"},
@@ -79,6 +80,7 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"vocalist_male", "Voix masculine : %a"}, {"vocalist_female", "Voix f\xC3\xA9minine : %a"},
               {"watch_off", "Regarder le groupe : D\xC3\xA9sactiv\xC3\xA9"},
               {"watch_on", "Regarder le groupe : Activ\xC3\xA9"},
+              {"watch_highway", "Regarder le groupe : Activ\xC3\xA9, avec la piste"},
               {"vocalist_auto", "Automatique"}};
     case 5:
       return {{"entry", "Ajustes personalizados >"}, {"title", "AJUSTES PERSONALIZADOS"},
@@ -95,6 +97,7 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"v_zombie", "Zombi"},
               {"vocalist_male", "Voz masculina: %a"}, {"vocalist_female", "Voz femenina: %a"},
               {"watch_off", "Ver a la banda: Desactivado"}, {"watch_on", "Ver a la banda: Activado"},
+              {"watch_highway", "Ver a la banda: Activado, con el highway"},
               {"vocalist_auto", "Autom\xC3\xA1" "tico"}};
     case 6:
       return {{"entry", "Impostazioni personalizzate >"}, {"title", "IMPOSTAZIONI PERSONALIZZATE"},
@@ -111,6 +114,7 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"v_zombie", "Zombie"},
               {"vocalist_male", "Voce maschile: %a"}, {"vocalist_female", "Voce femminile: %a"},
               {"watch_off", "Guarda la band: Disattivato"}, {"watch_on", "Guarda la band: Attivato"},
+              {"watch_highway", "Guarda la band: Attivato, con la pista"},
               {"vocalist_auto", "Automatico"}};
     default:
       return {{"entry", "Custom Settings >"}, {"title", "CUSTOM SETTINGS"},
@@ -126,6 +130,7 @@ std::vector<std::pair<const char*, const char*>> Texts() {
               {"v_normal", "Normal"}, {"v_80s", "80s"}, {"v_young", "Young"}, {"v_zombie", "Zombie"},
               {"vocalist_male", "Male Vocals: %a"}, {"vocalist_female", "Female Vocals: %a"},
               {"watch_off", "Watch the Band: Off"}, {"watch_on", "Watch the Band: On"},
+              {"watch_highway", "Watch the Band: On, with the highway"},
               {"vocalist_auto", "Automatic"}};
   }
 }
