@@ -1,6 +1,9 @@
 # A song's own venue
 
-**Status: written (branch `feat/song-venue`), not played yet.**
+**Status: built and played headless (branch `feat/song-venue`).** Seen: Vicarious and Schism alone in Tool's venue, a
+restart, quitting and playing another song, a set with a Tool song in the middle, and a venue chosen by hand kept for
+what is started next only. Not played yet: Parabola, Random switched on, Tool's venue switched off, a set started in a
+venue chosen by hand.
 
 ## What it does
 
