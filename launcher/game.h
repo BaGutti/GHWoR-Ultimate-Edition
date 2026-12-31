@@ -343,7 +343,11 @@ inline constexpr const char* kHitWindowMins[] = {"20", "25", "30", "35", "40", "
 inline constexpr const char* kStrumLeniencies[] = {"0",  "10", "20", "25", "30", "34", "40", "50",
                                                    "60", "66", "70", "80", "84", "90", "100"};
 inline constexpr const char* kOffOn[] = {"false", "true"};
-inline constexpr std::array<Choice, 22> kChoices{{
+// The characters drawn as a cartoon (NativeXRenderer's cartoon, 0 or 1) and the thickest outline they get; which characters
+// they are is the renderer's cartoon_textures, a list the launcher does not write.
+inline constexpr const char* kCartoon[] = {"0", "1"};
+inline constexpr const char* kCartoonOutlines[] = {"0", "1", "2"};
+inline constexpr std::array<Choice, 24> kChoices{{
     {"ghwor_highway_scale", kHighwayScales, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_width", kHighwayWidths, "100", ToggleGroup::kModsHighway, " %"},
     {"ghwor_highway_length", kHighwayLengths, "100", ToggleGroup::kModsHighway, " %"},
@@ -374,6 +378,9 @@ inline constexpr std::array<Choice, 22> kChoices{{
      "ghwor_hit_preset"},
     {"ghwor_hit_window_centered", kOffOn, "false", ToggleGroup::kModsTiming, "", false, nullptr, nullptr, nullptr,
      "ghwor_hit_preset", "wor"},
+    {"native_x_renderer_cartoon", kCartoon, "0", ToggleGroup::kScreenEffects},
+    {"native_x_renderer_cartoon_outline", kCartoonOutlines, "2", ToggleGroup::kScreenEffects, "", false, nullptr, nullptr,
+     nullptr, "native_x_renderer_cartoon", "1"},
 }};
 
 // What each preset of Customize > Hit window sets (src/hit_engine.cpp's Resolve, which the game follows; Custom: the
