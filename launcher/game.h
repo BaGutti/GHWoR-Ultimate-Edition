@@ -379,7 +379,8 @@ inline constexpr std::array<Choice, 24> kChoices{{
     {"ghwor_hit_window_centered", kOffOn, "false", ToggleGroup::kModsTiming, "", false, nullptr, nullptr, nullptr,
      "ghwor_hit_preset", "wor"},
     {"native_x_renderer_cartoon", kCartoon, "0", ToggleGroup::kScreenEffects},
-    {"native_x_renderer_cartoon_outline", kCartoonOutlines, "2", ToggleGroup::kScreenEffects},
+    {"native_x_renderer_cartoon_outline", kCartoonOutlines, "2", ToggleGroup::kScreenEffects, "", false, nullptr, nullptr,
+     nullptr, "native_x_renderer_cartoon", "1"},
 }};
 
 // What each preset of Customize > Hit window sets (src/hit_engine.cpp's Resolve, which the game follows; Custom: the
