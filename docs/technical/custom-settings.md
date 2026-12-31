@@ -29,6 +29,11 @@ the highway" (`$ghwor_cs_watch = 2`; written, not played yet), turns both modifi
 whatever the player had chosen; all the rest is the same. The game's scripts' names in
 `#...` are their keys.
 
+The game draws a panel over a bot's highway (its accuracy and the buttons that change it, `#A9D1604A`): a watched song
+has none. With the hit preset `wor` the bot is the game's own, and it drops notes in fast passages, the same ones each
+time. In a song watched with the highway the bot plays with Casual's rules whatever the player's preset
+(`custom_settings::WatchingWithHighway`, asked by `src/hit_engine.cpp`), as described in [hit-engine.md](hit-engine.md).
+
 Nothing of a watched song is saved (`$ghwor_cs_watching`):
 - `GuitarEvent_SongWon` does not run the game's end of song (`#51E55096`): no play records, statistics,
   "song_complete" event, leaderboards, friends' challenges, autosave, results screen or next song.

@@ -30,7 +30,7 @@ in a song with the split at 0.1, a 77 ms window closed 39 ms early; the same siz
 | The same tap again | needs another highest fret | needs any fret changed since the hit | as Casual | as Casual |
 | HOPO and tap chords | the game's | YARG's rules | YARG's rules | YARG's rules |
 | A strum whose frets match a later note | hits it, the notes before it are missed (the game's) | never while the streak lives | never while the streak lives | never while the streak lives |
-| The debug menu's bot | the game's | plays each note as it enters its window | as Casual | as Casual |
+| The debug menu's bot (and Watch the Band's; with the highway shown always as Casual) | the game's | plays each note as it enters its window | as Casual | as Casual |
 
 Custom is Casual with its rows' values. In 2.0.0 Casual and Precise were YARG's Casual and Precision; those are kept in
 the game as `yarg_casual` and `yarg_precise` (not offered by the launcher). The leniencies count in real time. A HOPO
