@@ -67,6 +67,7 @@
 
 #include "hit_engine.h"
 
+#include "custom_settings.h"
 #include "guest_qb.h"
 #include "player_choices.h"
 #include "settings.h"
@@ -259,6 +260,10 @@ std::array<UserConfig, kUsers + 1>& Configs() {
 }
 // The user whose player's frame this is (Select).
 uint32_t g_user = kUsers;
+// The player whose frame it is, is the bot of a song watched with the highway: Casual's rules whatever the player's
+// preset. With the game's own (wor) the bot drops notes in fast passages, and the highway shows it.
+bool g_watched = false;
+bool IsBot(const uint8_t* base, uint32_t player);
 
 // A player's frame (the hit window's hook on), kept for each: the sustain's frame and the frets' read for it come after
 // every player's input.
@@ -293,6 +298,7 @@ void Select(uint32_t player) {
   const uint32_t number = base && player ? Load32(base, player + 4) : 0;
   g_user = number ? ghwor::player_choices::UserOfPlayer(number) : kUsers;
   g_frame = &g_frames[number < g_frames.size() ? number : 0];
+  g_watched = number && custom_settings::WatchingWithHighway() && IsBot(base, player);
   static uint32_t calls = 0, generation = 0;
   const uint32_t now = ghwor::player_choices::Generation();
   if (++calls % 1024 != 0 && now == generation) return;
@@ -306,6 +312,10 @@ void Select(uint32_t player) {
 }
 
 const Config& Current() {
+  if (g_watched) {
+    static const Config watched = Resolve("casual");
+    return watched;
+  }
   UserConfig& current = Configs()[g_user];
   const Config& config = current.config;
   if (!current.logged) {

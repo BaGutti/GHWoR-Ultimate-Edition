@@ -31,6 +31,8 @@ bool SetGlobals(uint8_t* base, guest_qb::Arena& arena);
 
 // Whether this song is watched (Watch the Band, $ghwor_cs_watching), read from the scripts' global at each call.
 bool Watching();
+// The same, with the highway shown ($ghwor_cs_watch is 2).
+bool WatchingWithHighway();
 
 // The scripts' texts by their names, in the game's language: the settings menu has Special Characters too
 // (src/settings_menu.cpp).

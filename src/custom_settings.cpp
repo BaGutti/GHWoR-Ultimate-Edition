@@ -297,6 +297,14 @@ bool Watching() {
   return node && base[node + 2] == kTypeInteger && L32(base, node + 12) == 1;
 }
 
+bool WatchingWithHighway() {
+  static const uint32_t kKey = QbKey("ghwor_cs_watch");
+  if (!Watching()) return false;
+  const uint8_t* base = GuestBase();
+  const uint32_t node = base ? GlobalNode(base, kKey) : 0;
+  return node && base[node + 2] == kTypeInteger && L32(base, node + 12) == 2;
+}
+
 void OnMainFrame() {
   song_title_look::OnMainFrame();
   uint8_t* base = GuestBase();

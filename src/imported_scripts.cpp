@@ -2166,6 +2166,12 @@ void PatchWatchSongComplete(Text& t) {
            "SetArrayElement ArrayName = ghwor_cs_trace GlobalArray index = 6 newvalue = 1\nendif");
 }
 
+// #A9D1604A (the game's bot at a highway: from #8F0E6D66, #ECA8866A and #BDBA6B5F): its panel, the bot's accuracy and
+// the buttons that change it, over the highway. A watched song has none.
+void PatchWatchBotPanel(Text& t) {
+  t.Insert(1, "if ( $ghwor_cs_watching = 1 )\n    return\nendif");
+}
+
 // challenge_qp_evaluate_progress: it saves a challenge's grade for a bot too (under the controller it replaced).
 void PatchWatchChallenge(Text& t) {
   t.Insert(1,
@@ -2750,6 +2756,7 @@ constexpr Patcher kPatchers[] = {
     {"IsBandCheating", PatchBandCheating, true},
     {"quickplay_song_complete", PatchWatchSongComplete, true},
     {"challenge_qp_evaluate_progress", PatchWatchChallenge, true},
+    {"#A9D1604A", PatchWatchBotPanel, true},
     {"GuitarEvent_SongWon", PatchWatchSongWon, true},
     // "Random" in the venue list (docs/technical/random-venue.md).
     {"band_lobby_change_global", PatchRandomVenueOff, true},
