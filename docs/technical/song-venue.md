@@ -24,6 +24,10 @@ the Quest, the tutorials, practice and Party Play.
   loads the venue itself.
 - The song's intro is chosen before `start_gem_scroller`, so it is chosen again when the venue is another one by the end
   of the three (`ghwor_song_venue_seen`).
+- A set's next song is prepared behind the results by `#8206F794`: cameras, transition and band, all before
+  `start_gem_scroller`. A venue loaded that late took them away: the song after Tool's played on one still shot of the
+  venue, without its band. `ghwor_song_venue_next` chooses and loads the venue at the start of that script instead. When
+  the venue stays, it does nothing.
 - `band_lobby_pick_default_venue` copies `$current_level` into the lobby's venue. It restores the venue from before
   first; otherwise one Tool song would leave its venue to everything after it.
 - `ghwor_song_venue_by_hand`: 1 when a venue is chosen in the lobby (`band_lobby_change_global`), 2 once something is
