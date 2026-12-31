@@ -6011,14 +6011,15 @@ endscript
 
 // Watch the Band, at each song's start (our guitar_support_init_players): in Quickplay+ with nobody else, every local
 // player is the game's bot (bot_play, before the game asks for it) with Performance Mode and HUD Free Mode on, and
-// nothing is saved (ghwor_cs_watching). What was there is kept the first time, for ghwor_cs_watch_restore.
+// nothing is saved (ghwor_cs_watching). What was there is kept the first time, for ghwor_cs_watch_restore. With the
+// highway ($ghwor_cs_watch = 2) both modifiers are off instead, so that it shows whatever the player had chosen.
 script ghwor_cs_watch_apply
 KillSpawnedScript struct{name=ghwor_cs_watch_again}
 KillSpawnedScript struct{name=ghwor_cs_watch_pause}
 repeated = ( $ghwor_cs_watch_repeat )
 Change ghwor_cs_watch_repeat = 0
 watching = 0
-if ( ( $game_mode = quickplay ) AND ( $ghwor_cs_on = 1 ) AND ( $ghwor_cs_watch = 1 ) )
+if ( ( $game_mode = quickplay ) AND ( $ghwor_cs_on = 1 ) AND ( $ghwor_cs_watch > 0 ) )
     if ghwor_cs_allowed
         if ghwor_cs_watch_guarded
             watching = 1
@@ -6043,8 +6044,12 @@ if ( $ghwor_cs_watch_hud = -1 )
     ghwor_cs_state name = "HUDFreeMode" player = 1
     Change ghwor_cs_watch_hud = <state>
 endif
-ghwor_cs_set_state name = "PerformanceMode" player = 1 state = 1
-ghwor_cs_set_state name = "HUDFreeMode" player = 1 state = 1
+hidden = 1
+if ( $ghwor_cs_watch = 2 )
+    hidden = 0
+endif
+ghwor_cs_set_state name = "PerformanceMode" player = 1 state = <hidden>
+ghwor_cs_set_state name = "HUDFreeMode" player = 1 state = <hidden>
 ghwor_cs_players
 GetArraySize <players>
 n = <array_size>
@@ -6157,16 +6162,19 @@ endscript
 script ghwor_cs_watch_text
 if ( $ghwor_cs_watch = 1 )
     return text = ( ( $ghwor_cs_texts ) . watch_on )
+elseif ( $ghwor_cs_watch = 2 )
+    return text = ( ( $ghwor_cs_texts ) . watch_highway )
 endif
 return text = ( ( $ghwor_cs_texts ) . watch_off )
 endscript
 
 script ghwor_cs_watch_toggle
-if ( $ghwor_cs_watch = 1 )
+// Off, on, on with the highway.
+if ( $ghwor_cs_watch = 2 )
     Change ghwor_cs_watch = 0
     UI_SFX struct{menustate=setlist,uitype=ToggleOff}
 else
-    Change ghwor_cs_watch = 1
+    Change ghwor_cs_watch = ( $ghwor_cs_watch + 1 )
     UI_SFX struct{menustate=setlist,uitype=ToggleOn}
 endif
 ghwor_cs_watch_text

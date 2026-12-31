@@ -24,7 +24,7 @@ uint32_t GlobalsBytes();
 // The scripts' globals: ghwor_cs_on (the item shown), ghwor_cs_texts (in the game's language), ghwor_cs_all_strums
 // (one value per player, 1-8: 0), ghwor_cs_player (whose modifiers the page shows: 0 the whole band), ghwor_cs_speed
 // (100), ghwor_cs_main_options (the item list the panel shows, made again at each opening), Watch the Band's
-// ghwor_cs_watch (the choice, 0), ghwor_cs_watching (this song is watched: nothing saved), ghwor_cs_watch_repeat (1
+// ghwor_cs_watch (the choice, 0; 1 on, 2 on with the highway), ghwor_cs_watching (this song is watched: nothing saved), ghwor_cs_watch_repeat (1
 // while the watched song starts again) and what it keeps to put back (ghwor_cs_watch_bot, _performance, _hud; -1
 // nothing); ghwor_cs_trace its steps, to log.
 bool SetGlobals(uint8_t* base, guest_qb::Arena& arena);

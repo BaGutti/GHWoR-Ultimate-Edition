@@ -81,7 +81,8 @@ In Quickplay+, press green on a song and choose **Custom Settings**:
 - **Song Speed**, from 50 % to 500 %. The music keeps its pitch.
 - **Special Characters:** who plays the imported games' songs: their bands, their looks and their guests.
 - **Watch the Band** (Quickplay+): the game plays your part by itself, with the highway and the HUD out of the way, and
-  nothing is saved. When the song ends the same song starts again, until you pause and quit. It is off
+  nothing is saved. **On, with the highway** keeps the highway and the HUD, to see a chart played on the difficulty you
+  chose. When the song ends the same song starts again, until you pause and quit. It is off
   again the next time you start the game.
 
 With most modifiers, or at any speed but 100 %, the score is not saved. Your choices stay until you

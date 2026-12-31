@@ -24,7 +24,9 @@ nor taps.
 **Watch the Band** (`$ghwor_cs_watch`, the first page's last row, Quickplay+ only, nobody else; off at each start of
 the game). At each song's start (`ghwor_cs_watch_apply`) every local player's `bot_play` is 1, so the game's own bot
 plays, and Performance Mode and HUD Free Mode are on; what was there is kept and put back when the song is left
-(`ghwor_cs_watch_restore`, from `ui_deinit_gameplay`, and at the next song's start). The game's scripts' names in
+(`ghwor_cs_watch_restore`, from `ui_deinit_gameplay`, and at the next song's start). The row's third choice, "On, with
+the highway" (`$ghwor_cs_watch = 2`; written, not played yet), turns both modifiers off instead, so the highway shows
+whatever the player had chosen; all the rest is the same. The game's scripts' names in
 `#...` are their keys.
 
 Nothing of a watched song is saved (`$ghwor_cs_watching`):
