@@ -1098,6 +1098,9 @@ void GHWoRBotFretsHook(PPCRegister& r1, PPCRegister& r31) {
     // Either way: a song left during a sustain and another one started leave a time ahead of the new song's.
     if (std::abs(g_frame->player_ms - seen.at) <= 40.0 * g_frame->speed) frets |= seen.frets;
   }
+  // The game leaves the field as it was when a song is left during a sustain, and the next song's first sustain is what
+  // changes it: before the song's start (its clock below 0) nothing is sustained.
+  if (g_frame->player_ms < 0) Store32(base, player + kSustaining, Load32(base, player + kSustaining) & ~kFrets);
   frets |= Load32(base, player + kSustaining) & kFrets;
   Store32(base, r1.u32 + 80, frets);
 }
