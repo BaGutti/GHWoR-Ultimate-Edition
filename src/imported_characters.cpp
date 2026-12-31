@@ -2122,8 +2122,8 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   need += 20;  // imported_round_now
   const std::vector<uint32_t> song_events = ImportedSongEvents();
   if (const uint32_t valid = GlobalArray(base, "g_valid_script_events")) {
-    // AddValidScriptEvent: up to four names and the songs' own events, a new list for each
-    const uint32_t names = 4 + uint32_t(song_events.size());
+    // AddValidScriptEvent: up to five names and the songs' own events, a new list for each
+    const uint32_t names = 5 + uint32_t(song_events.size());
     need += names * 4 * (L32(base, valid + 4) + names);
   }
   need += 20 + 8 + 16 * uint32_t(singer_guitar.size()) + 20 + 20;  // imported_vocalist_guitar_*, imported_drummer_mocap
@@ -2364,6 +2364,10 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   }
   if (!AddValidScriptEvent(base, arena, "imported_screen_filter")) {
     REXLOG_WARN("[song filters] imported_screen_filter not made a valid scriptevent: the songs' screen filters not shown");
+  }
+  // A black, a tint or a flash over the stage (the launcher's staging files). kill_gem_scroller takes the layer away.
+  if (!AddValidScriptEvent(base, arena, "fadetoblack")) {
+    REXLOG_WARN("[imported songs] fadetoblack not made a valid scriptevent: the songs' blacks and tints not shown");
   }
   int events_made = 0;
   for (const uint32_t key : song_events) events_made += AddValidScriptEventKey(base, arena, key) ? 1 : 0;
