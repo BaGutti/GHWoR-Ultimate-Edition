@@ -38,7 +38,11 @@ bool SongRuns();
 // updated each frame): a menu, though the players' updates alone say a song.
 bool ResultsShown();
 
-// Once a frame on the game's main thread (GHWoRMainFrameHook): reads what the two above ask of the scripts.
+// Whether the calibration screen is up: a menu with a highway beside it, whose player is updated as a song's. Not while
+// its sample song plays, which is played as any song.
+bool CalibrationShown();
+
+// Once a frame on the game's main thread (GHWoRMainFrameHook): reads what the ones above ask of the scripts.
 void UpdateSong();
 
 // Whether the loading screen is up (the game's own flag).

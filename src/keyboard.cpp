@@ -40,8 +40,9 @@ bool InSong() {
 }
 
 // The gate: a song's updates, but not behind the results of the song before (a playlist's next song is set up while they
-// wait): there the menus' keys, or Continue took the song's (the green key did nothing).
-bool SongTakesKeys() { return InSong() && !ghwor::ResultsShown(); }
+// wait): there the menus' keys, or Continue took the song's (the green key did nothing). Nor on the calibration screen,
+// whose highway updates its player too: a menu chosen with green and strummed through, and its notes are strummed.
+bool SongTakesKeys() { return InSong() && !ghwor::ResultsShown() && !ghwor::CalibrationShown(); }
 
 }  // namespace
 

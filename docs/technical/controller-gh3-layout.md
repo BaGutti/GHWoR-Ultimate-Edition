@@ -37,6 +37,14 @@ that is not in the note still ends everything.
 **In the menus, the pause menu and the results** (a playlist's between two songs too) nothing changes: A
 selects, B goes back, and the D-pad moves.
 
+**On the calibration screen** (Options, Calibrate Lag) nothing changes either: it is a menu beside a highway. The
+highway updates its player as a song does, so before the fix (2026-12-31) the song's buttons were read there: on the
+keyboard green did nothing, only orange (the controller's A) went on, and the arrows did not move, so there was no way
+out. Now the gate of the song's keys is closed while the scripts' `$calibrate_lag_enabled` is 1, and the gameplay code
+takes the player for a guitar: green goes on, the D-pad or the arrows move, and its notes are strummed. The sample song
+at the end ("Test Settings") is played on the song's layout, as any song: there `$calibrate_highway_state` is
+`calibrate_highway_gameplay_state` and `$calibrate_highway_gameplay_state` is `settingstest`.
+
 **Not affected:** real guitars and drum kits, a controller or the keyboard set to Drums or Vocals, and a controller
 whose whammy bar was calibrated in the launcher (the SDK takes it for a guitar).
 
