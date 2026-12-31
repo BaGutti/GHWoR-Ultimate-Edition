@@ -5860,7 +5860,7 @@ Change ghwor_song_venue_before = none
 endscript
 
 script ghwor_song_venue_start
-RequireParams struct{[song],all}
+RequireParams struct{[n:song],all}
 ghwor_song_venue_choose song = <song>
 // The song's intro was chosen for the venue there was (as in ghwor_venue_random_start).
 if NOT ( $ghwor_song_venue_seen = $current_level )
@@ -5871,7 +5871,7 @@ endif
 endscript
 
 script ghwor_song_venue_choose
-RequireParams struct{[song],all}
+RequireParams struct{[n:song],all}
 gamemode_gettype
 if NOT ( ( <type> = quickplay ) OR ( <type> = competitive ) OR ( <type> = pro_faceoff ) )
     return
