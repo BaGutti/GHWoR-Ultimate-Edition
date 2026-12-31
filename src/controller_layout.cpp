@@ -39,6 +39,7 @@
 
 #include "custom_settings.h"
 #include "keyboard.h"
+#include "widescreen.h"
 
 #include <rex/hid/input_system.h>
 #include <rex/logging/log_category.h>
@@ -65,7 +66,8 @@ bool PlaysGh3Layout(uint32_t port) {
   }
   rex::hid::IInputSystem* input = ghwor::InputSystem();
   // A watched song's players are the game's bot, which plays a guitar: on the controller code it hits no note.
-  const bool gh3 = input && input->PlaysGh3Layout(port) && !custom_settings::Watching();
+  // The calibration screen reads the menus' buttons (src/keyboard.cpp's gate), which are a guitar's.
+  const bool gh3 = input && input->PlaysGh3Layout(port) && !custom_settings::Watching() && !ghwor::CalibrationShown();
   if (g_logged[port].exchange(gh3 ? 1 : 0) != (gh3 ? 1 : 0)) {
     REXLOG_INFO("[controller layout] port {}: {}", port,
                 gh3 ? "a controller (or the keyboard) on Guitar Hero III's layout, played by the game's controller code"

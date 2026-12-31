@@ -58,6 +58,23 @@ std::atomic<bool> g_song_runs{false};
 constexpr uint32_t kResultsWaitKey = 0x395B94FA;
 std::atomic<bool> g_results_shown{false};
 
+// The scripts' $calibrate_lag_enabled: 1 while the calibration screen is up (src/lyrics.cpp leaves its lyrics out by it).
+// Its sample song ("Test Settings") left out: $calibrate_highway_state is then the name of the gameplay's own state, and
+// that one, $calibrate_highway_gameplay_state, is settingstest (it already is while the question before it waits).
+std::atomic<bool> g_calibration_shown{false};
+
+bool CalibrationMenu(const uint8_t* base) {
+  static const uint32_t enabled = guest_qb::QbKey("calibrate_lag_enabled");
+  static const uint32_t state = guest_qb::QbKey("calibrate_highway_state");
+  static const uint32_t gameplay = guest_qb::QbKey("calibrate_highway_gameplay_state");
+  static const uint32_t sample = guest_qb::QbKey("settingstest");
+  const auto value = [&](uint32_t key) {
+    const uint32_t node = guest_qb::GlobalNode(base, key);
+    return node ? guest_qb::L32(base, node + 12) : 0;
+  };
+  return value(enabled) == 1 && !(value(state) == gameplay && value(gameplay) == sample);
+}
+
 bool InSong() { return ghwor::SongShown() && !DrawnRecently(g_picture_drawn); }
 
 // Black over the sides of the image, where the 2D layer is not (the 16:9 area in the middle, as wide as the image over
@@ -105,6 +122,8 @@ bool SongRuns() { return g_song_runs.load(std::memory_order_relaxed) && !Loading
 
 bool ResultsShown() { return g_results_shown.load(std::memory_order_relaxed); }
 
+bool CalibrationShown() { return g_calibration_shown.load(std::memory_order_relaxed); }
+
 void UpdateSong() {
   static const uint32_t key = guest_qb::QbKey("playing_song");
   const uint8_t* base = GuestBase();
@@ -114,6 +133,7 @@ void UpdateSong() {
   g_song_runs.store(on && !ingame_menu::SongPaused(), std::memory_order_relaxed);
   const uint32_t wait = base ? guest_qb::GlobalNode(base, kResultsWaitKey) : 0;
   g_results_shown.store(!on && wait && guest_qb::L32(base, wait + 12) == 1, std::memory_order_relaxed);
+  g_calibration_shown.store(base && CalibrationMenu(base), std::memory_order_relaxed);
 }
 
 double AspectFactor() { return g_aspect_factor.load(std::memory_order_relaxed); }
