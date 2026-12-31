@@ -1095,7 +1095,8 @@ void GHWoRBotFretsHook(PPCRegister& r1, PPCRegister& r31) {
   const uint32_t number = Load32(base, player + 4);
   if (number >= 1 && number <= 8) {
     const auto& seen = ghwor::hit_engine::g_sustain_seen[number];
-    if (g_frame->player_ms - seen.at <= 40.0 * g_frame->speed) frets |= seen.frets;
+    // Either way: a song left during a sustain and another one started leave a time ahead of the new song's.
+    if (std::abs(g_frame->player_ms - seen.at) <= 40.0 * g_frame->speed) frets |= seen.frets;
   }
   frets |= Load32(base, player + kSustaining) & kFrets;
   Store32(base, r1.u32 + 80, frets);
