@@ -2205,6 +2205,35 @@ void PatchCustomSettingsLocked(Text& t) {
   t[i] = "if NOT ( $ghwor_cs_on = 1 )\ncheat_turnoffalllocked\nendif";
 }
 
+// #A0CA3F85 (the debug menu's own Back): opened in a song it goes back to the pause menu. From a failed song's
+// Difficulty list there is none open (the failed song's box is), and the game went to the title and its demo, or
+// crashed. It goes back to that box then. The names are the open menus' own, as #22DE57A3 reads them.
+void PatchDebugMenuBack(Text& t) {
+  constexpr std::string_view kPause = "generic_event_back struct{State=#E9F08321}";
+  const size_t i = Need(t.Find(kPause), kPause);
+  t[i] = "#94A5103B\n"
+         "GetArraySize <stack>\n"
+         "failed = 0\n"
+         "if ( <array_size> > 0 )\n"
+         "    i = 0\n"
+         "    begin\n"
+         "        if ( ( <stack> [ <i> ] . #37BF4F09 ) = \"pausemenu\" )\n"
+         "            failed = 0\n"
+         "            break\n"
+         "        endif\n"
+         "        if ( ( <stack> [ <i> ] . #37BF4F09 ) = \"fail_song\" )\n"
+         "            failed = 1\n"
+         "        endif\n"
+         "        i = ( <i> + 1 )\n"
+         "    repeat <array_size>\n"
+         "endif\n"
+         "if ( <failed> = 1 )\n"
+         "    generic_event_back struct{State=#C1AD8A3B}\n"
+         "else\n"
+         "    generic_event_back struct{State=#E9F08321}\n"
+         "endif";
+}
+
 // The song's options' flags are read by position for the first items (Play Song, Star Challenges, Add, Remove): ours
 // is the second, always allowed there (its own option_boolean_script hides it online with others).
 void PatchCustomSettingsFlags(Text& t) {
@@ -2686,6 +2715,7 @@ constexpr Patcher kPatchers[] = {
     {"GuitarEvent_SongFailed", PatchWatchSongFailed, true},
     {"kill_gem_scroller", PatchFilterOff, true},
     {"ui_destroy_gameplay", PatchDestroyGameplay, true},
+    {"#A0CA3F85", PatchDebugMenuBack, true},
     {"ui_deinit_gameplay", PatchDeinitGameplay, true},
     {"is_venue_unlocked", PatchVenueUnlocked, true},
     {"is_moment_flag_enabled", PatchMomentFlag},

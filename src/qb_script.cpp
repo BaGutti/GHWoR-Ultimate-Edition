@@ -1063,6 +1063,12 @@ uint32_t Crc(std::span<const uint8_t> bytes, uint32_t crc) {
 }
 
 uint32_t Key(std::string_view name) {
+  // "#XXXXXXXX": the key itself, for a script or global whose name is not known (as guest_qb::QbKey takes it).
+  uint32_t key = 0;
+  if (name.size() == 9 && name[0] == '#' &&
+      std::from_chars(name.data() + 1, name.data() + 9, key, 16).ptr == name.data() + 9) {
+    return key;
+  }
   const uint32_t* t = CrcTable();
   uint32_t crc = 0xFFFFFFFF;
   for (char c : name) {
