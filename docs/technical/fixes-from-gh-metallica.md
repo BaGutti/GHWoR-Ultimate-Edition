@@ -24,6 +24,12 @@ File for this Song" in some songs). Hooks: the script interpreter's two expressi
 script's name is at +244 of the interpreter's script, as in GH5. None of these scripts is one of the 98 the game runs
 compiled to native code. The log says "[debug menu] script ... offers the debug menu" for each menu.
 
+**The menu's bot at a song's end:** `BotPlayOn` notes the controller the bot replaces (`bot_original_controller`, in
+`SetupBotController`) `if NOT RetailBuild` only, so on a retail build it stays at -1. At the song's end the game asks for
+the scores of that controller, checking only that it is below 4: it read before the start of a table (guest crash,
+lr=821259C0) and the loading spinner turned for good. Our `BotPlayOn` (`PatchBotPlayOn`, `src/imported_scripts.cpp`)
+notes the player's own controller, which a retail build's bot keeps.
+
 **Change Venue with the imported venues** (issue #31; 2026-12-21, branch `feat/venues-and-bands`): its list was
 `LevelZoneArray`'s, which never has an imported venue. Our `debug_menu_build_change_venue_menu` adds every imported entry
 after the game's (an encore entry named "(Encore)" by our name builder); choosing one is the game's `debug_select_venue`,
