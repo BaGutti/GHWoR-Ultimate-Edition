@@ -812,6 +812,14 @@ void PatchRandomVenueOff(Text& t) {
 // The lobby's first venue is the one played last ($current_level): not a venue a song brought with it.
 void PatchSongVenueLobby(Text& t) { t.Insert(1, "ghwor_song_venue_restore"); }
 
+// #8206F794 prepares a set's next song behind the results: cameras, transition and band, all before start_gem_scroller.
+// A venue loaded there took them away (the next song played on one still shot, without its band). So the venue is
+// chosen and loaded here, first.
+void PatchSongVenueNext(Text& t) {
+  constexpr std::string_view kKilled = "Yield struct{\"kill_gem_scroller\"}";
+  t.Insert(Need(t.Find(kKilled), kKilled) + 1, "ghwor_song_venue_next song = <current_song>");
+}
+
 // start_gem_scroller: the venue drawn (or kept) before the game compares the loaded zone with current_level, so the
 // game itself loads it, once. Not in its preload (#C2C76F4B), which loads no venue.
 void PatchRandomVenueStart(Text& t) {
@@ -2805,6 +2813,7 @@ constexpr Patcher kPatchers[] = {
     {"restart_song", PatchRandomVenueRestart, true},
     // A song's own venue (docs/technical/song-venue.md).
     {"band_lobby_pick_default_venue", PatchSongVenueLobby, true},
+    {"#8206F794", PatchSongVenueNext, true},
     // The calibration's range (local_docs/179 step 1).
     {"ui_calibrate_lag_change", PatchCalibrationMenu, true},
     {"calibrate_highway_change_lag", PatchCalibrationHighway, true},
@@ -5905,6 +5914,34 @@ if NOT ( $ghwor_song_venue_seen = $current_level )
         Transition_SelectTransition
     endif
 endif
+endscript
+
+// A set's next song (PatchSongVenueNext): nothing at all when the venue stays. The load is start_gem_scroller's own; the
+// cuts are stopped first, for they start again only when stopped, and the cameras' targets go with the venue before.
+script ghwor_song_venue_next
+RequireParams struct{[n:song],all}
+ghwor_song_venue_restore
+ghwor_song_venue_choose song = <song>
+GetPakManCurrent struct{Map=ZONES}
+if NOT GotParam struct{PAK}
+    return
+endif
+if ( <PAK> = ( ( $LevelZones . $current_level ) . zone ) )
+    return
+endif
+#0183A6EF
+SetViewportProperties struct{viewport=bg_viewport,active=False}
+#AA16108B
+#840B796B
+#AA16108B
+venue_system_init struct{block_scripts=0}
+#AA16108B
+#EB279892
+#AA16108B
+create_all_camera_lock_targets
+SetViewportProperties struct{viewport=bg_viewport,active=TRUE}
+#51098560 struct{System=Crowd,State=On}
+#51098560 struct{System=venue,State=On}
 endscript
 
 script ghwor_song_venue_choose
