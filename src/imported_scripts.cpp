@@ -216,6 +216,12 @@ std::string TitleScripts() {
   std::string prepare =
       "script ghwor_title_prepare\nRequireParams struct{[n:song],all}\nChange ghwor_title_want = none\n"
       "if NOT ( $ghwor_title_on = 1 )\n    return\nendif\n";
+  // A library song says its game in its own props (src/clonehero_songs.cpp).
+  std::string library =
+      "if ( ( $ghwor_title_want = none ) AND NOT ( ( <song> = null ) OR ( <song> = none ) OR ( <song> = jamsession ) ) )\n"
+      "    get_song_struct song = <song>\n    if GotParam song_struct\n"
+      "        if StructureContains structure = <song_struct> ghwor_title_game\n"
+      "            gh_game = ( <song_struct> . ghwor_title_game )\n";
   std::string load = "script ghwor_title_load\nif ( $ghwor_title_loaded = $ghwor_title_want )\n    return\nendif\n";
   std::string fetch;
   std::string style =
@@ -268,6 +274,8 @@ std::string TitleScripts() {
     prepare += "if ( $ghwor_title_has_" + id + " = 1 )\n    if GlobalExists struct{name=" + list + "}\n" +
                "        if FastStructureContains structure = $" + list + " name = <song>\n" +
                "            Change ghwor_title_want = " + id + "\n        endif\n    endif\nendif\n";
+    library += "            if ( <gh_game> = " + id + " AND $ghwor_title_has_" + id + " = 1 )\n" +
+               "                Change ghwor_title_want = " + id + "\n            endif\n";
     // One look's pak at a time: the one before goes first.
     load += "if ( $ghwor_title_loaded = " + id + " )\n    UnloadPakAsync pak_name = " + pak +
             "\n    Change ghwor_title_loaded = none\nendif\n";
@@ -297,6 +305,7 @@ std::string TitleScripts() {
     }
     style += parts + "endif\n";
   }
+  prepare += library + "        endif\n    endif\nendif\n";
   prepare += "Change ghwor_title_note_want = $ghwor_title_want\nif ( $ghwor_title_want = none )\n    return\nendif\n"
              "if NOT ScriptIsRunning ghwor_title_load\n    SpawnScriptNow ghwor_title_load\nendif\nendscript\n";
   load += fetch + "endscript\n";

@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <string_view>
 
 namespace guest_qb {
 class Arena;
@@ -89,6 +90,23 @@ inline constexpr std::array<Look, 6> kLooks = {{
      "Pos = (-325.947,-226.526) scale = (80.0,2.0) alpha = 0.5 rot_angle = 167.341 flip_h = true",
      nullptr, "[ 255 0 0 255 ]"},
 }};
+
+// The look of a library song's game (library.txt's game=: the category its song.ini names, in lower case), null for a
+// game with none here.
+struct LibraryGame {
+  const char* game;
+  const char* look;  // its id in kLooks
+};
+inline constexpr std::array<LibraryGame, 9> kLibraryGames = {{
+    {"gh5", "gh5"}, {"gh5dlc", "gh5"}, {"bh", "bh"}, {"ghwt", "ghwt"}, {"ghwtdlc", "ghwt"}, {"ghm", "ghm"},
+    {"ghsh", "ghsh"}, {"ghshits", "ghsh"}, {"ghvh", "ghvh"},
+}};
+constexpr const char* LookOfLibraryGame(std::string_view game) {
+  for (const LibraryGame& g : kLibraryGames) {
+    if (game == g.game) return g.look;
+  }
+  return nullptr;
+}
 
 // The element's parts our style script reaches, in the descriptor's tree (uidesc_song_intro, the same shape in every
 // game): local_id, the parent's step and the place among its children. The script's element (#43823ACA) holds the
