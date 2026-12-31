@@ -1,9 +1,10 @@
 # Song titles with their own game's look (prototype)
 
-**Status:** prototype. All six looks seen in the game, no crash, the loose paks' textures load.
+**Status:** prototype. All seven looks seen in the game, no crash, the loose paks' textures load.
 
 A song imported from another Guitar Hero shows "title / by artist, year" at its start with that game's fonts and
-colors. WoR's own element (`song_intro`, made by the script `intro_song_info`) is restyled; no layout is copied.
+colors. WoR's own element (`song_intro`, made by the script `intro_song_info`) is restyled; no layout is copied. Guitar
+Hero III's title is the exception: three lines of our own (see its section).
 
 | Part | Where |
 |---|---|
@@ -13,7 +14,9 @@ colors. WoR's own element (`song_intro`, made by the script `intro_song_info`) i
 | Setting | `song_title_looks`, on by default |
 
 - **A song's game:** the song list's props global it is in (`gh4_songlist_props` to `gh4_3_songlist_props`,
-  `gh5_0_songlist_props`, `gh5_1_songlist_props`).
+  `gh5_0_songlist_props`, `gh5_1_songlist_props`). A song of the player's library: `game=` in its `library.txt` block (the
+  `GameCategory` a World Tour: Definitive Edition song names, in lower case), through `kLibraryGames`. No `game=`, or one
+  with no look, keeps WoR's title, and a game without this reads the file as before.
 - **Layout:** WoR's `intro_info_stacker` and its `text` line place their children, so `spacing_between` (not the
   children's `Pos`) sets the second line's height. The dark band (`gradient_256`) and World Tour's picture behind the
   title (a sprite of our own) are those games' too.
@@ -64,11 +67,25 @@ In the launcher (`modules/guitar_hero/title_looks.cpp`), with the songs' import 
 - **A font not found** is a note in the log: the songs are imported and show Warriors of Rock's title.
 - **Size:** 0.9 to 2.5 MB a game, 9.2 MB for the six. One loaded at a time, in the bottom-up heap.
 
-## GH3, Aerosmith and World Tour: Definitive Edition
+## Guitar Hero III
 
-- **GH3 fonts** convert: the same 36-byte glyphs and texture, the glyph table at `0x200a4` (WoR: `0x200a8`), and three
-  head metrics to map. Its title is not a `uidesc` element like these, so its layout has to be read from its scripts.
-  GH3's discs are not imported now. Aerosmith: no disc here to look at.
-- **WT:DE songs** name their game in `song.ini` (`GameCategory=ghvh`, `gh5`, `bh`, `ghm`, `ghshits`, `ghwtdlc`...),
-  which the converter only uses for the playlist's name. Keeping it in the library and listing those songs for the
-  scripts would give each its game's look, when that game's pak is there.
+Its title is made by its scripts, not a `uidesc` element: three texts in one font (`text_a10`), in upper case, with no year,
+band or picture. WoR's block has two lines, so it is hidden and three texts are made under the same root, which fades and
+removes them (`Look::lines`, `LineLooks` in `src/imported_scripts.cpp`).
+
+| Line | Place on 1280 x 720 | Scale | Color |
+|---|---|---|---|
+| Title | 255, 75 | 1.23 | 210 210 210 250 |
+| The song's `artist_text` | 255, 135 | 1.0 x 0.5 | 230 205 160 255 |
+| Artist | 255, 150 | 1.0 | 255 190 70 255 |
+
+- **The middle line:** WoR's own text in the player's language ("by", "de"), the same words as on GH III's disc. Library
+  songs are all marked as by the original artist, so "as made famous by" is not shown.
+- **Upper case:** made by the host, for Latin letters. The font has the Spanish and German capitals, but not `Â Ê Î Ô Û Ë Ï`:
+  such a title keeps WoR's look, as does one with `"`, `;`, `[` or `]`.
+- **Long lines:** drawn smaller past 985 of the 1280, which GH III does not do.
+- **Font:** the launcher's import of GH III's characters writes it. The disc's fonts have a head 4 bytes shorter than WoR's.
+
+## Aerosmith
+
+No disc here to look at: its songs keep WoR's title.

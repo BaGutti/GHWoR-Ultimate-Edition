@@ -112,6 +112,54 @@ char16_t Lacking(const std::u16string& text, const std::bitset<0x10000>& font, c
   return 0;
 }
 
+// In upper case, as GH3's GetUpperCaseString gives its title: Latin letters (a sharp s stays). The curved apostrophe
+// becomes the straight one, which the fonts have.
+std::u16string Upper(std::u16string text) {
+  for (char16_t& c : text) {
+    if ((c >= u'a' && c <= u'z') || (c >= 0xE0 && c <= 0xFE && c != 0xF7)) {
+      c -= 0x20;
+    } else if (c == 0xFF) {
+      c = 0x178;
+    } else if (((c >= 0x100 && c <= 0x137) || (c >= 0x14A && c <= 0x177)) && c != 0x131) {
+      c &= ~1;
+    } else if (((c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17E)) && !(c & 1)) {
+      --c;
+    } else if (c == 0x2019) {
+      c = u'\'';
+    }
+  }
+  return text;
+}
+
+// A look with lines of its own: its three texts in upper case into the globals the script draws. False keeps WoR's look:
+// a character the font lacks, a text that cannot be read, or one too long.
+bool MakeUpperTexts(uint8_t* base, const song_title_look::Look& look, const Glyphs& glyphs) {
+  for (const char* part : {"title", "by", "artist"}) {
+    std::u16string text;
+    const uint32_t node = Node(base, (std::string("ghwor_title_upper_") + part).c_str(), kTypeWideString);
+    const uint32_t out = node ? L32(base, node + 12) : 0;
+    if (!glyphs.read || !out || !TextOf(base, (std::string("ghwor_title_note_") + part).c_str(), text)) {
+      REXLOG_WARN("[title looks] {}: the song's {} could not be read", look.id, part);
+      return false;
+    }
+    text = Upper(std::move(text));
+    if (text.size() > size_t(song_title_look::kUpperText)) {
+      REXLOG_INFO("[title looks] {}: the song's {} is too long, WoR's look kept", look.id, part);
+      return false;
+    }
+    if (const char16_t c = Lacking(text, glyphs.title, look.glyph0)) {
+      REXLOG_INFO("[title looks] {}: no glyph for U+{:04X}, the title keeps WoR's look", look.id, unsigned(c));
+      return false;
+    }
+    text.push_back(0);
+    for (size_t i = 0; i < text.size(); ++i) {
+      base[out + 2 * i] = uint8_t(text[i] >> 8);
+      base[out + 2 * i + 1] = uint8_t(text[i]);
+    }
+  }
+  return true;
+}
+
 // The style script waits for this: 0 keeps WoR's look for the whole title, when the title has a character its font
 // lacks; 2 keeps WoR's for the artist's line alone, when only the artist's does. Anything that cannot be checked takes
 // the look.
@@ -122,7 +170,9 @@ void AnswerFits(uint8_t* base) {
   const uint32_t want = Node(base, "ghwor_title_want", kTypeName);
   const song_title_look::Look* look = want ? LookOf(L32(base, want + 12)) : nullptr;
   std::u16string title, artist;
-  if (look) {
+  if (look && look->lines.title) {
+    answer = MakeUpperTexts(base, *look, g_glyphs[look - song_title_look::kLooks.data()]) ? 1 : 0;
+  } else if (look) {
     const Glyphs& glyphs = g_glyphs[look - song_title_look::kLooks.data()];
     if (!glyphs.read || !TextOf(base, "ghwor_title_note_title", title) ||
         !TextOf(base, "ghwor_title_note_artist", artist)) {
@@ -223,7 +273,7 @@ void LogSteps(uint8_t* base) {
 
 namespace song_title_look {
 
-uint32_t GlobalsBytes() { return uint32_t(16 + 3 * kTreeSlots + kLooks.size()) * 20; }
+uint32_t GlobalsBytes() { return uint32_t(20 + 3 * kTreeSlots + kLooks.size()) * 20 + 3 * 2 * (kUpperText + 1); }
 
 bool SetGlobals(uint8_t* base, Arena& arena) {
   rex::kernel::TitleRuntime* runtime = REX_RUNTIME();
@@ -263,8 +313,11 @@ bool SetGlobals(uint8_t* base, Arena& arena) {
     ok = SetGlobal(base, arena, QbKey(slot + "_info"), kTypeInteger, uint32_t(-1)) && ok;
   }
   ok = SetGlobal(base, arena, QbKey("ghwor_title_note_fits"), kTypeInteger, 1) && ok;
-  for (const char* name : {"ghwor_title_note_title", "ghwor_title_note_artist"}) {
+  for (const char* name : {"ghwor_title_note_title", "ghwor_title_note_by", "ghwor_title_note_artist"}) {
     ok = SetGlobal(base, arena, QbKey(name), kTypeWideString, GuestWideString(base, arena, "")) && ok;
+  }
+  for (const char* name : {"ghwor_title_upper_title", "ghwor_title_upper_by", "ghwor_title_upper_artist"}) {
+    ok = SetGlobal(base, arena, QbKey(name), kTypeWideString, arena.Alloc(2 * (kUpperText + 1))) && ok;
   }
   if (!ok || arena.failed()) REXLOG_WARN("[title looks] the globals not made");
   return ok;
