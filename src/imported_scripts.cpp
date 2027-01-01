@@ -6372,6 +6372,8 @@ if ( $ghwor_cs_on = 1 )
     endif
 endif
 Change ghwor_cs_local = <local>
+// The keys' gate reads this (src/keyboard.cpp): never left at 1 from a pause whose watcher was ended with its song.
+Change ghwor_menu_paused = 0
 endscript
 
 // A row of the panel (not_focusable: a group's title).

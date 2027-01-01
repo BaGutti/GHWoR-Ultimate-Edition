@@ -35,7 +35,8 @@ counts as holding all of them. A fret that is let go ends its own sustain, and t
 that is not in the note still ends everything.
 
 **In the menus, the pause menu and the results** (a playlist's between two songs too) nothing changes: A
-selects, B goes back, and the D-pad moves.
+selects, B goes back, and the D-pad moves. That holds online too, where the song goes on behind the pause menu of the
+player who opened it; the song's buttons are back when it closes.
 
 **On the calibration screen** (Options, Calibrate Lag) nothing changes either: it is a menu beside a highway. The
 highway updates its player as a song does, so before the fix (2026-12-31) the song's buttons were read there: on the
