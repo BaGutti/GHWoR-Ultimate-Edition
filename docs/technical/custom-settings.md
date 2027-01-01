@@ -34,6 +34,10 @@ has none. With the hit preset `wor` the bot is the game's own, and it drops note
 time. In a song watched with the highway the bot plays with Casual's rules whatever the player's preset
 (`custom_settings::WatchingWithHighway`, asked by `src/hit_engine.cpp`), as described in [hit-engine.md](hit-engine.md).
 
+The calibration screen plays a song in Quickplay too, and is never watched (`$calibrate_lag_enabled`): the bot would play
+it, and Performance Mode would hide its highway. The choice is kept, and the next song is watched again. Practice and
+the tutorials have game modes of their own, which the watch leaves alone.
+
 Nothing of a watched song is saved (`$ghwor_cs_watching`):
 - `GuitarEvent_SongWon` does not run the game's end of song (`#51E55096`): no play records, statistics,
   "song_complete" event, leaderboards, friends' challenges, autosave, results screen or next song.

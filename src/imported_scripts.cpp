@@ -6187,6 +6187,10 @@ if ( ( $game_mode = quickplay ) AND ( $ghwor_cs_on = 1 ) AND ( $ghwor_cs_watch >
         endif
     endif
 endif
+// The calibration is a song in Quickplay too: its player's own, with its highway. The choice stays for the next song.
+if ( $calibrate_lag_enabled = 1 )
+    watching = 0
+endif
 Change ghwor_cs_watching = <watching>
 if ( <watching> = 0 )
     ghwor_cs_watch_restore
