@@ -22,6 +22,7 @@
 #include <rex/logging/log_category.h>
 
 #include <algorithm>
+#include <cstring>
 #include <string>
 #include <string_view>
 #include <vector>
