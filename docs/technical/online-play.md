@@ -13,7 +13,8 @@ In the launcher, open **Settings > Online** and turn **Online play** on, on ever
 
 - Steam must be running and signed in on every PC.
 - The players must be Steam friends.
-- Valve's `steam_api64.dll` must be next to the game (the release includes it).
+- Valve's `steam_api64.dll` must be next to the game (the release includes it). On Linux it is `libsteam_api.so`:
+  [linux.md](linux.md), Online play through Steam.
 - Steam shows the game as Spacewar (app 480).
 - Steam carries the game's traffic between the players through its relays, so no port needs to be opened.
 

@@ -122,7 +122,7 @@ if(WIN32)
 else()
     add_executable(ghwor src/main.cpp)
 endif()
-# The SDK's Steam helper (rexsteam.exe, kernel.online_steam) stays: this game's online play goes through Steam.
+# The SDK's Steam helper (rexsteam, kernel.online_steam) stays: this game's online play goes through Steam.
 rexglue_setup_target(ghwor)
 target_link_libraries(ghwor PRIVATE ghwor_common)
 
