@@ -1091,11 +1091,12 @@ bool GuestsOn(const std::string& game) {
   if (game == "gh3") choice = LowerText(ghwor::GetSettings().imported_guests_gh3.Get());
   if (game == "ghwt") choice = LowerText(ghwor::GetSettings().imported_guests_ghwt.Get());
   if (game == "gha") choice = LowerText(ghwor::GetSettings().imported_guests_gha.Get());
+  if (game == "ghwtde") choice = LowerText(ghwor::GetSettings().imported_guests_ghwtde.Get());
   return choice == "on";
 }
 
 // The games whose guests have an option (imported_guests_<game>).
-constexpr const char* kGuestGames[] = {"gh3", "gha", "ghwt", "ghm", "gh5", "bh"};
+constexpr const char* kGuestGames[] = {"gh3", "gha", "ghwt", "ghm", "gh5", "bh", "ghwtde"};
 
 // A definition by its id (switched off or not); nullptr when none.
 const Character* Definition(const std::vector<Character>& definitions, const std::string& id) {

@@ -244,6 +244,9 @@ class Settings final : public rex::SettingOwner {
   REX_SETTING(std::string, imported_guests_ghm, "on",
               "GH Metallica's guest artists in their songs (Lemmy, King Diamond; the launcher's Mods > "
               "Characters): on or off, apart from its band (local_docs/122)");
+  REX_SETTING(std::string, imported_guests_ghwtde, "on",
+              "GHWT:DE's custom characters in the songs a [song] block of their definitions gives them (guest=1): on "
+              "or off");
   REX_SETTING(std::string, imported_instruments_off, "",
               "The imported guitars and basses left out of the game (the launcher's Mods > Instruments): their "
               "presets' ids in the definitions (VH_Red_Frankenstrat, ...), separated by |. A character that "
