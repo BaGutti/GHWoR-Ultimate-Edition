@@ -49,7 +49,8 @@ run it, SMAA. Tried on a Radeon RX 9070 XT only (NativeXRenderer's D-next-32).
 
 ## Online play through Steam
 
-Not tried with Steam itself yet: the helper process was tested on a stand-in for Valve's library.
+Not tried with Steam itself yet. With a stand-in for Valve's library, two copies of the game on one PC joined by an
+invite from the friends list and played a song to the end.
 
 The build makes `rexsteam`, the SDK's helper, next to the game. Valve's library is not in the repository. Take it from
 Valve's Steamworks SDK (`redistributable_bin/linux64/libsteam_api.so`, the 64-bit one) and either copy it next to the
