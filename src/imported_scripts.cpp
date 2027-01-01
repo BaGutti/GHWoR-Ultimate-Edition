@@ -1932,6 +1932,19 @@ void PatchLoadSongPak(Text& t) {
            "if ( <async> = 0 )\n"
            "    ghwor_song_note what = 2\n"
            "endif");
+  // A song of the player's own whose chart is gone, or would stop the game, is given up here, as the script does when a
+  // pak fails at once. A pak that fails while it loads (async = 1, Party Play's) is not noticed: the game goes on with
+  // memory nothing was read into.
+  t.Insert(Need(t.Find("ghwor_song_note song = <song_name> what = 1"), "the song's note") + 1,
+           "if NOT ( <song_name> = $current_song_qpak )\n"
+           "    lost = $ghwor_song_lost\n"
+           "    if ( <lost> = 1 )\n"
+           "        ghwor_song_note song = <song_name> what = 3\n"
+           "        Change load_songqpak_lock = 0\n"
+           "        SpawnScriptNow downloadcontentlost\n"
+           "        return\n"
+           "    endif\n"
+           "endif");
 }
 
 // unload_songqpak: the song was left.
@@ -1978,7 +1991,9 @@ void PatchDownloadLost(Text& t) {
 void PatchContentLost(Text& t) {
   if (!g_broken_songs) return;
   constexpr std::string_view kDialog = "create_dialog_box {";
+  // The song that may have been on its way when everything was ended was given up, it did not fail.
   t.Insert(Need(t.Find(kDialog), kDialog),
+           "ghwor_song_note what = 2\n"
            "failed_song = ( $ghwor_song_failed )\n"
            "if NOT ( <failed_song> = none )\n"
            "    if FastStructureContains structure = $gh_songlist_props name = <failed_song>\n"

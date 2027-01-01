@@ -57,6 +57,7 @@
 
 #include "clonehero_songs.h"
 
+#include "chart_check.h"
 #include "clonehero_audio.h"
 #include "clonehero_online.h"
 #include "loudness.h"  // RecompLauncher's
@@ -681,6 +682,26 @@ std::vector<uint8_t> ReadChart(const Chart& chart) {
   if (chart.packed_size) return Inflated(chart.host, chart.packed_size);
   std::ifstream in(chart.host, std::ios::binary);
   return std::vector<uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+std::string ChartProblem(uint32_t key) {
+  Chart chart;
+  {
+    std::lock_guard lock(g_mutex);
+    if (!g_keys.contains(key)) return {};
+    for (const Song& song : g_songs) {
+      if (QbKey(song.id) != key) continue;
+      for (const Song::File& file : song.files) {
+        if (!file.game_path.ends_with("_song.pak.xen")) continue;
+        chart = {song.id, key, file.host, file.packed_size};
+        break;
+      }
+      break;
+    }
+  }
+  if (chart.id.empty()) return {};
+  const std::vector<uint8_t> pak = ReadChart(chart);
+  return pak.empty() ? "its chart cannot be read" : ghwor::ChartFault(pak);
 }
 
 std::vector<uint32_t> FourLaneSongs() {

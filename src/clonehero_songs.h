@@ -54,6 +54,10 @@ std::vector<Chart> Charts();
 // A chart's pak, whole and inflated; empty when it cannot be read.
 std::vector<uint8_t> ReadChart(const Chart& chart);
 
+// Why the game could not load a library song's chart (gone, damaged, or one it would stop on: src/chart_check.h); empty
+// when it can, and for a song that is not the library's. Reads the file: for a song about to load, not for a list.
+std::string ChartProblem(uint32_t key);
+
 // The songs added to the game's song list: the "Clone Hero" source in gh_songlist, its list and props, and the props
 // referenced from gh_songlist_props (as the disc's songs, so the game loads them from the disc's paths). From the
 // imported characters' hook at LoadArchive (src/imported_characters.cpp), once. The songs added, or -1.
