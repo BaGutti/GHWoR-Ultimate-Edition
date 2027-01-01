@@ -733,9 +733,11 @@ Lanes PosTableLanes(const uint8_t* base, uint32_t player) {
 
 bool SongPaused() { return PauseShown(); }
 
-// Not PauseShown: online with someone else the song does not stop, and the pause's menu still has to be moved through.
+// Not PauseShown: online with someone else the song does not stop, and the pause's menu still has to be moved through,
+// as every screen opened from it. Our watcher's $ghwor_menu_flow: 1 from the pause's menu until the song is on top
+// again.
 bool PauseMenuShown() {
-  static const uint32_t key = guest_qb::QbKey("ghwor_menu_paused");
+  static const uint32_t key = guest_qb::QbKey("ghwor_menu_flow");
   const uint8_t* base = Base();
   const uint32_t node = base ? guest_qb::GlobalNode(base, key) : 0;
   return node && guest_qb::L32(base, node + 12) == 1;
