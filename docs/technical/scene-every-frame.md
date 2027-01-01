@@ -48,6 +48,38 @@ animations keep their speed: their clock already ran in every frame. The band's 
 
 **Turn it off.** `ghwor_band_every_frame = false` in `ghwor.toml`. With the venue's option off it does nothing.
 
+## The drummer's hands moved in steps
+
+**Status: built on Linux, measured in copies of the game; not yet judged by a player.**
+
+**Symptom.** With the option on and the band posed in every frame, the drummer's body moved in every image, but the
+hands, the sticks and the right foot stood still in about half of them.
+
+**Cause.** The game's script `drummer_controlscript` (`0x473164C7`, compiled: `sub_82248320`) writes how far each hit
+has gone (`av_drum_anim_hand_l`, `_hand_r`, `_foot_r`), and the clips of the hands and the foot are read at that time.
+Each pass takes two frames: `getframelength`, `WaitOneGameFrame`, `getframelength`, the step for the sum of both,
+`WaitOneGameFrame`. With the scene drawn once in two frames every image has a new step.
+
+**Fix.** `GHWoRDrummerStepHook` (`src/split_render.cpp`, `0x8224B710`): with both options on, the first wait is skipped
+and its frame's length counts as 0, so a pass takes one frame and steps by that frame's length.
+
+The script's own fault beside it: a hit whose note has passed, with no note after it yet, divides by a millionth of a
+frame, and its progress goes -1e4, 1e10, -1e16 with each pass until the next note. With twice the passes it went past
+what a float holds (`nan` for 9 seconds of "Hot For Teacher", in which the foot has no note; the clip's time never was).
+The hook holds such a hit at 1, done.
+
+**Measured** on Linux with an RX 9070 XT, a small window, Party Play. With the fix on and off in turn every 8 seconds of
+the same song: at 60 FPS a pass takes 16.7 ms instead of 33.3, and the hit is complete 2 to 15 ms after its note instead
+of 12 to 23. At 165 FPS asked ("Fury of the Storm" and "Hot For Teacher", about 155 to 160 reached with and without the
+fix) a pass takes 6.1 ms instead of 12.1, and the hit is complete 1 to 4 ms after its note instead of 5 to 13. The
+countdown to each hit follows the song's clock in both, so the arms do not play faster, and the short hits of the foot
+(under 200 ms) were all completed; about 4 % of the hands' hits stop a little short of it (3 % without the fix), where
+the next one takes over. "Hot For Teacher" whole with the fix: no value past what a float holds, and in the 9
+seconds' rest of the foot, compared between two runs, its clip goes on as without the hold. Not tried: Windows, another
+graphics card, the picture judged by a player.
+
+**Turn it off.** `ghwor_band_every_frame = false`, which also poses the band in every second frame again.
+
 ## The game closed after a jump into a song
 
 **Status: fixed (2026-12-27).** Found by shreddingvegeta.
