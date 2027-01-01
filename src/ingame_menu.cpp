@@ -733,6 +733,14 @@ Lanes PosTableLanes(const uint8_t* base, uint32_t player) {
 
 bool SongPaused() { return PauseShown(); }
 
+// Not PauseShown: online with someone else the song does not stop, and the pause's menu still has to be moved through.
+bool PauseMenuShown() {
+  static const uint32_t key = guest_qb::QbKey("ghwor_menu_paused");
+  const uint8_t* base = Base();
+  const uint32_t node = base ? guest_qb::GlobalNode(base, key) : 0;
+  return node && guest_qb::L32(base, node + 12) == 1;
+}
+
 void ApplyHighway(Highway what) {
   switch (what) {
     case Highway::kShape:

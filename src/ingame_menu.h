@@ -37,6 +37,9 @@ std::map<std::string, std::string> ReadOptions();
 
 // For the settings menu (src/settings_menu.cpp). Whether a song's pause shows, on this PC alone.
 bool SongPaused();
+// Whether this PC's own pause menu shows, also in a song online that goes on behind it (another player's pause does
+// not count: it shows no menu here). For the keys' gate (src/keyboard.cpp): the input thread, guest memory only.
+bool PauseMenuShown();
 // Everyone's highway picture and its darkening, the launcher's; empty without pictures. What they change is written by
 // Save.
 std::vector<rex::ui::GameMenuRow> PictureRows(uint32_t language);
