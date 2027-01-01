@@ -27,6 +27,10 @@ plays, and Performance Mode and HUD Free Mode are on; what was there is kept and
 (`ghwor_cs_watch_restore`, from `ui_deinit_gameplay`, and at the next song's start). The game's scripts' names in
 `#...` are their keys.
 
+The calibration screen plays a song in Quickplay too, and is never watched (`$calibrate_lag_enabled`): the bot would play
+it, and Performance Mode would hide its highway. The choice is kept, and the next song is watched again. Practice and
+the tutorials have game modes of their own, which the watch leaves alone.
+
 Nothing of a watched song is saved (`$ghwor_cs_watching`):
 - `GuitarEvent_SongWon` does not run the game's end of song (`#51E55096`): no play records, statistics,
   "song_complete" event, leaderboards, friends' challenges, autosave, results screen or next song.
