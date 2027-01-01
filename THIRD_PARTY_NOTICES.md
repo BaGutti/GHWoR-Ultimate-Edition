@@ -20,7 +20,8 @@ NVIDIA and DLSS are trademarks or registered trademarks of NVIDIA Corporation in
 
 `steam_api64.dll` (the Steamworks API, Copyright Valve Corporation) is shipped beside `rexsteam.exe`, the SDK's helper
 for online play through Steam (`online_steam`, off by default), and loaded only then. It is redistributed under the
-Steamworks SDK Access Agreement; it is not built from this repository (Valve's Steamworks SDK). Steam and the Steam
+Steamworks SDK Access Agreement; it is not built from this repository (Valve's Steamworks SDK). On Linux, where there is
+no release, whoever builds the game adds `libsteam_api.so` from that SDK. Steam and the Steam
 logo are trademarks and/or registered trademarks of Valve Corporation in the U.S. and/or other countries.
 
 ## Microsoft GameInput

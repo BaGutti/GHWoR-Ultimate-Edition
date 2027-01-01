@@ -38,6 +38,21 @@ cd out/build/linux-amd64-release
 - `gh_import` imports the other Guitar Hero games and makes the DLC folder's index from the command line, with the
   launcher's importers: `./gh_import` alone lists its options.
 
+## Online play through Steam
+
+Not tried with Steam itself yet: the helper process was tested on a stand-in for Valve's library.
+
+The build makes `rexsteam`, the SDK's helper, next to the game. Valve's library is not in the repository. Take it from
+Valve's Steamworks SDK (`redistributable_bin/linux64/libsteam_api.so`, the 64-bit one) and either copy it next to the
+game or name it when configuring, and the build copies it:
+
+```sh
+cmake --preset linux-amd64-release -DREXGLUE_STEAM_API_DLL=/path/to/redistributable_bin/linux64/libsteam_api.so
+```
+
+Without the library, or without Steam running, the game starts and plays as it does offline, the log says why, and the
+launcher locks **Through Steam** when a file is missing. The rest is in [online-play.md](online-play.md).
+
 ## What differs from Windows
 
 | | |
