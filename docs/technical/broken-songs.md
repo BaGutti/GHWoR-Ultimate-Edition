@@ -32,6 +32,11 @@ runs the script `file_media_lost_event` from its loader, whose `downloadcontentl
 - **The random picks** leave out the songs of the list. With nothing else left, the game picks as it always did.
 - A song of the list can still be chosen by hand. When its music starts it is taken off the list.
 
+- **A song of the player's own is looked at before it loads.** One whose chart is gone, or would stop the game, is not
+  asked for: the log has `[songs] EAB31999 is not loaded: ...` with the reason, the game shows its message and goes back to
+  its menu. Scanning the songs again in the launcher converts it again. Songs put under a downloadable song's number are
+  files of another folder and are not looked at.
+
 A song that loads but plays wrong (no notes, no sound, a crash later in the song) is not detected.
 
 ## How
@@ -42,7 +47,24 @@ A song that loads but plays wrong (no notes, no sound, a crash later in the song
 one that failed. The host answers when they read `$ghwor_song_note_done` and `$ghwor_song_broken`. The
 music's start is `SAP_Play`'s hook (`src/song_sync.cpp`). The names are the streamer mode's (`src/song_texts.cpp`).
 
+The look is `$ghwor_song_lost`, read by `load_songqpak` before it asks for the pak (`ChartProblem`,
+`src/clonehero_songs.cpp`). It has to come before: a pak that fails while it loads (`async = 1`, Party Play's) may not be
+noticed. `sub_82401600` runs `file_media_lost_event` only for some files and states; otherwise it goes on to `sub_824013B0`,
+which reads the memory nothing was loaded into. Seen with a chart's file taken away: the loading screen stayed, and the game
+stopped about a minute later.
+
+`src/chart_check.cpp` finds the charts the game would stop on. While it loads a struct of the scripts' data, the game
+(`sub_825AB188`, `sub_825AB308`) adds up the size of each component, its text's among them, and compares the sum with the
+offset of the next one. When they differ it gives that component back to a memory heap it never came from, and stops. The
+launcher up to 4.5.0 wrote such files for a few songs of GHWT: Definitive Edition: it lost the texts written in two bytes a
+letter. The check makes the same sum and refuses only what differs. A text lost in a struct's last component, which nothing
+follows, is not refused: the game plays those songs. Over a library of 312 converted songs the check takes less than 0.1 ms
+each, without reading the file.
+
+When everything is ended for a lost song, the next one may already be on its way: the message's script takes it as given up,
+so that it is not written as one that failed.
+
 ## Turning it off
 
-`ghwor_broken_songs = false` in `ghwor.toml`. To let one song back in the random picks, delete its line, or the whole
-file, with the game closed.
+`ghwor_broken_songs = false` in `ghwor.toml`, the look before loading too. To let one song back in the
+random picks, delete its line, or the whole file, with the game closed.

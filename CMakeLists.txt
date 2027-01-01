@@ -38,6 +38,7 @@ set(GHWOR_HOST_SOURCES
     src/clonehero_online.cpp
     src/boot_timing.cpp
     src/clonehero_scores.cpp
+    src/chart_check.cpp
     src/clonehero_songs.cpp
     src/cloth_step.cpp
     src/controller_layout.cpp

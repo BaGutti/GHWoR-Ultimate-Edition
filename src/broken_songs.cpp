@@ -22,6 +22,7 @@
 
 #include "broken_songs.h"
 
+#include "clonehero_songs.h"
 #include "guest_qb.h"
 #include "settings.h"
 #include "song_texts.h"
@@ -264,7 +265,7 @@ void Stop(bool crashed) {
   WriteFiles();
 }
 
-size_t GlobalsBytes() { return On() ? 5 * 20 : 0; }
+size_t GlobalsBytes() { return On() ? 6 * 20 : 0; }
 
 void SetGlobals(uint8_t* base, Arena& arena) {
   if (!On()) return;
@@ -272,21 +273,28 @@ void SetGlobals(uint8_t* base, Arena& arena) {
       !SetGlobal(base, arena, QbKey("ghwor_song_note_what"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("ghwor_song_note_done"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("ghwor_song_broken"), kTypeInteger, 0) ||
+      !SetGlobal(base, arena, QbKey("ghwor_song_lost"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("ghwor_song_failed"), kTypeName, QbKey("none"))) {
     REXLOG_WARN("[songs] the scripts' globals not made: the songs that do not load are not written");
   }
 }
 
 bool OnResolve(uint8_t* base, uint32_t component) {
-  static const uint32_t kDone = QbKey("ghwor_song_note_done"), kBroken = QbKey("ghwor_song_broken");
+  static const uint32_t kDone = QbKey("ghwor_song_note_done"), kBroken = QbKey("ghwor_song_broken"),
+                        kLost = QbKey("ghwor_song_lost");
   const uint32_t global = L32(base, component + 8);
-  if (global != kDone && global != kBroken) return false;
+  if (global != kDone && global != kBroken && global != kLost) return false;
   const uint8_t type = base[component + 2];  // a name, or a global's alias (26) as an expression's $name is
   if ((type != kTypeName && type != 26) || !On()) return false;
   const uint32_t song = GlobalWord(base, "ghwor_song_note_song");
   uint32_t answer = 0;
   if (global == kDone) {
     TakeNote(base, song, GlobalWord(base, "ghwor_song_note_what"));
+  } else if (global == kLost) {
+    if (const std::string problem = clonehero_songs::ChartProblem(song); !problem.empty()) {
+      REXLOG_WARN("[songs] {:08X} is not loaded: {}. Scan the songs again in the launcher to convert it again", song, problem);
+      answer = 1;
+    }
   } else {
     std::lock_guard lock(g_mutex);
     answer = g_broken.contains(song) ? 1 : 0;
