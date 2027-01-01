@@ -293,7 +293,8 @@ def main():
     work.mkdir(parents=True, exist_ok=True)
     skipped_list = work / "skipped.txt"  # flat ones and normal maps, not looked at again
     skipped = set(skipped_list.read_text().split()) if skipped_list.exists() else set()
-    os.nice(10)
+    if hasattr(os, "nice"):  # not on Windows
+        os.nice(10)
 
     with ProcessPoolExecutor(args.jobs) as pool:
         places, hashes, texels = {}, collections.defaultdict(set), {}
