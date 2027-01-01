@@ -737,6 +737,10 @@ of their own (`imported_guests_gh3`, on by default since 2.0.0): Tom Morello the
 the singer of Nothin' But A Good Time and Every Rose Has Its Thorn. The characters of that game are imported again to
 have them.
 
+GHWT:DE's custom characters can be a song's guests as well (`imported_guests_ghwtde` = `"on"`, on by default): a `[song]`
+block with `guest=1` whose first member, in the order guitarist, bassist, drummer, vocalist, is one of them. The import
+writes no such block, so the row "GHWT:DE" of Custom Settings' guests shows only when a definitions file has one.
+
 The GH5 and Band Hero guests play their own guitars and basses (Mods > Import's Instruments tick for GH5 and Band
 Hero): Johnny Cash's acoustic, Carlos Santana's and Shirley Manson's PRS, Matt Bellamy's Manson, Kurt Cobain's guitar,
 Tom Dumont's Schecter, Tony Kanal's bass, Taylor Swift's Taylors and Adam Levine's PRS, as presets in the Rocker

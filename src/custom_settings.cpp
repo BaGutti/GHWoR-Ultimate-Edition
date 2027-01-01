@@ -333,7 +333,7 @@ void OnMainFrame() {
                                      {"off", "normal", "alternate", "zombie"});
     if (!look.empty()) values[std::string("imported_band_look_") + game] = "\"" + look + "\"";
   }
-  for (const char* game : {"gh3", "gha", "ghwt", "ghm", "gh5", "bh"}) {
+  for (const char* game : {"gh3", "gha", "ghwt", "ghm", "gh5", "bh", "ghwtde"}) {
     int32_t on = 0;
     if (int_of((std::string("imported_guests_now_") + game).c_str(), on)) {
       values[std::string("imported_guests_") + game] = on == 1 ? "\"on\"" : "\"off\"";
