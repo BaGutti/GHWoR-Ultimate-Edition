@@ -7,7 +7,8 @@ Returns!"; a playlist's own songs beside the ones inside it, "<playlist> / Sin l
 A playlist's songs go in their charter's order (`playlist_track`), those without a number after them by title. The bar
 at the top says "Clone Hero / <playlist>". In Y's menu (jump) Clone Hero and Rock Band open their playlists; with more
 than 50, the menu goes by levels as the launcher shows them (a playlist with others inside opens them, one with songs
-only jumps), pages of 50 only for a level that has more; B goes one level up. The game's
+only jumps), pages of 50 only for a level that has more; B goes one level up. A row that
+opens more ends in " >". The game's
 fonts have no square or curly brackets: "[AH2]" shows as "(AH2)". Other sorts are as the game has them.
 
 **How.** `src/song_lists.cpp`, `hooks/song_lists.toml`, and script changes in `src/imported_scripts.cpp`
