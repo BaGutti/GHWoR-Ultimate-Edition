@@ -2151,6 +2151,7 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   if (!SetGlobal(base, arena, QbKey("ghwor_menu_hide"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("ghwor_menu_action"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("ghwor_menu_paused"), kTypeInteger, 0) ||
+      !SetGlobal(base, arena, QbKey("ghwor_menu_flow"), kTypeInteger, 0) ||
       !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_x"), kTypeFloat, std::bit_cast<uint32_t>(float(lyrics_x))) ||
       !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_y"), kTypeFloat, std::bit_cast<uint32_t>(float(lyrics_y))) ||
       !SetGlobal(base, arena, QbKey("ghwor_menu_lyrics_scale"), kTypeFloat, std::bit_cast<uint32_t>(float(lyrics_scale))) ||

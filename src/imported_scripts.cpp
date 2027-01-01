@@ -4275,6 +4275,7 @@ begin
     if ScreenElementExists struct{id=pause_menu_desc_id}
         <seen> = 1
         Change ghwor_menu_paused = 1
+        Change ghwor_menu_flow = 1
         if NOT ( $ghwor_menu_hide = <hidden> )
             <hidden> = ( $ghwor_menu_hide )
             if ( <hidden> = 1 )
@@ -4295,11 +4296,20 @@ begin
     else
         if ( <seen> = 1 )
             Change ghwor_menu_paused = 0
-            break
-        endif
-        <waited> = ( <waited> + 1 )
-        if ( <waited> > 300 )
-            break
+            // A screen opened from the pause (the question before quitting or restarting, the options, the debug menu)
+            // takes the pause's menu away and may bring it back: the watcher stays until the song itself is on top
+            // again, and $ghwor_menu_flow with it (src/keyboard.cpp: the menus' keys, online too).
+            ui_event_get_top
+            if ( <base_name> = "gameplay" OR <base_name> = "song_unpause" )
+                Change ghwor_menu_flow = 0
+                break
+            endif
+        else
+            <waited> = ( <waited> + 1 )
+            if ( <waited> > 300 )
+                Change ghwor_menu_flow = 0
+                break
+            endif
         endif
     endif
     // An action the panel asks for (src/ingame_menu.cpp): 1 the highways reshaped with the values changed, 2
@@ -5332,7 +5342,7 @@ if ( $ghwor_cs_on = 1 )
 endif
 Change ghwor_cs_local = <local>
 // The keys' gate reads this (src/keyboard.cpp): never left at 1 from a pause whose watcher was ended with its song.
-Change ghwor_menu_paused = 0
+Change ghwor_menu_flow = 0
 endscript
 
 // A row of the panel (not_focusable: a group's title).
