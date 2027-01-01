@@ -2086,6 +2086,7 @@ void PatchStickyHeader(Text& t) {
 
 // The jump menu sorted by source: our ghwor_song_lists_menu gives the items (level 1 without the lists' rows, a source
 // with lists opening them; level 2 / 3 a source's lists), and an item may name its own choose script.
+// Such an item opens more, and its row says so with a " >"; the jump's seek reads the header's own text, not the row's.
 void PatchJumpMenu(Text& t) {
   constexpr std::string_view kJump = "elseif ( <type> = #584CF9E9 )";
   const size_t jump = Need(t.Find(kJump), kJump);
@@ -2102,7 +2103,8 @@ void PatchJumpMenu(Text& t) {
   const size_t close = Need(t.Find(kClose, quit), kClose);
   t.Insert(close + 1,
            "if StructureContains structure = <curr_header_struct> ghwor_choose\n"
-           "params = { <params> pad_choose_script = ( <curr_header_struct> . ghwor_choose ) "
+           "FormatText textname = more qs\"%a %b\" a = <text> b = \">\"\n"
+           "params = { <params> text = <more> pad_choose_script = ( <curr_header_struct> . ghwor_choose ) "
            "pad_choose_params = ( <curr_header_struct> . ghwor_params ) }\n"
            "endif");
 }
