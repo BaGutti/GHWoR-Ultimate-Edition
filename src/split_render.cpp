@@ -29,6 +29,10 @@
 // scene drawn once in two frames that is a new pose for every image. Drawn in every frame, the camera and the venue moved
 // each time and a member every second one: at 160 FPS a close guitarist went 9, 20, 10, 21 pixels between captures three
 // frames apart. So even and odd are read as all.
+// The drummer's hands and right foot hang from a script of their own, drummer_controlscript (0x473164C7, compiled:
+// sub_82248320), which writes how far each one's hit has gone. Each pass takes two frames: getframelength, wait a game
+// frame, getframelength again, the step for the sum of both, wait a game frame. So they stood still in every second
+// image while the body moved. With the band posed in every frame the first wait is skipped and the step is one frame's.
 
 #include "settings.h"
 #include <rex/logging/log_category.h>
@@ -36,6 +40,7 @@
 #include <rex/ppc/context.h>
 #include <rex/ppc/hook.h>
 
+#include <bit>
 #include <cstdint>
 #include <cstring>
 
@@ -54,6 +59,27 @@ constexpr uint32_t kPoseAll = 0xC4E78E22;
 uint8_t* GuestBase() {
   rex::kernel::TitleRuntime* runtime = REX_RUNTIME();
   return runtime ? runtime->GetMembase().GetBase() : nullptr;
+}
+
+// A hit whose note has passed with none after it yet: the script divides what is left of it by no less than 1e-6 frames,
+// so its progress turns around a million times as large with every pass (-1e4, 1e10, -1e16) until the next note; with a
+// pass in every frame it can go past what a float holds. The engine shows such a time as the clip's start or its end, in
+// turn. The hit is done: 1. At these offsets of the script's variables: the progress and the ms left, of the right hand,
+// the left hand and the right foot.
+void KeepOverdueHitsDone(uint8_t* variables) {
+  constexpr uint32_t kHits[][2] = {{800, 808}, {828, 836}, {856, 864}};
+  const auto load = [&](uint32_t offset) {
+    uint32_t bits;
+    std::memcpy(&bits, variables + offset, 4);
+    return std::bit_cast<float>(__builtin_bswap32(bits));
+  };
+  for (const auto& [progress, left] : kHits) {
+    const float done = load(progress);
+    if (load(left) < 0.0f && !(done >= 0.0f && done <= 1.5f)) {
+      const uint32_t one = __builtin_bswap32(std::bit_cast<uint32_t>(1.0f));
+      std::memcpy(variables + progress, &one, 4);
+    }
+  }
 }
 
 }  // namespace
@@ -92,4 +118,22 @@ void GHWoRBandPoseHook(PPCRegister& r11) {
   if (settings.scene_every_frame.Get() && settings.band_every_frame.Get()) {
     r11.u64 = kPoseAll;
   }
+}
+
+// [[midasm_hook]] 0x8224B710 (sub_82248320, drummer_controlscript: "bl sub_820EE520", the wait between the two
+// getframelength of a pass): r31 = the script's variables, +1972 = the first frame's length in ms, which the code after
+// the wait adds to the second's. True skips the wait; the length is then read twice in one frame, so the first is 0.
+bool GHWoRDrummerStepHook(PPCRegister& r31) {
+  const auto& settings = ghwor::GetSettings();
+  if (!settings.scene_every_frame.Get() || !settings.band_every_frame.Get()) {
+    return false;
+  }
+  uint8_t* base = GuestBase();
+  if (!base) {
+    return false;
+  }
+  constexpr uint32_t kFirstLength = 1972;
+  std::memset(base + r31.u32 + kFirstLength, 0, 4);
+  KeepOverdueHitsDone(base + r31.u32);
+  return true;
 }

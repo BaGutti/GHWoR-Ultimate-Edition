@@ -274,6 +274,13 @@ name = "GHWoRSplitRenderHook"
 address = 0x8245E934   # ori r9,r10,41234 (sub_8245E828: which frames this tree is posed in; r11 = its key, just loaded)
 name = "GHWoRBandPoseHook"
 registers = ["r11"]
+# The drummer's arms and right foot then move in every frame too: the drummer's script waits two game frames a pass. True
+# skips the first wait.
+[[midasm_hook]]
+address = 0x8224B710   # bl sub_820EE520 (sub_82248320, drummer_controlscript's WaitOneGameFrame between the two getframelength)
+name = "GHWoRDrummerStepHook"
+registers = ["r31"]
+jump_address_on_true = 0x8224B714
 # D3D's fence stamps in the header of the vertex or index buffer SetStreamSource or SetIndices unbinds, written through
 # the view of physical memory the page watches do not protect (src/fence_stamps.cpp); true skips the game's store.
 [[midasm_hook]]
