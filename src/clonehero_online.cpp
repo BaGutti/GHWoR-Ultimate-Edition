@@ -32,6 +32,7 @@
 #include <rex/xam/online.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -266,6 +267,8 @@ struct Others {
   std::unordered_set<uint32_t> shared;          // our keys of the songs everyone has
   std::unordered_map<uint32_t, uint32_t> keys;  // their keys of those songs: ours (0: two songs')
   std::unordered_set<uint32_t> theirs;          // every key in their lists
+  size_t hidden = 0;                            // our songs that not everyone has
+  bool compared = false;                        // with every list here, ours too
 };
 
 struct Look {
@@ -276,6 +279,22 @@ struct Look {
 };
 std::mutex g_look_mutex;
 Look g_look;
+
+// The songs of ours that not everyone has, in the log by their titles: the first ones, in the library's order.
+void LogHidden(const Others& others) {
+  constexpr size_t kTitles = 20;
+  if (!others.hidden || !others.compared) return;
+  size_t logged = 0;
+  for (const clonehero_songs::Chart& chart : clonehero_songs::Charts()) {
+    if (others.shared.contains(chart.key)) continue;
+    clonehero_songs::SongText text;
+    clonehero_songs::SongTextOf(chart.key, text);
+    REXLOG_INFO("[own songs online] not offered, not everyone has the same: \"{}\" by {} ({})", text.title, text.artist,
+                chart.id);
+    if (++logged == kTitles) break;
+  }
+  if (others.hidden > logged) REXLOG_INFO("[own songs online] and {} more not offered", others.hidden - logged);
+}
 
 // `use` with what everyone has now: their lists looked at again every quarter of a second at most, and read again only
 // when one changed.
@@ -321,9 +340,13 @@ auto WithOthers(Use use) {
           if (!added && it->second != ours->second) it->second = 0;
         }
       }
+      const size_t own = clonehero_songs::SongCount();
+      others.hidden = own - std::min(own, others.shared.size());
+      others.compared = others.peers && !others.waiting && !g_prints.empty();
       if (others.peers) {
         REXLOG_INFO("[own songs online] {} other games in the session, {} without their list: {} of our {} songs are "
                     "everyone's", others.peers, others.waiting, others.shared.size(), g_prints.size());
+        LogHidden(others);
       }
       g_look.others = std::move(others);
       g_look.from = std::move(from);
@@ -410,6 +433,48 @@ bool TranslateSongs(uint8_t* base, uint32_t params) {
   return true;
 }
 
+// The song list's line (our ghwor_own_songs_notice reads them when a list has loaded, after every song was asked for):
+// how many songs are not offered, and whether the lists are still to be compared.
+std::atomic<uint64_t> g_notice{0};  // as last written: SetGlobals, which makes them 0, starts it again
+void SetNotice(uint8_t* base, size_t hidden, bool waiting) {
+  const uint64_t now = uint64_t(hidden) << 1 | uint64_t(waiting);
+  if (g_notice.exchange(now) == now) return;
+  for (const auto& [name, value] : {std::pair("ghwor_own_songs_hidden", uint32_t(hidden)),
+                                    std::pair("ghwor_own_songs_waiting", uint32_t(waiting))}) {
+    if (const uint32_t node = GlobalNode(base, QbKey(name))) S32(base, node + 12, value);
+  }
+}
+
+// The line's texts in the game's language (kernel.user_language: 3 German, 4 French, 5 Spanish, 6 Italian, else
+// English): one song, several, and all while a list has not come (an older game never sends one) or ours is being read.
+struct NoticeTexts {
+  const char *one, *many, *waiting;
+};
+NoticeTexts Texts() {
+  switch (ghwor::SettingValue<uint32_t>("kernel.user_language", 1)) {
+    case 3:
+      return {"1 eigener Song fehlt hier: Nicht alle haben denselben.",
+              "%i eigene Songs fehlen hier: Nicht alle haben dieselben.",
+              "Eigene Songs fehlen hier: Noch sind nicht alle Listen der Spieler da."};
+    case 4:
+      return {"1 chanson perso n'apparaît pas : tout le monde n'a pas la même.",
+              "%i chansons perso n'apparaissent pas : tout le monde n'a pas les mêmes.",
+              "Les chansons perso n'apparaissent pas : les listes des joueurs ne sont pas encore toutes arrivées."};
+    case 5:
+      return {"1 canción importada no aparece: no todos tienen la misma.",
+              "%i canciones importadas no aparecen: no todos tienen las mismas.",
+              "Las canciones importadas no aparecen: todavía no han llegado todas las listas de los jugadores."};
+    case 6:
+      return {"1 brano importato non compare: non tutti hanno lo stesso.",
+              "%i brani importati non compaiono: non tutti hanno gli stessi.",
+              "I brani importati non compaiono: non sono ancora arrivate tutte le liste dei giocatori."};
+    default:
+      return {"1 custom song is not listed: not everyone has the same one.",
+              "%i custom songs are not listed: not everyone has the same ones.",
+              "Custom songs are not listed: the players' lists have not all arrived yet."};
+  }
+}
+
 bool Enabled() {
   static const bool enabled = ghwor::GetSettings().own_songs_online.Get() &&
                               ghwor::SettingValue<bool>("kernel.online_play", false);
@@ -429,6 +494,22 @@ void Stop() {
   g_thread.join();
 }
 
+uint32_t GlobalsBytes() { return 3 * 20 + 8 + 3 * 16 + 3 * 2 * 160; }
+
+void SetGlobals(uint8_t* base, Arena& arena) {
+  const NoticeTexts t = Texts();
+  g_notice = 0;
+  StructBuilder texts(base, arena);
+  texts.Add(QbKey("one"), kTypeWideString, GuestWideString(base, arena, t.one));
+  texts.Add(QbKey("many"), kTypeWideString, GuestWideString(base, arena, t.many));
+  texts.Add(QbKey("waiting"), kTypeWideString, GuestWideString(base, arena, t.waiting));
+  if (arena.failed() || !SetGlobal(base, arena, QbKey("ghwor_own_songs_texts"), kTypeStruct, texts.address()) ||
+      !SetGlobal(base, arena, QbKey("ghwor_own_songs_hidden"), kTypeInteger, 0) ||
+      !SetGlobal(base, arena, QbKey("ghwor_own_songs_waiting"), kTypeInteger, 0)) {
+    REXLOG_WARN("[own songs online] the song list's line not made");
+  }
+}
+
 }  // namespace clonehero_online
 
 using namespace clonehero_online;
@@ -437,12 +518,16 @@ using namespace clonehero_online;
 // key's place).
 void GHWoRCloneHeroAvailableHook(PPCRegister& r11, PPCRegister& r24) {
   if (!r11.u32) return;
-  const uint8_t* base = GuestBase();
+  uint8_t* base = GuestBase();
   if (!base) return;
   const uint32_t key = L32(base, r24.u32);
-  if (!clonehero_songs::IsOwnSong(key) || !RemotePlayer(base)) return;
-  if (Enabled() && WithOthers([key](const Others& others) { return others.shared.contains(key); })) return;
-  r11.u64 = 0;
+  if (!clonehero_songs::IsOwnSong(key)) return;
+  if (!RemotePlayer(base)) return SetNotice(base, 0, false);
+  const bool offered = Enabled() && WithOthers([&](const Others& others) {
+    SetNotice(base, others.hidden, !others.compared);
+    return others.shared.contains(key);
+  });
+  if (!offered) r11.u64 = 0;
 }
 
 // [[midasm_hook]] 0x8212BAC4 (sub_8212B9F0, a script call from another machine: r31 -> the script's key, r1 + 120 its

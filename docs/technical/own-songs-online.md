@@ -19,6 +19,10 @@ under the same key, crashed.
 - a song chosen on another PC is given by its key here (a hook where the game receives a script call,
   `hooks/clonehero.toml`). One that is not everyone's is left out; if it is in the host's final list, this game leaves the
   match to the lobby with the game's own notice.
+- the song list says how many are not offered, under the song's panel, in the game's language
+  (`ghwor_own_songs_notice`, run by the list's own callback each time it has loaded): "3 custom songs are not listed: not
+  everyone has the same ones.", or that the players' lists have not all arrived yet (an older build never sends one). No
+  line alone, or when everyone has them all. The log names the first 20 by title.
 
 Everyone needs a build with this: with an older one in the party none of them is offered. Not matched: a song as
 `.chart` on one PC and as `.mid` on the other, and charts converted by launchers whose converters give other notes.

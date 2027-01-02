@@ -69,7 +69,8 @@ changes; the notes you play stay the same.
 
 ## ⚠️ Good to know
 
-- Online, your custom songs are offered only when everyone in the party has the same song.
+- Online, your custom songs are offered only when everyone in the party has the same song, with the same notes and
+  lyrics. The song list says how many are missing, and the log says which.
 - Very large libraries work (thousands of songs), but the first scan takes a while.
 
 **Next:** [the highway and gameplay](highway-and-gameplay.md) · [troubleshooting](troubleshooting.md)

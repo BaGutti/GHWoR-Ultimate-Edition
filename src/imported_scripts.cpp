@@ -2132,6 +2132,13 @@ void PatchSearchPanel(Text& t) {
   t.Insert(Need(t.Find(kFirst), kFirst), "if ( <type> = ghwor_search )\nghwor_song_search_panel\nreturn\nendif");
 }
 
+// The list is loaded (the game's callback): our line about the songs that are not offered online, over the screen's
+// "is the list still there" test.
+void PatchSongListLoaded(Text& t) {
+  constexpr std::string_view kEnd = "endif";
+  t.Insert(Need(t.Find(kEnd), kEnd) + 1, "ghwor_own_songs_notice");
+}
+
 // A new song list (its first opening, and after each song): no search (our ghwor_song_search_reset; the component
 // exists by then).
 void PatchSongListCreate(Text& t) {
@@ -2827,6 +2834,8 @@ constexpr Patcher kPatchers[] = {
     {"songlist_create_default_user_control_helpers", PatchSongListHelpers, true},
     {"songlist_options_setup_menu", PatchOptionsSetup, true},
     {"songlist_create", PatchSongListCreate, true},
+    // The songs not offered online (src/clonehero_online.cpp): the list's callback once it has loaded.
+    {"#F8646722", PatchSongListLoaded, true},
     // Custom Settings (local_docs/174).
     {"ui_create_songlist_options", PatchCustomSettingsFlags, true},
     {"invalidate_globaltags", PatchCustomSettingsLocked, true},
@@ -5296,6 +5305,45 @@ constexpr std::string_view kOnlineScripts = R"qb(
 // crashed at the load.
 script own_songs_leave_game
 songlist_end_game struct{is_game_over=1}
+endscript
+
+// The line under the song's panel in the song list, with others online and some of the player's own songs not offered
+// (src/clonehero_online.cpp sets how many): made again each time the list has loaded, gone with the list.
+script ghwor_own_songs_notice
+if ScreenElementExists id = ghwor_own_songs_notice_text
+    DestroyScreenElement id = ghwor_own_songs_notice_text
+endif
+if ( $ghwor_own_songs_hidden = 0 )
+    return
+endif
+songlist_component : #4313A35F
+if NOT ( <mode> = play_song OR <mode> = playlist )
+    return
+endif
+if ( $ghwor_own_songs_waiting = 1 )
+    notice = ( ( $ghwor_own_songs_texts ) . waiting )
+elseif ( $ghwor_own_songs_hidden = 1 )
+    notice = ( ( $ghwor_own_songs_texts ) . one )
+else
+    FormatText textname = notice ( ( $ghwor_own_songs_texts ) . many ) i = ( $ghwor_own_songs_hidden )
+endif
+CreateScreenElement {
+    type = TextBlockElement
+    id = ghwor_own_songs_notice_text
+    parent = songlist
+    font = fontgrid_text_a1
+    text = <notice>
+    rgba = [ 60 30 20 255 ]
+    dims = (460.0,100.0)
+    just = [ center center ]
+    pos_anchor = [ left top ]
+    internal_just = [ center center ]
+    fit_width = wrap
+    fit_height = #044F94FB
+    scale_mode = proportional
+    pos = (908.0,440.0)
+    z_priority = 50
+}
 endscript
 
 // The lanes of the song about to start, 1 for four (src/drums.cpp reads it), and every drummer's highway asked again at

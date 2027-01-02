@@ -52,6 +52,7 @@
 #include <vector>
 
 #include "broken_songs.h"
+#include "clonehero_online.h"
 #include "clonehero_songs.h"
 #include "gem_colors.h"
 #include "guest_qb.h"
@@ -2162,6 +2163,7 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
   need += 20;  // ghwor_song_time
   need += 20 + 16;  // ghwor_venue_bag, an empty struct
   need += 4 * 20 + 8 + 12 * 16 + 2048;  // the search's globals and texts (SongSearchTexts)
+  need += clonehero_online::GlobalsBytes();  // the song list's line about the songs not offered online
   need += custom_settings::GlobalsBytes();  // Custom Settings (src/custom_settings.cpp)
   need += ghwor::song_filters::GlobalsBytes();  // the songs' screen filters (src/song_filters.cpp)
   need += wor_venues::GlobalsBytes();       // the game's venues switched off (src/venues.cpp)
@@ -2224,6 +2226,8 @@ int LoadScripts(rex::filesystem::IFileSystem* fs, uint8_t* base, rex::kernel::IS
       REXLOG_WARN("[song search] the search's globals not made");
     }
   }
+  // The song list's line about the own songs not offered online (src/clonehero_online.cpp; our ghwor_own_songs_notice).
+  clonehero_online::SetGlobals(base, arena);
   // "Custom Settings" in the song's options (src/custom_settings.cpp; our ghwor_cs_*).
   custom_settings::SetGlobals(base, arena);
   // The game's own venues switched off in the launcher (src/venues.cpp; our is_venue_unlocked).
